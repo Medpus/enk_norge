@@ -1,14 +1,17 @@
-// Bank: beholdning i regnskapet, betalinger og posteringer, bankhendelser og importer.
+// Bank: avstemming av banklinjer mot regnskapet, avstemte linjer og posteringer på bankkontoen.
 // Underssider: bank/import, bank/innskudd og bank/utbetaling.
-import { data_table, get_list } from "../admin/common.js";
-import { transactions_table } from "../admin/bank_tables.js";
+import { call, data_table, get_list } from "../admin/common.js";
 import { render_bank_import } from "../admin/bank_import.js";
+import { render_done, render_open } from "../admin/bank_reconcile.js";
+import { render_postings } from "../admin/bank_postings.js";
 import { render_owner_transfer } from "../admin/bank_transfer.js";
 import { render_settlement } from "../admin/bank_settlement.js";
-import { document_list, error_state, page_header, section, skeleton_rows, state_block, stat_row, tabs, task_list } from "../components.js";
-import { esc, format_nok, user_date } from "../format.js";
+import { error_state, page_header, skeleton_rows, tabs } from "../components.js";
+import { esc, format_nok, num, user_date } from "../format.js";
 
-const TAB_KEYS = ["betalinger", "bankhendelser", "importer"];
+const TAB_KEYS = ["avstem", "avstemt", "posteringer"];
+// Eldre lenker brukte andre faner.
+const OLD_TABS = { betalinger: "posteringer", bankhendelser: "avstemt", importer: "avstemt" };
 
 export function render_bank(app, parts) {
 	const page = parts[1];
@@ -18,136 +21,129 @@ export function render_bank(app, parts) {
 	return render_bank_home(app);
 }
 
+// Én rolig linje: bank i regnskapet, saldokontroll mot filen og hvor mange linjer som gjenstår.
+function summary_html(status, bank_balance) {
+	const check = status.check;
+	let control = `<span class="enk-muted">${esc(__("Legg til en saldokolonne (balance) i bankfilen for å kontrollere mot banken."))}</span>`;
+	let tone = "";
+	if (check) {
+		const diff = num(check.difference);
+		const date = user_date(check.date);
+		if (Math.abs(diff) < 0.005) {
+			tone = "is-ok";
+			control = esc(__("Stemmer med banken per {0}", [date]));
+		} else {
+			tone = "is-warn";
+			control = esc(__("Avviker {0} fra banken per {1}", [format_nok(Math.abs(diff)), date]))
+				+ `<small>${esc(__("Banken viser {0}, regnskapet {1}.", [format_nok(check.bank), format_nok(check.ledger)]))} ${esc(status.open
+					? __("Avviket skyldes trolig linjer som ikke er avstemt ennå.")
+					: __("Alle linjer er avstemt, så sjekk inngående saldo og betalinger som ikke står i bankfilen."))}</small>`;
+		}
+	}
+	return `<div class="enk-recon-figures">
+		<div><span class="enk-recon-figure-label">${esc(__("Bank i regnskapet"))}</span><strong>${esc(bank_balance === null ? "" : format_nok(bank_balance))}</strong></div>
+		<div class="enk-recon-check ${tone}"><span class="enk-recon-figure-label">${esc(__("Saldokontroll"))}</span><span>${control}</span></div>
+		<div><span class="enk-recon-figure-label">${esc(__("Linjer igjen"))}</span><strong>${esc(String(status.open))}</strong></div>
+	</div>`;
+}
+
 function render_bank_home(app) {
 	const guard = app.guard();
 	const company = app.company();
 	const go = (...route) => () => app.go(["bank", ...route]);
 	app.body.append(page_header({
 		title: __("Bank"),
-		subtitle: __("Bankbeholdning, betalinger og oppgjør."),
-		actions: [{
-			label: __("Ny"),
-			primary: true,
-			icon: "add",
-			menu: [
-				{ label: __("Importer bankutskrift"), onclick: go("import") },
-				{ label: __("Innskudd eller uttak"), onclick: go("innskudd") },
-				{ label: __("Utbetaling fra Stripe e.l."), onclick: go("utbetaling") },
-			],
-		}],
-	}));
-	const balance = $(`<div class="enk-summary"></div>`);
-	app.body.append(balance);
-	app.body.append(section(__("Hva vil du gjøre?"), task_list([
-		{ title: __("Importer bankutskrift"), text: __("Les inn en CSV-fil fra nettbanken. Importen legger bankhendelsene klare, men bokfører ingenting selv."), route: ["bank", "import"] },
-		{ title: __("Innskudd eller uttak"), text: __("Penger du setter inn i foretaket fra privat konto, eller tar ut til deg selv."), route: ["bank", "innskudd"] },
-		{ title: __("Utbetaling fra Stripe e.l."), text: __("Når Stripe, Vipps eller en lignende tjeneste har betalt ut penger for fakturaer du har bokført."), route: ["bank", "utbetaling"] },
-	])));
-
-	const query = app.query().get("fane");
-	const state = { tab: TAB_KEYS.includes(query) ? query : "betalinger" };
-	const panel = $(`<div class="enk-panel" role="tabpanel"></div>`);
-	const tab_bar = tabs({
-		items: [
-			{ key: "betalinger", label: __("Betalinger og posteringer") },
-			{ key: "bankhendelser", label: __("Bankhendelser") },
-			{ key: "importer", label: __("Importer") },
+		subtitle: __("Avstem bankutskriften mot regnskapet."),
+		actions: [
+			{ label: __("Importer bankutskrift"), primary: true, icon: "upload", onclick: go("import") },
+			{
+				label: __("Ny"),
+				icon: "add",
+				menu: [
+					{ label: __("Innskudd eller uttak"), onclick: go("innskudd") },
+					{ label: __("Utbetaling fra Stripe e.l."), onclick: go("utbetaling") },
+				],
+			},
 		],
-		active: state.tab,
-		label: __("Bank"),
-		onchange: (key) => {
-			state.tab = key;
-			app.set_query({ fane: key === "betalinger" ? "" : key });
-			draw();
-		},
-	});
+	}));
+	const summary = $(`<div class="enk-surface enk-recon-summary" aria-live="polite">${skeleton_rows(1)}</div>`);
+	const panel = $(`<div class="enk-panel" role="tabpanel"></div>`);
+	const holder = $(`<div class="enk-tabs-gap enk-bank-tabs"></div>`);
+	app.body.append(summary, holder, panel);
+
+	const ctx = { app, company, guard, status: null, bank_balance: null, tab: null };
+	let tab_bar = null;
 	const draw = () => {
 		panel.attr({ id: tab_bar.panel_id, "aria-labelledby": tab_bar.labelled_by() }).empty();
-		if (state.tab === "betalinger") payments(app, panel, company);
-		else if (state.tab === "bankhendelser") bank_transactions(app, panel, company, guard);
-		else imports(app, panel, company, guard);
+		if (ctx.tab === "avstem") render_open(ctx, panel);
+		else if (ctx.tab === "avstemt") {
+			render_done(ctx, panel);
+			imports(app, panel, company, guard);
+		} else render_postings(ctx, panel);
 	};
-	app.body.append($(`<div class="enk-tabs-gap"></div>`).append(tab_bar.el), panel);
-	draw();
-	app.load_dashboard().then((data) => {
-		if (guard()) balance.append(stat_row([{ label: __("Bank i regnskapet"), value: format_nok(data.bank_balance) }]));
-	}).catch(() => {});
-}
+	const show_status = () => {
+		summary.empty().append(summary_html(ctx.status, ctx.bank_balance));
+		tab_bar?.set_counts({ avstem: ctx.status.open || undefined });
+	};
+	// reload: tegn fanen på nytt, for eksempel etter angre.
+	ctx.changed = async (reload = false) => {
+		try {
+			ctx.status = await call("enk_norge.bank_reconcile.bank_status", { company }, { type: "GET", freeze: false });
+			ctx.bank_balance = num((await app.load_dashboard(true)).bank_balance);
+		} catch (error) {
+			return;
+		}
+		if (!guard()) return;
+		show_status();
+		if (reload) draw();
+	};
 
-function payments(app, panel, company) {
-	panel.append($(`<p class="enk-tab-intro">${esc(__("Betalinger du har registrert på fakturaer, og posteringer som innskudd, uttak og oppgjør. Trykk på en rad for å åpne bilaget."))}</p>`));
-	const list = $(`<div></div>`).appendTo(panel);
-	document_list({
-		target: list,
-		args: { company, kind: "other" },
-		variant: "mixed",
-		empty: {
-			title: __("Ingen betalinger eller posteringer ennå"),
-			text: __("Betalinger du registrerer på fakturaer vises her. Det samme gjør innskudd, uttak og oppgjør."),
-			action_label: __("Innskudd eller uttak"),
-			onaction: () => app.go(["bank", "innskudd"]),
-		},
+	Promise.all([
+		call("enk_norge.bank_reconcile.bank_status", { company }, { type: "GET", freeze: false }),
+		app.load_dashboard(),
+	]).then(([status, dashboard]) => {
+		if (!guard()) return;
+		ctx.status = status;
+		ctx.bank_balance = num(dashboard.bank_balance);
+		const asked = app.query().get("fane");
+		const wanted = OLD_TABS[asked] || asked;
+		ctx.tab = TAB_KEYS.includes(wanted) ? wanted : status.open > 0 ? "avstem" : status.total > 0 ? "avstemt" : "avstem";
+		tab_bar = tabs({
+			items: [
+				{ key: "avstem", label: __("Avstem"), count: status.open || undefined },
+				{ key: "avstemt", label: __("Avstemt") },
+				{ key: "posteringer", label: __("Posteringer") },
+			],
+			active: ctx.tab,
+			label: __("Bank"),
+			onchange: (key) => {
+				ctx.tab = key;
+				app.set_query({ fane: key === "avstem" ? "" : key });
+				draw();
+			},
+		});
+		summary.empty().append(summary_html(status, ctx.bank_balance));
+		holder.append(tab_bar.el);
+		draw();
+	}).catch(() => {
+		if (guard()) summary.empty().append(error_state(() => app.route(), __("Banken kunne ikke hentes nå. Prøv igjen.")));
 	});
 }
 
-function bank_transactions(app, panel, company, guard) {
-	panel.append($(`<p class="enk-tab-intro">${esc(__("Linjene fra kontoutskriften du har importert. En bankhendelse er ikke bokført før den er knyttet til en betaling."))}</p>`));
-	const holder = $(`<div>${skeleton_rows()}</div>`).appendTo(panel);
-	const load = async () => {
-		try {
-			const rows = await get_list("Bank Transaction", {
-				filters: { company, docstatus: 1 },
-				fields: ["name", "date", "description", "deposit", "withdrawal", "status", "transaction_id"],
-				order_by: "date desc, creation desc",
-			});
-			if (!guard()) return;
-			holder.empty();
-			if (!rows.length) {
-				holder.append(state_block({
-					title: __("Ingen bankhendelser ennå"),
-					text: __("Importer en bankutskrift, så dukker linjene opp her."),
-					action_label: __("Importer bankutskrift"),
-					onaction: () => app.go(["bank", "import"]),
-				}));
-				return;
-			}
-			holder.append(transactions_table(rows));
-		} catch (error) {
-			if (guard()) holder.empty().append(error_state(() => { holder.html(skeleton_rows()); load(); }));
-		}
-	};
-	load();
-}
-
+// Importhistorikk nederst under Avstemt. Uten importer vises ingenting, siden Avstem forklarer starten.
 function imports(app, panel, company, guard) {
-	panel.append($(`<p class="enk-tab-intro">${esc(__("Bankfilene du har lest inn. Samme fil kan ikke importeres to ganger."))}</p>`));
-	const holder = $(`<div>${skeleton_rows(3)}</div>`).appendTo(panel);
-	const load = async () => {
-		try {
-			const rows = await get_list("ENK Bank Import", {
-				filters: { company, docstatus: 1 },
-				fields: ["name", "source_file_name", "row_count", "creation"],
-				order_by: "creation desc",
-			});
-			if (!guard()) return;
-			holder.empty();
-			if (!rows.length) {
-				holder.append(state_block({
-					title: __("Ingen importer ennå"),
-					text: __("Last opp en CSV-fil fra nettbanken for å komme i gang."),
-					action_label: __("Importer bankutskrift"),
-					onaction: () => app.go(["bank", "import"]),
-				}));
-				return;
-			}
-			holder.append(data_table({
-				caption: __("Importer"),
-				columns: [{ label: __("Fil"), primary: true }, { label: __("Importert") }, { label: __("Linjer"), align: "end" }],
-				rows: rows.map((row) => [row.source_file_name || row.name, user_date(String(row.creation).slice(0, 10)), String(row.row_count)]),
-			}));
-		} catch (error) {
-			if (guard()) holder.empty().append(error_state(() => { holder.html(skeleton_rows(3)); load(); }));
-		}
-	};
-	load();
+	const holder = $(`<section class="enk-recon-imports"></section>`).appendTo(panel);
+	get_list("ENK Bank Import", {
+		filters: { company, docstatus: 1 },
+		fields: ["name", "source_file_name", "row_count", "creation"],
+		order_by: "creation desc",
+	}).then((rows) => {
+		if (!guard() || !rows.length) return;
+		holder.append(`<h2 class="enk-recon-subhead">${esc(__("Tidligere importer"))}</h2><p class="enk-tab-intro">${esc(__("Bankfilene du har lest inn. Samme fil kan ikke importeres to ganger."))}</p>`);
+		holder.append(data_table({
+			caption: __("Importer"),
+			columns: [{ label: __("Fil"), primary: true }, { label: __("Importert") }, { label: __("Linjer"), align: "end" }],
+			rows: rows.map((row) => [row.source_file_name || row.name, user_date(String(row.creation).slice(0, 10)), String(row.row_count)]),
+		}));
+	}).catch(() => {});
 }

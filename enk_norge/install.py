@@ -299,6 +299,14 @@ def after_migrate():
 			read_only=1,
 			no_copy=1,
 		),
+		dict(
+			fieldname="enk_ignored_reason",
+			label="Hvorfor banklinjen ikke skal bokføres",
+			fieldtype="Small Text",
+			read_only=1,
+			no_copy=1,
+			allow_on_submit=1,
+		),
 	]
 	fields["Payment Entry"].extend(
 		[

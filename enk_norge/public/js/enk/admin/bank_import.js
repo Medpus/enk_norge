@@ -6,10 +6,10 @@ import { form_footer, form_section } from "../forms.js";
 import { esc } from "../format.js";
 
 const EXAMPLE = [
-	"transaction_id,date,amount,currency,description",
-	"T-1001,2026-03-02,12500.00,NOK,Innbetaling faktura 1001",
-	"T-1002,2026-03-04,-349.00,NOK,Programvareabonnement",
-	"T-1003,2026-03-09,-85.50,NOK,Bankgebyr",
+	"transaction_id,date,amount,currency,description,balance",
+	"T-1001,2026-03-02,12500.00,NOK,Innbetaling faktura 1001,12500.00",
+	"T-1002,2026-03-04,-349.00,NOK,Programvareabonnement,12151.00",
+	"T-1003,2026-03-09,-85.50,NOK,Bankgebyr,12065.50",
 ].join("\n");
 
 export function render_bank_import(app) {
@@ -22,7 +22,7 @@ export function render_bank_import(app) {
 	const result = $(`<div></div>`);
 	const intro = note({
 		title: __("Hva skjer med filen?"),
-		text: __("Hver linje blir en bankhendelse i regnskapet. Importen bokfører ingenting og lager ingen fakturaer eller kladder selv. Filen lagres som privat bilag, og samme fil kan ikke importeres to ganger."),
+		text: __("Hver linje blir en banklinje som venter på avstemming. Importen bokfører ingenting selv. Filen lagres som privat bilag, og samme fil kan ikke importeres to ganger."),
 	});
 	page.append(intro);
 
@@ -31,7 +31,7 @@ export function render_bank_import(app) {
 		label: __("CSV-fil"),
 		accept: ".csv,text/csv",
 		required: true,
-		help: __("UTF-8 CSV med kolonnene transaction_id, date, amount, currency og description. Dato som åååå-mm-dd, beløp med punktum og to desimaler, negative beløp er penger ut. Bare NOK."),
+		help: __("UTF-8 CSV med kolonnene transaction_id, date, amount, currency og description. Dato som åååå-mm-dd, beløp med punktum og to desimaler, negative beløp er penger ut. Bare NOK. Kolonnen balance (saldo etter linjen) er valgfri og brukes til saldokontrollen."),
 	});
 	file.el.addClass("is-wide");
 	upload.body.append(file.el);
@@ -78,18 +78,21 @@ export function render_bank_import(app) {
 		footer.el.remove();
 		result.empty().append(
 			stat_row([
-				{ label: __("Nye bankhendelser"), value: String(created.length) },
+				{ label: __("Nye banklinjer"), value: String(created.length) },
 				{ label: __("Fantes fra før"), value: String(reused.length) },
 				{ label: __("Linjer i filen"), value: String(created.length + reused.length) },
 			]),
 			note({
 				title: created.length ? __("Importen er ferdig") : __("Ingenting nytt å importere"),
 				text: created.length
-					? __("Bankhendelsene ligger i regnskapet. Ingenting er bokført eller matchet mot fakturaer ennå, og det er ikke laget noen kladder.")
+					? __("Linjene venter på avstemming. Ingenting er bokført ennå.")
 					: __("Alle linjene fantes fra før, så ingenting ble endret."),
 			}),
 		);
-		app.body.find(".enk-header-actions").append($(`<a class="btn btn-primary btn-sm" href="/desk/enk-norge/bank?fane=bankhendelser" data-enk-route='${esc(JSON.stringify(["bank", { fane: "bankhendelser" }]))}'>${esc(__("Se bankhendelser"))}</a>`));
+		const waiting = await call("enk_norge.bank_reconcile.bank_status", { company }, { type: "GET", freeze: false }).then((status) => status.open, () => 0);
+		const label = waiting ? __("Gå til avstemming, {0} linjer igjen", [waiting]) : __("Gå til avstemming");
+		const link = $(`<a class="btn btn-primary btn-sm" href="/desk/enk-norge/bank?fane=avstem" data-enk-route='${esc(JSON.stringify(["bank", { fane: "avstem" }]))}'>${esc(label)}</a>`);
+		app.body.find(".enk-header-actions").append(link);
 		const names = [...created, ...reused];
 		if (!names.length) return;
 		const rows = await get_list("Bank Transaction", {

@@ -81,12 +81,23 @@ def _parse_bank_csv(content, start_date):
 		if row.get("currency") != "NOK" or when < start_date:
 			raise BankingError(f"Linje {index}: filen må gjelde NOK-kontoen og dato fra regnskapsstart.")
 		description = row.get("description") or ""
+		balance = None
+		# Saldo etter linjen er valgfri. Den brukes bare til saldokontrollen og er ikke med i kontrollsummen.
+		if (row.get("balance") or "").strip():
+			try:
+				balance = Decimal(row["balance"].strip())
+				if not balance.is_finite() or balance != balance.quantize(Decimal(".01")):
+					raise ValueError
+			except (InvalidOperation, ValueError):
+				raise BankingError(f"Linje {index}: ugyldig saldo. Bruk to desimaler og punktum.") from None
 		rows.append(
 			dict(
 				amount=amount,
+				balance=balance,
 				date=when,
 				description=description,
 				row_hash=_row_hash(identifier, when, amount, description),
+				seq=index - 2,
 				transaction_id=identifier,
 			)
 		)
@@ -190,11 +201,12 @@ def import_bank_csv(company, file_url):
 	transaction_refs, created, reused = [], [], []
 	for row in rows:
 		existing = _existing_bank_transaction(bank, row)
+		extra = dict(seq=row["seq"], **(dict(balance=f"{row['balance']:.2f}") if row["balance"] is not None else {}))
 		if existing:
 			reused.append(existing.name)
-			transaction_refs.append(dict(bank_transaction=existing.name, row_hash=row["row_hash"], status="Reused"))
+			transaction_refs.append(dict(bank_transaction=existing.name, row_hash=row["row_hash"], status="Reused", **extra))
 		else:
-			transaction_refs.append(dict(bank_transaction=None, row_hash=row["row_hash"], status="Created"))
+			transaction_refs.append(dict(bank_transaction=None, row_hash=row["row_hash"], status="Created", **extra))
 	batch = frappe.get_doc(
 		dict(
 			doctype="ENK Bank Import",

@@ -470,6 +470,76 @@ class AccessTest(unittest.TestCase):
 			with self.subTest(call=index), self.assertRaises(frappe.PermissionError):
 				call()
 
+	def test_owner_bank_reconciliation_respects_company_permission(self):
+		from enk_norge import bank_reconcile as br
+		from enk_norge.banking import import_bank_csv
+		from enk_norge.setup import OWNER_ROLES
+
+		other = create_company(
+			dict(
+				company_name="Annet bankforetak " + uuid4().hex[:8],
+				abbr=uuid4().hex[:5].upper(),
+				organization_number=_mod11("12345678", (3, 2, 7, 6, 5, 4, 3, 2)),
+				bank_account=_mod11("8601111795", (5, 4, 3, 2, 7, 6, 5, 4, 3, 2)),
+				start_date="2026-01-01",
+				address_line="Testveien 2",
+				postal_code="0001",
+				city="Oslo",
+				phone="00000000",
+				bank_name="Testbank",
+				history_confirmed=1,
+			)
+		)["company"]
+		content = "transaction_id,date,amount,currency,description\n{}-1,2026-09-25,10000.00,NOK,Innbetaling\n"
+		foreign_file = frappe.get_doc(dict(doctype="File", file_name="bank.csv", is_private=1, content=content.format("foreign"))).insert()
+		import_bank_csv(other, foreign_file.file_url)
+		foreign_line = frappe.db.get_value("Bank Transaction", {"company": other}, "name")
+		invoice = self.sale()
+		invoice.submit()
+		owner = frappe.get_doc(
+			dict(
+				doctype="User",
+				email=f"enk-bank-{uuid4().hex}@example.invalid",
+				first_name="Bankeier",
+				user_type="System User",
+				send_welcome_email=0,
+				roles=[dict(role=role) for role in OWNER_ROLES],
+			)
+		).insert()
+		frappe.get_doc(
+			dict(doctype="User Permission", user=owner.name, allow="Company", for_value=self.company, apply_to_all_doctypes=1)
+		).insert()
+		frappe.set_user(owner.name)
+		own_file = frappe.get_doc(dict(doctype="File", file_name="bank.csv", is_private=1, content=content.format("own"))).insert()
+		import_bank_csv(self.company, own_file.file_url)
+		line = frappe.db.get_value("Bank Transaction", {"company": self.company}, "name")
+		self.assertEqual(br.bank_status(self.company)["open"], 1)
+		top = br.list_lines(self.company, "open")["rows"][0]["suggestions"][0]
+		self.assertEqual(top["name"], invoice.name)
+		self.assertTrue(br.link_candidates(self.company, line) == [])
+		br.confirm_match(self.company, line, "Sales Invoice", invoice.name)
+		self.assertEqual(br.bank_status(self.company)["open"], 0)
+		br.undo_reconciliation(self.company, line)
+		self.assertEqual(br.bank_status(self.company)["open"], 1)
+		br.ignore_line(self.company, line, "Fiktiv grunn")
+		denied = [
+			lambda: br.bank_status(other),
+			lambda: br.list_lines(other, "open"),
+			lambda: br.link_candidates(other, foreign_line),
+			lambda: br.confirm_match(other, foreign_line, "Sales Invoice", invoice.name),
+			lambda: br.link_existing(other, foreign_line, "Payment Entry", "X"),
+			lambda: br.reconcile_owner_transfer(other, foreign_line, "Deposit"),
+			lambda: br.reconcile_fee(other, foreign_line),
+			lambda: br.ignore_line(other, foreign_line, "Nei"),
+			lambda: br.undo_reconciliation(other, foreign_line),
+			# Riktig foretak, men banklinje fra et annet foretak.
+			lambda: br.confirm_match(self.company, foreign_line, "Sales Invoice", invoice.name),
+			lambda: br.ignore_line(self.company, foreign_line, "Nei"),
+		]
+		for index, call in enumerate(denied):
+			with self.subTest(call=index), self.assertRaises((frappe.PermissionError, frappe.ValidationError)):
+				call()
+
 
 def run():
 	if frappe.local.site != "test.localhost":

@@ -20,6 +20,7 @@ def run(modules=None):
 		"test_hours",
 		"test_access",
 		"test_banking",
+		"test_bank_reconcile",
 		"test_billing",
 		"test_printing",
 		"test_currency",
