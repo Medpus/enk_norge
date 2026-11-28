@@ -241,7 +241,7 @@ def _payment_suggestions(line, vouchers):
 		if days > 30:
 			continue
 		info = _voucher_info(voucher)
-		score, reasons = 60, [f"{(voucher['doctype'] == 'Payment Entry' and 'Betalingen') or 'Posteringen'} {voucher['name']} er allerede bokført med samme beløp, men ikke avstemt mot banken"]
+		score, reasons = 60, [f"{(voucher['doctype'] == 'Payment Entry' and 'Betalingen') or 'Posteringen'} er allerede bokført med samme beløp, men ikke avstemt mot banken"]
 		if days <= 3:
 			score += 15
 			reasons.append("Datoen er den samme eller nær" if days else "Datoen er den samme")
@@ -738,7 +738,11 @@ def list_bank_postings(company, start=0, limit=50):
 	frappe.has_permission("Journal Entry", "read", throw=True)
 	start, limit = max(int(start), 0), min(max(int(limit), 1), 200)
 	params = (company, settings.bank_ledger_account)
-	where = "g.company = %s and g.account = %s and g.is_cancelled = 0 and g.voucher_type in ('Payment Entry', 'Journal Entry')"
+	# Med uforanderlig hovedbok blir et kansellert bilag stående med motpost. Det skal ikke vises.
+	where = """g.company = %s and g.account = %s and g.is_cancelled = 0
+		and g.voucher_type in ('Payment Entry', 'Journal Entry')
+		and not exists (select 1 from `tabPayment Entry` pe where g.voucher_type = 'Payment Entry' and pe.name = g.voucher_no and pe.docstatus = 2)
+		and not exists (select 1 from `tabJournal Entry` je where g.voucher_type = 'Journal Entry' and je.name = g.voucher_no and je.docstatus = 2)"""
 	total = frappe.db.sql(
 		f"select count(*) from (select 1 from `tabGL Entry` g where {where} group by g.voucher_type, g.voucher_no) x", params
 	)[0][0]

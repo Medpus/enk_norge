@@ -10,12 +10,15 @@ export function num(value) {
 	return Number.isFinite(number) ? number : 0;
 }
 
+// Negative beløp skrives «−kr 85,50» overalt, ikke Frappes «kr -85,50».
 export function format_money(value, currency = "NOK") {
-	return format_currency(num(value), currency || "NOK");
+	const amount = num(value);
+	const text = format_currency(Math.abs(amount), currency || "NOK");
+	return amount < 0 ? `−${text}` : text;
 }
 
 export function format_nok(value) {
-	return format_currency(num(value), "NOK");
+	return format_money(value, "NOK");
 }
 
 export function format_hours(value) {

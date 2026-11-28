@@ -110,7 +110,7 @@ function build_tasks(counts, hour_groups, dashboard, bank_open = 0) {
 	}
 	const followup = dashboard?.vat_followup?.length || 0;
 	if (followup) {
-		tasks.push({ title: plural(followup, __("1 faktura må følges opp ved MVA-registrering"), "{0} fakturaer må følges opp ved MVA-registrering"), route: ["salg"] });
+		tasks.push({ title: plural(followup, __("1 faktura må følges opp ved MVA-registrering"), "{0} fakturaer må følges opp ved MVA-registrering"), text: __("Salget er bokført uten MVA etter at grensen ble passert. Korriger det når registreringen gjelder."), route: ["salg"] });
 	}
 	return tasks;
 }

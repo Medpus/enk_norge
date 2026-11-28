@@ -91,7 +91,7 @@ Gjenoppretting i produksjon er ikke brukt som test.
 
 Sluttkontroll lokalt:
 
-- Samlet suite 2026-11-28: 279 av 279 testtilfeller besto uten hoppede tester, med
+- Samlet suite 2026-11-28: 283 av 283 testtilfeller besto uten hoppede tester, med
   modulene for timer, tilbud, e-post, rapporter, annet bilag, prosjekter, bankavstemming og
   kontantsalg. De enkle flytene kjører som en vanlig eierbruker, ikke som Administrator, så
   manglende roller og rettigheter synes.

@@ -221,6 +221,8 @@ class BankReconcileTest(unittest.TestCase):
 		self.assertEqual(invoice.outstanding_amount, 10000)
 		self.assertEqual(frappe.db.get_value("Bank Transaction", name, "status"), "Unreconciled")
 		self.assertEqual(self.bank_gl(), 0)
+		# Kansellert betaling står igjen i hovedboken med motpost, men skal ikke vises som postering.
+		self.assertNotIn(first["voucher"]["name"], [r["name"] for r in br.list_bank_postings(self.company)["rows"]])
 		again = br.confirm_match(self.company, name, "Sales Invoice", invoice.name)
 		self.assertNotEqual(again["voucher"]["name"], first["voucher"]["name"])
 		self.assertEqual(self.bank_gl(), 10000)
