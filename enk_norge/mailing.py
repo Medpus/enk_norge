@@ -204,6 +204,8 @@ def _log(doc, kind, recipients, subject, message, sender):
 
 def _send(kind, name, recipients, subject, message):
 	doc, print_format = _load(kind, name)
+	# Lesetilgang holder for forhåndsvisning. Sending krever e-postrett på dokumentet.
+	doc.check_permission("email")
 	_check_sendable(kind, doc)
 	recipients = _recipients(recipients)
 	defaults = _defaults(kind, doc)
@@ -247,6 +249,7 @@ def send_quote(name, recipients, subject=None, message=None):
 	"""Send tilbud med PDF og sett det til «sendt» hvis det var kladd. Returnerer som `send_invoice`."""
 	doc, result = _send("quote", name, recipients, subject, message)
 	if (doc.get("enk_quote_status") or "Draft") == "Draft":
+		doc.check_permission("write")
 		doc.db_set("enk_quote_status", "Sent", update_modified=False)
 	return result
 
