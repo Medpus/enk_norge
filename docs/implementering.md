@@ -17,12 +17,18 @@ Ingen filer i ERPNext eller Frappe endres.
 | Arbeidsflyt | Implementasjon og kontroll |
 |---|---|
 | Oppstart | Veiviser med foretak, adresse, bank, registreringsstatus og regnskapshistorikk. Foretaksdata er konfigurasjon. Eieren får rollene som trengs for kunder og leverandører. |
-| Arbeidsflate | ENK-siden er eneste flate for daglig bruk: bilagsliste med søk og filtre, bilagsvisning med bokføring, vedlegg, PDF, betaling og kreditnota, og egne skjemaer for kunde, leverandør, timer og MVA-status. Sidemenyen viser bare ENK-sidene, og ERPNexts lagerveileder og versjonsvarsler er slått av. |
+| Arbeidsflate | ENK-siden er eneste flate for daglig bruk. Den er en Frappe-bundle med sidemeny og tolv seksjoner: Oversikt, Salg, Kjøp, Timer, Produkter, Prosjekter, Kontakter, Bank, Rapporter, MVA, Årsoppgjør og Foretak. Seksjonene har egne adresser, lister med faner og antall, hurtigsøk og hele sider for registrering. Bilagsvisningen har bokføring, vedlegg, PDF, betaling, kreditnota og ett tydelig neste steg. Sidemenyen viser bare ENK-sidene, og ERPNexts lagerveileder og versjonsvarsler er slått av. |
+| Tilbud | Tilbud i ERPNext Quotation med status utkast, sendt, akseptert, avslått og utløpt, PDF, e-post og omgjøring til fakturakladd. |
+| Produkter og prosjekter | Produkter som ikke-lagervarer fyller ut tilbudslinjer. Prosjekter knytter timer og fakturaer til en jobb og viser fakturert og ufakturert beløp. |
+| E-post og purring | Faktura, kreditnota, tilbud og purring sendes med PDF fra bilaget, med forhåndsutfylt tekst og logg. Krever standard utgående e-postkonto. Uten konto tilbyr flaten nedlasting av PDF. Purring uten gebyr. |
+| Kontantsalg | Betaling med bank, kort eller Vipps velges i fakturaskjemaet og bokføres sammen med fakturaen. Bare NOK. |
+| Annet bilag | Fri postering som Journal Entry-kladd med kontovalg fra kontoplanen, begrunnelse, balansekrav og påkrevd vedlegg før bokføring. |
+| Rapporter | Resultat og balanse med sammenligning mot i fjor, saldobalanse, hovedbok med bilagslenker, bilagsjournal og kunde- og leverandørreskontro med forfallsalder. CSV-eksporten hindrer formeltolkning av tekst. |
 | Kjøp og salg | Bilagsvedlegg, privat betaling, fradragsfordeling, fakturaserie, levering, kreditnota og periodestenging. |
 | MVA | Norske satser, registreringsgrense, registreringsovergang, utenlandske tjenester og rapportgrunnlag med kildebilag. |
-| Bank | CSV-import med bevart privat kildefil, delbetaling, gebyr, valuta og duplikatvern. Tilknyttede valutaposteringer bokføres og reverseres sammen med betalingen. |
+| Bank | CSV-import med bevart privat kildefil, delbetaling, gebyr, valuta og duplikatvern. Tilknyttede valutaposteringer bokføres og reverseres sammen med betalingen. Bankavstemming med forslag til treff mot bokførte betalinger, avstemming med gebyr, innskudd, uttak og bankgebyr direkte fra banklinjen, ignorering med begrunnelse, angre og saldokontroll mot bankfilen. |
 | Eksterne oppgjør | Avstemming av eksisterende fakturaer og kreditnotaer mot nettooppgjør og dokumenterte gebyrer i NOK. |
-| Konsulenttimer | Timer føres per kunde i ERPNext Timesheet og faktureres samlet med bevart timekobling og vern mot dobbeltfakturering. |
+| Konsulenttimer | Timer føres per kunde og eventuelt prosjekt i ERPNext Timesheet og faktureres samlet med bevart timekobling og vern mot dobbeltfakturering. Timene vises som ufakturert, på fakturakladd eller fakturert, og kan rettes inline. Fakturakladder fra timer kan redigeres og beholder nummeret: kilde-timesheeten kanselleres og erstattes, og kladden fylles på nytt. En kreditnota gjør timene ufakturerte igjen. Timer med ulike priser gir en fritekstlinje per pris. |
 | Abonnement | Dokumentert tjenesteperiode, utsatt inntekt, periodiseringsutkast og full refusjon. Neste periode lages fra forrige bokførte faktura. ERPNexts Subscription brukes ikke i flaten, fordi den lager fakturakladder automatisk. |
 | Driftsmidler | Regelmotoren avgjør aktivering. Aktiverte kjøp legges i saldogruppe a eller d fra kjøpet, avskrivning og avgrenset salg/uttak med avstemming av bokført verdi og skattesaldo. |
 | Årsoppgjør | Hovedbok fordelt på rapportkoder, skatteavstemming, saldoberegning og grunnlag for beregnet personinntekt. |
@@ -65,14 +71,30 @@ av til hele kroner. Oversikten viser inntekter og kostnader per måned, kostnade
 klikkbare tall, MVA-grensen siste 12 måneder og forfalte fakturaer. Kunder, leverandører og
 foretakets kontaktinformasjon kan rettes.
 
+Omleggingen av brukerflaten til sidemeny, lister og hele sider ble prøvd i nettleseren
+2026-11-28 på `dev.localhost` som eierbruker, ikke som Administrator. Seksjonene, bilagsvisning
+for salg og kjøp, skjemaene for faktura, kjøp og annet bilag, timeredigering, tilbud, produkter,
+prosjekter, rapporter, MVA, årsoppgjør og foretak er åpnet og gått gjennom på 1400 og 390
+pikslers bredde. Skjermbilder av oversikt, salg og bilag er også tatt i mørkt tema. Kontrollen
+omfattet horisontal scroll på mobil og konsollfeil. Ny, redigert og kreditert timefaktura,
+kontantsalg, tilbud omgjort til faktura og bankavstemming har egne integrasjonstester som
+eierbruker. Rettighetene for e-post og for endring av tilbudsstatus er testet.
+
+Ekte e-postsending er ikke prøvd. Testene erstatter selve utsendingen og e-postkontoen med
+mocks, så oppsett av en utgående e-postkonto, SMTP, levering og avvisning hos en mottaker er
+uprøvd. Omleggingen
+er heller ikke tatt i produksjon.
+
 Daglig fullbackup på serveren og kryptert kopi til en annen maskin er tatt i bruk på en
 reell installasjon, og begge kjøringene er prøvd. Se [backup og gjenoppretting](backup.md) for tidspunkt, bevaring og nøkkelbehov.
 Gjenoppretting i produksjon er ikke brukt som test.
 
 Sluttkontroll lokalt:
 
-- Samlet suite: 185 av 185 testtilfeller besto uten hoppede tester. De enkle flytene kjører
-  som en vanlig eierbruker, ikke som Administrator, så manglende roller og rettigheter synes.
+- Samlet suite 2026-11-28: 279 av 279 testtilfeller besto uten hoppede tester, med
+  modulene for timer, tilbud, e-post, rapporter, annet bilag, prosjekter, bankavstemming og
+  kontantsalg. De enkle flytene kjører som en vanlig eierbruker, ikke som Administrator, så
+  manglende roller og rettigheter synes.
 - Rene Python-tester uten Frappe: 61 besto, 24 integrasjonstester ble eksplisitt hoppet over.
 - `ruff check`, Python-kompilering, JavaScript-syntaks og `git diff --check` besto.
 - `bench migrate` på `dev.localhost`, `test.localhost` og `onboarding.localhost` besto.
@@ -85,11 +107,12 @@ PDF-nedlastingen er også prøvd via ERPNexts HTTP-endepunkt med en bokført, fi
 Den ga HTTP 200 og én A4-side. Visuell kontroll bekreftet stilfiler, tabell, datoer og
 beløpet `kr 1.500,00`. Testen bruker intern ressursadresse slik et site bak en innloggingsproxy trenger.
 
-Saldogruppedialogen er også kjørt mot backend i nettleseren: et fiktivt aktivert kjøp på
-1 200 kroner ga en saldogruppe med riktig kildebilag og 360 kroner i avskrivning.
-Årsrapporten og knappen for avskrivning opprettet deretter et signert journalutkast på
-360 kroner. Driftsmiddelavgang er integrasjonstestet i backend; dialogen er kontrollert
-visuelt, men det er ikke opprettet avgang gjennom nettleseren.
+Saldogrupper er kjørt mot backend i nettleseren: et fiktivt aktivert kjøp på 1 200 kroner
+ga en saldogruppe med riktig kildebilag og 360 kroner i avskrivning. Årsrapporten og
+avskrivningen opprettet deretter et signert journalutkast på 360 kroner. Skjemaet for
+saldogruppe er senere flyttet til egen side og prøvd på nytt med kildebilag.
+Driftsmiddelavgang er integrasjonstestet i backend; siden er kontrollert visuelt, men det er
+ikke opprettet avgang gjennom nettleseren.
 
 CI kjører ved hver push til `main` de rene testene, kontrollerer wheel-innholdet, bygger og
 publiserer imaget og verifiserer alle tre kildecommittene i det nedlastede imaget.
@@ -106,12 +129,13 @@ testforetak eller bilag i produksjon; eieren fullfører oppsettet selv etter
 
 - Skattemelding og MVA-melding leveres manuelt. Appen gir grunnlag og lagrer kvittering;
   den har ingen verifisert direkteinnsending til Skatteetaten.
-- Bankkobling og EHF krever egne integrasjoner. Bankimporten bruker et eget dokumentert
+- Bankkobling og EHF krever egne integrasjoner. Faktura sendes som PDF på e-post, ikke som EHF. Bankimporten bruker et eget dokumentert
   CSV-format, ikke en norsk banks eksportformat. Import fra bankenes egne
-  eksportformater er ikke laget. Bankavstemming skjer fortsatt i ERPNexts eget verktøy.
+  eksportformater er ikke laget. Bankavstemming skjer i ENK-flaten mot importert CSV, og
+  forslagene til treff er ikke prøvd mot virkelige bankfiler.
 - Salg gjennom Stripe forutsetter en bokført faktura per salg. Mange små abonnementssalg
   direkte til forbrukere er ikke tilpasset ennå.
-- Lønn, varelager, kassasalg, særnæringer og salg av digitale tjenester til utenlandske
+- Lønn, varelager, kasseapparatsalg, kjøregodtgjørelse, reiseregning, særnæringer og salg av digitale tjenester til utenlandske
   privatkunder er ikke dekket av første regelsett. Ustøttede bokføringsveier sperres for ENK-foretak.
 - Driftsmiddelsalg er begrenset til dokumentert, allerede betalt salg med eksternt
   salgsdokument før MVA-registrering. Salget inngår i kontrollen av registreringsgrensen.

@@ -59,6 +59,15 @@ les instruks og sjekk status  →  rediger i bench/apps/enk_norge  →  test på
 `bench migrate` i dev **før** deploy er ikke valgfritt. Det er der en ERPNext-oppgradering som
 brekker appen vår skal avsløres, ikke i produksjon.
 
+### Frontend
+
+ENK-siden er en Frappe-bundle: `enk_norge/public/js/enk_norge.bundle.js` importerer
+ES-modulene under `public/js/enk/`, og stilene ligger i `public/css/*.bundle.css`. Rutetabellen
+(`SECTIONS`) står i `public/js/enk/core.js`, og menyen i `workspace_sidebar/enk_norge.json` må ha
+samme etiketter og `vis`-verdier. Endringer her krever `bench build --app enk_norge`
+(eller `bench watch`). `public/dist/` er gitignorert, så bundlen bygges i imaget og
+committes aldri.
+
 ### Tilpasninger som lages ved å klikke
 
 Custom fields, print formats, workflows og kontoplan-maler settes ofte opp i grensesnittet. De
@@ -128,6 +137,17 @@ tjenester.
   Setter du feltet med `set_single_value`, må du også kjøre `frappe.db.set_default`.
 - Når en ERPNext-fakturakladd endres, må `payment_schedule` tømmes. Ellers tar ERPNext
   forfallsdatoen fra den gamle betalingsplanen og ignorerer den nye.
+- Desk ruller i en indre container, ikke i dokumentet. Playwrights `fullPage` gir derfor bare
+  viewporten. Mål eller scroll containeren, eller gjør viewporten høy nok.
+- `frappe.ui.set_theme('Dark')` gir ikke mørkt tema i Desk. Bytt tema som brukeren, med
+  `frappe.core.doctype.user.user.switch_theme`.
+- Frappes `textarea.form-control` får høyde 120px og slår egne høyderegler. Sett høyden på nytt
+  med en selektor som også har `.form-control` (se `.enk-line-desc.form-control`).
+- En kreditnota frigjør timene i ERPNext (`sales_invoice` nullstilles), men timesheeten kan ikke
+  kanselleres så lenge en bokført faktura peker på den. Timer som er frigjort på den måten må
+  faktureres på nytt eller føres på nytt, ikke flyttes mellom timesheets.
+- Timefakturaer med ulike priser får fritekstlinjer uten vare. ERPNext tillater ikke samme vare på
+  flere linjer, så `billing.py` lager én linje per pris.
 - Fakturamalen kjører inne i Frappes utskrifts-CSS, som har Bootstrap. Klassenavn som `label`
   og `table` får da Bootstraps stil. Bruk egne navn som `lbl` og `val` i malen.
 - En innloggingsproxy foran sitet, for eksempel Cloudflare Access, sperrer også serverens egne

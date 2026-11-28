@@ -27,47 +27,100 @@ User Permission på Company.
 
 ## Slik er siden bygget opp
 
-Øverst står foretaket og MVA-statusen. «Foretak og MVA» viser grunnopplysningene og er
-stedet der du registrerer at foretaket er blitt MVA-registrert.
+Menyen til venstre har tolv seksjoner. Hver seksjon har en egen adresse under
+`/desk/enk-norge`, og valgt fane ligger i adressen, så du kan åpne en liste direkte eller
+bruke tilbake-knappen i nettleseren. Skjemaer og bilag åpnes som hele sider, ikke som
+dialoger. Siden følger Desks lyse og mørke tema og fungerer på mobil med én kolonne.
 
-«Status i år» viser inntekter, kostnader, resultat og bankkontoen slik den står i
-regnskapet. Under står det om noe venter, for eksempel kladder som ikke er bokført eller
-fakturaer som ikke er betalt. Et klikk der filtrerer bilagslisten.
+| Seksjon | Hva du gjør der |
+|---|---|
+| Oversikt | Ser hva som venter, nøkkeltall, MVA-grensen og inntekter og kostnader per måned. |
+| Salg | Fakturaer og tilbud. |
+| Kjøp | Kjøp og utgifter. |
+| Timer | Fører og fakturerer konsulenttimer. |
+| Produkter | Tjenester og varer du selger ofte. |
+| Prosjekter | Samler timer og fakturaer per jobb. |
+| Kontakter | Kunder og leverandører. |
+| Bank | Avstemming, posteringer, bankimport, innskudd og uttak, utbetalinger. |
+| Rapporter | Resultat, balanse, hovedbok og reskontro. |
+| MVA | MVA-grunnlag og levering. |
+| Årsoppgjør | Sjekkliste, årsrapport, utstyr og saldogrupper, SAF-T. |
+| Foretak | Opplysninger, kontaktinformasjon og MVA-registrering. |
 
-«Ny registrering» har de vanlige handlingene: ny faktura, nytt kjøp, føre timer, fakturere
-timer, ny kunde og ny leverandør. Tallene i «Status i år» kan trykkes på og viser bilagene de
-består av. Er foretaket ikke MVA-registrert, viser oversikten omsetningen siste 12 måneder mot
-grensen på 50 000 kr. Under kortene viser et diagram inntekter og kostnader per måned og en
-liste kostnadene per type. Et trykk på en måned eller en type filtrerer bilagslisten.
+Foretaket og MVA-statusen står øverst. Søkefeltet øverst finner bilag, kontakter, produkter og
+prosjekter på tvers av seksjonene. Knappen «Ny» på oversikten har de vanlige handlingene: ny
+faktura, nytt kjøp, føre timer, ny kunde, ny leverandør og annet bilag. De andre seksjonene
+har sin egen «Ny»-knapp.
 
-«Kunder og leverandører» i menyen viser alle kunder og leverandører. Der retter du navn,
-adresse, organisasjonsnummer, e-post og land. Endringene gjelder nye bilag. Bokførte fakturaer
-beholder opplysningene de ble sendt med. Under «Foretak og MVA» retter du foretakets adresse,
-telefon og e-post.
+### Oversikt
 
-«Bilag» er listen over alt som er registrert. Du kan søke på nummer, kunde eller leverandør
-og filtrere på salg, kjøp, kladder og ubetalte fakturaer. Et klikk åpner bilaget.
+«Trenger oppmerksomhet» er en liste over det som venter: kladder som ikke er bokført,
+forfalte og ubetalte fakturaer, kjøp uten kvittering, ufakturerte timer og banklinjer som
+venter på avstemming. Hver linje åpner riktig liste.
 
-Nederst ligger det som brukes sjeldnere: bankimport, utbetalinger fra Stripe, innskudd og
-uttak, MVA, årsoppgjør, SAF-T og utstyr.
+Under står nøkkeltallene inntekter, kostnader, resultat og bankkontoen slik den står i
+regnskapet. Tallene kan trykkes på og viser bilagene de består av. Er foretaket ikke
+MVA-registrert, viser oversikten omsetningen siste 12 måneder mot grensen på 50 000 kr.
+Diagrammet viser inntekter og kostnader per måned, og listen under viser kostnadene per type.
+Et trykk på en måned eller en type åpner bilagene.
+
+### Lister
+
+Salg og Kjøp er lister med faner og antall. Salg har Alle, Kladder, Ubetalt, Forfalt, Betalt
+og Kreditnotaer. Kjøp har Alle, Kladder, Ubetalt, Betalt, Kreditnotaer og Mangler kvittering.
+Øverst står utestående og forfalt beløp. Du kan søke på nummer, kunde eller leverandør. Hele
+raden er en lenke til bilaget. Tomme lister forklarer hva siden er for.
+
+### Kontakter
+
+Kontakter viser kunder og leverandører. En kontakt har organisasjonsnummer, e-post for
+faktura, fakturaadresse og land. Detaljsiden viser utestående og bilagene til kontakten.
+Endringer gjelder nye bilag. Bokførte fakturaer beholder opplysningene de ble sendt med.
+Foretakets egen adresse, telefon og e-post retter du under Foretak.
+
+### Produkter
+
+Et produkt er en tjeneste eller vare med navn, pris uten MVA og enhet. Velger du produktet på
+en tilbudslinje, fylles beskrivelse og pris inn, og du kan endre dem på linjen. Produkter du
+ikke bruker mer, kan deaktiveres. De vises da ikke i nye tilbud.
+
+### Prosjekter
+
+Et prosjekt har en kunde og et navn. Timer og fakturaer kan knyttes til prosjektet.
+Prosjektsiden viser timer, fakturert og ufakturert beløp, og fakturaene. Et prosjekt med timer
+eller fakturaer kan ikke slettes eller få ny kunde, men det kan avsluttes og åpnes igjen.
 
 ## Kladd og bokføring
 
 Alt du registrerer blir først en kladd. Åpne kladden, kontroller beløpet og trykk «Bokfør».
-«Rediger kladd» åpner skjemaet igjen med opplysningene fylt inn, og kladden beholder nummeret.
-Kladder fra timer, abonnement eller import redigeres ikke; slett dem og lag dem på nytt fra
-kilden. En kladd kan du slette, men en slettet fakturakladd etterlater et hull i
-fakturanumrene, så rediger heller enn å slette. Et bokført bilag kan ikke endres eller slettes, så feil retter du
-med kreditnota. Siden ber deg bekrefte før bokføring.
+Siden ber deg bekrefte før bokføring, og viser hva som mangler hvis bilaget ikke kan
+bokføres, for eksempel en kvittering.
+
+«Rediger kladd» åpner skjemaet med opplysningene fylt inn, og kladden beholder nummeret.
+Det gjelder også fakturakladder som er laget fra timer: du kan endre dato, forfall, tekst,
+referanse og timene, og fakturanummeret står fast. Kladder som ikke er laget i ENK-flaten, for
+eksempel fra abonnement eller import, kan ikke redigeres. Slett dem og lag dem på nytt fra
+kilden.
+
+En slettet fakturakladd etterlater et hull i fakturanumrene, så rediger heller enn å slette.
+Et bokført bilag kan ikke endres eller slettes. Feil retter du med kreditnota.
+
+## Bilaget
+
+Bilaget vises som dokumentet ser ut, med linjer og summer. Til høyre står status og ett
+tydelig neste steg som primærknapp, for eksempel «Bokfør», «Send på e-post» eller «Merk som
+betalt». Andre handlinger ligger under «Flere handlinger». Betalinger, vedlegg og
+e-postlogg står på samme side. På mobil kommer neste steg øverst.
 
 ## Faktura
 
-Velg «Ny faktura». Velg kunden, eller lag en ny med «Ny kunde». En ny kunde trenger navn og
-fakturaadresse, og bedrifter kan få organisasjonsnummer og e-post. Fakturaadressen hentes
+Velg «Ny faktura» i Salg. Velg kunden, eller lag en ny med «Ny kunde». En ny kunde trenger navn
+og fakturaadresse, og bedrifter kan få organisasjonsnummer og e-post. Fakturaadressen hentes
 automatisk når kunden er valgt.
 
 Legg inn én linje per vare eller tjeneste: beskrivelse, antall og pris. «Legg til linje» gir
-flere linjer, for eksempel en linje per modul. Summen vises mens du skriver.
+flere linjer, for eksempel en linje per modul. Summen vises mens du skriver. En linje kan
+lagres som produkt for senere bruk.
 
 Har kunden bedt om en referanse, for eksempel et bestillingsnummer, skriver du den i «Kundens
 referanse». Den står på fakturaen som «Deres ref.».
@@ -77,13 +130,13 @@ fakturaen nevner ikke MVA. Er foretaket registrert, legges 25 % MVA til, og fakt
 grunnlag, MVA og organisasjonsnummer med «MVA».
 
 Fakturaene nummereres fortløpende fra 1001. Har sitet flere foretak, får hvert foretak et eget
-prefiks. Seksjonen «Utenlandsk kunde, unntak eller abonnement» trenger du bare
-for kunder i utlandet, unntatt omsetning eller abonnement.
+prefiks. Seksjonen «MVA og utenlandsk kunde» trenger du bare for kunder i utlandet, unntatt
+omsetning eller abonnement.
 
-Kladden er ikke sendt til kunden. Etter bokføring laster du ned PDF-en og sender den selv.
-Når pengene kommer inn, trykker du «Merk som betalt» og oppgir datoen. Har kunden bare betalt en
-del, endrer du beløpet. Fakturaen står da som ikke betalt til resten er kommet inn. Betalingen
-registreres og bokføres med en gang, og står inne i fakturaen.
+Når pengene kommer inn, trykker du «Merk som betalt» og oppgir datoen. Har kunden bare betalt
+en del, endrer du beløpet. Fakturaen står da som ikke betalt til resten er kommet inn.
+Betalingen registreres og bokføres med en gang, og står inne i fakturaen. Bankavstemmingen kan
+også registrere betalingen (se Bank).
 
 Ved feil på en bokført faktura lager «Lag kreditnota» en kladd som viser til originalen.
 En erstatningsfaktura får eget nummer.
@@ -91,14 +144,56 @@ En erstatningsfaktura får eget nummer.
 For en kunde i utlandet kan fakturaen stå i valuta. Oppgi valuta, kurs til NOK, kurskilde
 og kursdato. Valutasalg krever avgiftsbehandlingen «Tjeneste til utenlandsk bedrift».
 
+### E-post og purring
+
+Fra en bokført faktura sender «Send på e-post» fakturaen som PDF. Mottaker er kundens
+e-postadresse, og emne og tekst er ferdig utfylt, men du kan endre dem. Kreditnotaer sendes
+på samme måte. Bilaget viser at og når e-posten er sendt, og tilbyr «Send på nytt».
+
+Er en faktura forfalt, har bilaget «Send purring». Purringen er en e-post med PDF og forfalt
+beløp. Appen legger ikke til purregebyr.
+
+E-post krever en standard utgående e-postkonto på sitet. Finnes ingen, sier panelet fra, og
+du kan i stedet laste ned PDF-en og sende den selv.
+
+### Kontantsalg
+
+Er salget betalt med en gang, velger du «Betalt med bank», «Betalt med kort» eller «Betalt
+med Vipps» under Betaling i fakturaskjemaet. Betalingen bokføres sammen med fakturaen. Det
+gjelder bare salg i NOK. I andre valutaer velger du «Ikke betalt ennå» og registrerer
+betalingen etterpå.
+
+## Tilbud
+
+Tilbud ligger under Salg, ved siden av fakturaene. Et tilbud har kunde, linjer, «Gyldig til»
+og en tekst om leveransen. Fanene er Alle, Utkast, Sendt, Akseptert, Avslått og Utløpt.
+
+Et tilbud er et utkast til du har sendt det. Du sender det på e-post med PDF, eller laster ned
+PDF-en og merker det som sendt selv. Når kunden svarer, merker du tilbudet som akseptert eller
+avslått. Et avslått tilbud kan åpnes på nytt. «Gjør om til faktura» lager en fakturakladd med
+linjene fra tilbudet. Kladden må kontrolleres og bokføres som andre fakturaer. E-post krever
+utgående e-postkonto, som for fakturaer.
+
 ## Timer
 
-«Før timer» lagrer dato, kunde, antall timer, timepris og hva du jobbet med. Skjemaet blir
-stående åpent, så du kan føre flere linjer etter hverandre. Timene samles per kunde.
+Øverst i Timer fører du dato, kunde, antall timer, timepris og hva du jobbet med, eventuelt
+med et prosjekt. Skjemaet blir stående åpent, så du kan føre flere linjer etter hverandre.
+Prisen foreslås fra forrige time for kunden.
 
-«Fakturer timer» viser timene som ikke er fakturert, gruppert per kunde. En feilført linje
-kan fjernes. Velg kunden, skriv teksten som skal stå på fakturaen, og lag kladden. Timene
-låses da til fakturaen.
+Timene ligger i tre faner:
+
+- Ufakturert: timene samles per kunde med delsum og knappen «Fakturer».
+- På fakturakladd: timer på en kladd som ikke er bokført.
+- Fakturert: timer på bokførte fakturaer, med lenke til fakturaen.
+
+Du kan rette dato, beskrivelse, timer og pris på en rad, og fjerne timer du har ført feil.
+Ligger timen på en fakturakladd, oppdateres kladden, og den beholder nummeret. Fakturerte
+timer kan ikke endres. Retter du fakturaen med kreditnota, blir timene ufakturerte igjen, og
+du kan fakturere dem på nytt eller føre nye timer.
+
+«Fakturer» ber om fakturadato, forfall og teksten som skal stå på fakturaen, og lager en
+kladd. Har timene samme pris, blir det én linje med timepris. Har de ulike priser, får
+fakturaen en linje per pris. Kontroller kladden og bokfør fra bilaget.
 
 ## Abonnement
 
@@ -108,14 +203,14 @@ være før eller på tjenestestart. Inntekten fordeles over perioden.
 
 På en bokført abonnementsfaktura lager «Lag faktura for neste periode» en kladd med samme
 kunde, pris og periodelengde. Avtalen kopieres med. Knappen lager bare én kladd per faktura.
-«Inntektsfør opptjent del» lager posteringen for den delen av perioden som er opptjent.
+«Registrer opptjent inntekt» lager posteringen for den delen av perioden som er opptjent.
 
 ERPNexts egne abonnementer brukes ikke. De lager fakturakladder automatisk, og de kan ikke
 bokføres i et ENK-regnskap.
 
 ## Kjøp og utgifter
 
-Velg «Nytt kjøp eller utgift». Velg leverandøren, eller lag en ny med «Ny leverandør». Landet
+Velg «Nytt kjøp» i Kjøp. Velg leverandøren, eller lag en ny med «Ny leverandør». Landet
 avgjør om kjøpet er en tjeneste fra utlandet, for eksempel et AI-abonnement fra USA.
 
 Skriv hva som er kjøpt og hva det skal brukes til, totalbeløpet på kvitteringen, datoen og
@@ -141,7 +236,8 @@ Valutafeltene vises bare for leverandører i utlandet. Oppgi kurs til NOK, kursk
 fra kvitteringen eller kontoutskriften.
 
 Kjøpet blir en kladd. Trykk «Legg ved kvittering». På mobil kan du ta bilde direkte. Først
-når kvitteringen er lagt ved, kan kjøpet bokføres.
+når kvitteringen er lagt ved, kan kjøpet bokføres. Fanen «Mangler kvittering» i Kjøp viser
+kjøp uten vedlegg.
 
 Velg også hvordan kjøpet ble betalt: «Med egne penger», «Fra foretakskontoen» eller «Ikke
 betalt ennå» for en faktura med forfall. Ved de to første registreres betalingen automatisk
@@ -159,15 +255,87 @@ betalt, og velger om det ble betalt fra foretakskontoen eller med egne penger.
 Betaling i utenlandsk valuta registreres med «Registrer betaling i valuta». Der oppgir du også
 beløpet i NOK fra kontoutskriften og kursen, og bokfører betalingen etterpå.
 
+## Annet bilag
+
+«Annet bilag» er en fri postering for det som ikke hører hjemme som faktura, kjøp eller
+betaling, for eksempel å rette en feil i regnskapet. Du finner det i «Ny»-menyen på
+oversikten. Oppgi dato, beskrivelse og begrunnelse, og fordel beløpet på kontoer fra den
+norske kontoplanen. Debet og kredit må være like store. Dokumentasjon må legges ved før
+bilaget kan bokføres. Bilaget er en kladd til du bokfører det.
+
 ## Utstyr og avskrivning
 
 Et aktivert kjøp får knappen «Legg i saldogruppe» etter bokføring. Velg gruppe a for
 kontormaskiner, PC, Mac og telefon, eller d for maskiner, inventar og verktøy. Du ser årets
 skattemessige avskrivning med en gang. Appen oppretter årets saldogruppe ved første kjøp.
 
-«Lag avskrivning» under «Utstyr og avskrivning» lager posteringen for bokført avskrivning ut
-fra årsrapportens kontrollgrunnlag. «Salg eller uttak av utstyr» gjelder allerede betalt,
-dokumentert salg eller uttak før MVA-registrering.
+Under Årsoppgjør, «Utstyr og saldogrupper», lager «Lag avskrivning» posteringen for bokført
+avskrivning ut fra årsrapportens kontrollgrunnlag. «Salg eller uttak av utstyr» gjelder
+allerede betalt, dokumentert salg eller uttak før MVA-registrering.
+
+## Bank
+
+Banksiden har et sammendrag og tre faner. Sammendraget viser bankkontoen i regnskapet, en
+saldokontroll mot bankfilen og antall linjer som venter.
+
+Avstem: hver linje fra bankfilen står her til den er bokført eller ignorert. Linjen får et
+forslag, for eksempel en faktura som er betalt, markert som sikkert treff, sannsynlig eller
+usikkert. Bekreft forslaget, eller velg hva linjen er:
+
+- en betaling som allerede er bokført
+- betaling av en faktura eller et kjøp, også når det er et gebyr mellom fakturabeløpet og det
+  som kom inn
+- innskudd fra deg privat, tilbakebetaling av innskudd, uttak til deg privat eller bankgebyr
+- et nytt kjøp eller en utgift
+- ignorert, med en begrunnelse
+
+Avstemt: linjene som er bokført eller ignorert, og tidligere importer. En avstemming kan
+angres. En betaling som ble laget fra avstemmingen kanselleres da, og fakturaen står som
+ubetalt igjen.
+
+Posteringer: betalinger og posteringer på bankkontoen i regnskapet, med markering for om de er
+knyttet til en banklinje. Et trykk åpner bilaget.
+
+### Import
+
+«Importer bankutskrift» leser inn en CSV-fil. Filen bruker UTF-8, komma som skilletegn og
+kolonnene `transaction_id,date,amount,currency,description`. Dato skrives `YYYY-MM-DD`, beløp
+har punktum som desimaltegn, og kontoen er i NOK. Inn er positivt beløp, ut er negativt.
+Hver transaksjon må ha en stabil, unik ID fra kilden. En valgfri kolonne `balance` med saldo
+etter linjen gir saldokontrollen i sammendraget. Siden har en eksempelfil å laste ned.
+
+Importen bokfører ingenting selv. Hver linje blir en banklinje som venter på avstemming, og
+originalfilen bevares som privat vedlegg. Samme fil kan ikke importeres to ganger. Importerer
+du en overlappende fil, gjenbrukes linjer med kjent ID. Har en linje med samme ID fått nytt
+innhold, må du avklare hvorfor før du går videre. Formatet er ikke en norsk banks eget
+eksportformat, og appen har ingen bankkobling. Filen må lastes ned fra nettbanken.
+
+### Innskudd og uttak
+
+«Innskudd eller uttak» fører penger du setter inn i foretaket eller tar ut til privat bruk.
+Begge deler endrer egenkapitalen. Ingen av dem påvirker skatten, som beregnes av overskuddet.
+Oppgi beløp, dato, forklaring og teksten fra kontoutskriften. Fra avstemmingen kan du også
+føre det direkte fra banklinjen.
+
+### Utbetaling fra Stripe e.l.
+
+Bruk dette når Stripe, Vipps eller en lignende tjeneste har betalt ut penger for fakturaer du
+har bokført, og foretaket selger selv til kundene. Last opp rapporten for utbetalingen,
+oppgi utbetalings-ID, legg til fakturaene og eventuelle kreditnotaer med beløpene som inngår,
+og oppgi gebyret og beløpet som ble utbetalt. Fakturaene minus refusjoner og gebyr må bli det
+samme som utbetalingen. Utbetalingen må være i NOK.
+
+Gebyret gjelder gebyr uten MVA. Får du faktura med MVA for tjenesten, føres den som eget kjøp.
+
+## Rapporter
+
+Rapporter har sju faner: Resultat, Balanse, Saldobalanse, Hovedbok, Bilagsjournal,
+Kundereskontro og Leverandørreskontro. Velg perioden: denne måneden, forrige måned, kvartal,
+i år eller egendefinert. Resultat og balanse kan sammenlignes med i fjor. I hovedboken går du
+fra en konto til bilagene bak tallene. Reskontroene viser åpne poster fordelt på forfallsalder.
+Rapportene kan skrives ut, og tabellene kan lastes ned som CSV.
+
+Rapportene leser hovedboken. De er ingen innlevering til det offentlige.
 
 ## MVA
 
@@ -185,40 +353,14 @@ ikke meldingen selv. Last deretter opp kvitteringen med «Last opp kvittering og
 levert».
 
 Passerer omsetningen grensen for MVA-registrering, viser oversikten et varsel. Når
-Skatteetaten har registrert foretaket, oppgir du datoen under «Foretak og MVA». En etablert
+Skatteetaten har registrert foretaket, oppgir du datoen under Foretak. En etablert
 registrering kan ikke endres her etter at det er bokført bilag.
 
-## Bank
-
-Bankfilen bruker UTF-8, komma som skilletegn og kolonnene
-`transaction_id,date,amount,currency,description`. Dato skrives `YYYY-MM-DD`, beløp har
-punktum som desimaltegn, og kontoen er i NOK. Inn er positivt beløp, ut er negativt.
-Hver transaksjon må ha en stabil, unik ID fra kilden. Importen bevarer originalfilen som
-privat vedlegg og oppretter banktransaksjoner for avstemming. Formatet er ikke en norsk
-banks eget eksportformat. Til importen for din bank er på plass, registrerer du betalingen
-fra bilaget.
-
-En importert banklinje er ikke i seg selv et kostnads- eller salgsbilag. Importerer du samme
-fil på nytt, gjenbrukes hendelsene. Har en linje med samme ID fått nytt innhold, må du
-avklare hvorfor før du går videre.
-
-## Utbetaling fra Stripe e.l.
-
-Bruk dette når Stripe, Vipps eller en lignende tjeneste har betalt ut penger for fakturaer du
-har bokført, og foretaket selger selv til kundene. Last opp rapporten for utbetalingen,
-oppgi utbetalings-ID, legg til fakturaene og eventuelle kreditnotaer med beløpene som inngår,
-og oppgi gebyret og beløpet som ble utbetalt. Fakturaene minus refusjoner og gebyr må bli det
-samme som utbetalingen. Utbetalingen må være i NOK.
-
-Gebyret gjelder gebyr uten MVA. Får du faktura med MVA for tjenesten, føres den som eget kjøp.
-
-## Innskudd og uttak
-
-«Innskudd eller uttak» fører penger du setter inn i foretaket eller tar ut til privat bruk.
-Begge deler endrer egenkapitalen. Ingen av dem påvirker skatten, som beregnes av overskuddet.
-Oppgi beløp, dato, forklaring og teksten fra kontoutskriften.
-
 ## Årsoppgjør
+
+Siden åpner med en sjekkliste over det du gjør gjennom året, i rekkefølge. Hvert punkt viser
+status og lenker til riktig sted. Under Årsoppgjør finner du også Årsrapport, Utstyr og
+saldogrupper og SAF-T.
 
 Velg «Lag årsrapport» for å bygge kontrollgrunnlaget. Fyll bare inn dokumenterte tall for
 personinntekt, kapitalposter, renter og skjerming. Kapitalavkastningsgrunnlag kan være null
@@ -232,5 +374,25 @@ som levert. En korrigert rapport lager ny revisjon; et levert grunnlag og kvitte
 stående.
 
 SAF-T er et regnskapsuttrekk til kontroll, og erstatter ikke skattemelding eller MVA-melding.
+
+## Foretak
+
+Foretak viser opplysningene som ble satt ved oppsettet og ikke kan endres her, blant annet
+organisasjonsnummer, bank og datoen regnskapet starter. Adresse, telefon og e-post kan
+rettes. De står på nye fakturaer, mens bokførte fakturaer beholder opplysningene de ble
+utstedt med. Her registrerer du også at foretaket er blitt MVA-registrert, med datoen fra
+registreringsbeviset.
+
+## Det som gjøres manuelt
+
+Appen sender ingenting til det offentlige og har ingen bankkobling.
+
+- Skattemelding og næringsspesifikasjon leveres hos Skatteetaten. Appen lager grunnlaget og
+  lagrer kvitteringen.
+- MVA-melding leveres i Altinn. Appen beregner beløpene og lagrer kvitteringen.
+- Bankutskriften lastes ned som CSV fra nettbanken og importeres.
+- EHF-faktura støttes ikke. Fakturaer sendes som PDF på e-post eller lastes ned.
+- Kjøregodtgjørelse og reiseregning har ingen egen flyt.
+
 Regler og rapportgrunnlag er foreløpig knyttet til inntektsåret 2026. Åpne begrensninger og
 tester står i [implementeringsstatusen](implementering.md).

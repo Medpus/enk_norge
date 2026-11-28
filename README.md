@@ -1,8 +1,10 @@
 # ENK Norge
 
 Norsk tilpasning av [ERPNext](https://github.com/frappe/erpnext) for enkeltpersonforetak.
-Appen gir en egen arbeidsflate for daglig bokføring: oppstartsveiviser, kjøp og fakturaer,
-betalinger, bankimport, norsk MVA, eiertransaksjoner, saldogrupper, årsgrunnlag og SAF-T.
+Appen gir en egen arbeidsflate for daglig bokføring, med sidemeny, lister og hele skjermbilder:
+oversikt, salg med fakturaer og tilbud, kjøp, timer, produkter, prosjekter, kontakter, bank med
+avstemming og CSV-import, rapporter, norsk MVA, eiertransaksjoner, saldogrupper, årsgrunnlag og
+SAF-T. Faktura, purring og tilbud kan sendes på e-post. Oppstartsveiviseren setter opp foretaket.
 ERPNext gjør selve bokføringen i bakgrunnen, så brukeren slipper ERPNexts egne skjemaer.
 
 Konsulenttjenester og SaaS er de første brukstilfellene. Foretaksnavn, organisasjonsnummer,
@@ -78,7 +80,8 @@ enk_norge/
 ├── patches.txt       ← migrasjoner som kjøres av `bench migrate`
 ├── patches/
 ├── tests/            ← rene regeltester og integrasjonstester med fiktive foretak
-└── enk_norge/        ← modulen «ENK Norge»: arbeidsflaten og sidene
+├── public/           ← frontenden: JS-bundle (public/js/enk/) og CSS-bundler
+└── enk_norge/        ← modulen «ENK Norge»: ENK-siden og workspace
 apps.json             ← hvilke apper som bygges inn i imaget, og hvilken ERPNext-versjon
 scripts/              ← dev-miljø og backup
 docs/                 ← bruk, regelgrunnlag, utvikling, deploy og backup
@@ -99,7 +102,8 @@ Riktig løkke:
 
 ## Dokumentasjon
 
-- [Kom i gang med ENK Norge](docs/bruk.md): eget oppsett, kjøp, faktura og kontroll av bilag.
+- [Kom i gang med ENK Norge](docs/bruk.md): oppsett og daglig bruk av menyens seksjoner, fra
+  faktura, kjøp og timer til bank, rapporter, MVA og årsoppgjør.
 - [Norske ENK-krav](docs/norske-enk-krav.md): bokføring, MVA, eiendeler, skattemelding og kilder,
   undersøkt 2026-09-17.
 - [Utviklingsplan](docs/enk-produktplan.md): gjenbruk av ERPNext, enkel arbeidsflyt,

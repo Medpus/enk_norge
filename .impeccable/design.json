@@ -1,0 +1,328 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T16:27:07.333925+00:00",
+  "title": "Design System: ENK Norge",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Desk-svart",
+        "canonical": "#171717",
+        "source": "--primary / --btn-primary; mørkt tema: knapp #e2e2e2 med mørk tekst"
+      },
+      "primary-text": {
+        "role": "primary",
+        "displayName": "Tekst på primær",
+        "canonical": "#ffffff",
+        "source": "hvit; mørkt tema #171717"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Flate",
+        "canonical": "#ffffff",
+        "source": "--card-bg; mørkt tema #171717",
+        "tonalRamp": [
+          "#171717",
+          "#383838",
+          "#525252",
+          "#7c7c7c",
+          "#999999",
+          "#c7c7c7",
+          "#ededed",
+          "#f8f8f8"
+        ]
+      },
+      "subtle-fill": {
+        "role": "neutral",
+        "displayName": "Dempet fyll",
+        "canonical": "#f3f3f3",
+        "source": "--subtle-fg; mørkt tema #383838",
+        "tonalRamp": [
+          "#171717",
+          "#383838",
+          "#525252",
+          "#7c7c7c",
+          "#999999",
+          "#c7c7c7",
+          "#ededed",
+          "#f8f8f8"
+        ]
+      },
+      "border-hairline": {
+        "role": "neutral",
+        "displayName": "Hårfin linje",
+        "canonical": "#ededed",
+        "source": "--border-color; mørkt tema #232323",
+        "tonalRamp": [
+          "#171717",
+          "#383838",
+          "#525252",
+          "#7c7c7c",
+          "#999999",
+          "#c7c7c7",
+          "#ededed",
+          "#f8f8f8"
+        ]
+      },
+      "heading": {
+        "role": "neutral",
+        "displayName": "Overskrift",
+        "canonical": "#171717",
+        "source": "--heading-color; mørkt tema #f8f8f8",
+        "tonalRamp": [
+          "#171717",
+          "#383838",
+          "#525252",
+          "#7c7c7c",
+          "#999999",
+          "#c7c7c7",
+          "#ededed",
+          "#f8f8f8"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Tekst",
+        "canonical": "#383838",
+        "source": "--text-color; mørkt tema #f8f8f8",
+        "tonalRamp": [
+          "#171717",
+          "#383838",
+          "#525252",
+          "#7c7c7c",
+          "#999999",
+          "#c7c7c7",
+          "#ededed",
+          "#f8f8f8"
+        ]
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Dempet tekst",
+        "canonical": "#525252",
+        "source": "--text-muted; mørkt tema #c7c7c7",
+        "tonalRamp": [
+          "#171717",
+          "#383838",
+          "#525252",
+          "#7c7c7c",
+          "#999999",
+          "#c7c7c7",
+          "#ededed",
+          "#f8f8f8"
+        ]
+      },
+      "danger": {
+        "role": "semantic",
+        "displayName": "Fare",
+        "canonical": "#cc2929",
+        "source": "--red-600"
+      },
+      "success": {
+        "role": "semantic",
+        "displayName": "Positiv",
+        "canonical": "#30a66d",
+        "source": "--green-600"
+      },
+      "warn-fill": {
+        "role": "semantic",
+        "displayName": "Advarsel, fyll",
+        "canonical": "#fffcef",
+        "source": "--yellow-50; mørkt tema: nøytral merknad"
+      },
+      "warn-border": {
+        "role": "semantic",
+        "displayName": "Advarsel, ramme",
+        "canonical": "#f7e9a8",
+        "source": "--yellow-200; mørkt tema: --border-color"
+      },
+      "chart-income": {
+        "role": "data",
+        "displayName": "Inntekt",
+        "canonical": "#2a78d6",
+        "source": "--enk-income; mørkt tema #3987e5"
+      },
+      "chart-expense": {
+        "role": "data",
+        "displayName": "Kostnad",
+        "canonical": "#eb6834",
+        "source": "--enk-expense; mørkt tema #d95926"
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Sidetittel",
+        "purpose": "Én per side i sidehodet."
+      },
+      "figure": {
+        "displayName": "Nøkkeltall",
+        "purpose": "Beløp i nøkkeltallraden."
+      },
+      "title": {
+        "displayName": "Seksjonstittel",
+        "purpose": "Seksjoner, kort og tom tilstand."
+      },
+      "body": {
+        "displayName": "Brødtekst",
+        "purpose": "Tekst og celler; 500 for viktige celler, 600 for beløp."
+      },
+      "label": {
+        "displayName": "Etikett",
+        "purpose": "Feltetiketter, tabellhode, hjelpetekst (--text-sm)."
+      }
+    },
+    "shadows": [
+      {
+        "name": "nedtrekk",
+        "value": "0 8px 24px rgba(0, 0, 0, 0.14)",
+        "purpose": "Resultatlisten under hurtigsøket."
+      },
+      {
+        "name": "verktoytips",
+        "value": "0 4px 12px rgba(0, 0, 0, 0.12)",
+        "purpose": "Tallboblen over grafen."
+      },
+      {
+        "name": "valgt-segment",
+        "value": "0 1px 2px rgba(0, 0, 0, 0.12)",
+        "purpose": "Valgt knapp i segmentkontrollen i rapportene."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state",
+        "value": "0.15s ease-out",
+        "purpose": "Farge, ramme og bakgrunn på faner og segmenter."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobil",
+        "value": "768px",
+        "purpose": "Under: to-linjers rader, to kolonner nøkkeltall, ikon for hurtigsøk."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primærknapp",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Én primærhandling i sidehodet, for eksempel Ny faktura.",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><path d=\"M8 3v10M3 8h10\"/></svg>Ny faktura</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 10px;border:0;border-radius:var(--border-radius-sm,8px);background:var(--btn-primary,#171717);color:#fff;font:500 14px var(--font-stack, InterVariable, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);cursor:pointer;transition:opacity .15s ease-out}.ds-btn-primary:hover{opacity:.88}.ds-btn-primary:focus-visible{outline:2px solid var(--primary,#171717);outline-offset:2px}"
+    },
+    {
+      "name": "Standardknapp",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "Sekundære handlinger, Avbryt, Legg til linje.",
+      "html": "<button class=\"ds-btn\">Legg til linje</button>",
+      "css": ".ds-btn{min-height:32px;padding:4px 10px;border:0;border-radius:var(--border-radius-sm,8px);background:var(--btn-default-bg,#f3f3f3);color:var(--text-color,#383838);font:400 14px var(--font-stack, InterVariable, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);cursor:pointer;transition:background-color .15s ease-out}.ds-btn:hover{background:var(--btn-default-hover-bg,#e2e2e2)}.ds-btn:focus-visible{outline:2px solid var(--primary,#171717);outline-offset:2px}"
+    },
+    {
+      "name": "Faner med antall",
+      "kind": "nav",
+      "refersTo": "tab",
+      "description": "Faner over en bilagsliste, valgt fane i URL.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab\" role=\"tab\" aria-selected=\"true\">Alle <span class=\"ds-count\">12</span></button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">Kladder <span class=\"ds-count\">5</span></button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">Forfalt <span class=\"ds-count\">3</span></button></div>",
+      "css": ".ds-tabs{display:flex;gap:2px;border-bottom:1px solid var(--border-color,#ededed);font-family:var(--font-stack, InterVariable, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif)}.ds-tab{display:inline-flex;align-items:center;gap:6px;padding:10px 10px 9px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:none;color:var(--text-muted,#525252);font:500 14px var(--font-stack, InterVariable, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);cursor:pointer;transition:color .15s ease-out,border-color .15s ease-out}.ds-tab:hover{color:var(--text-color,#383838)}.ds-tab[aria-selected=true]{border-bottom-color:var(--primary,#171717);color:var(--heading-color,#171717)}.ds-tab:focus-visible{outline:2px solid var(--primary,#171717);outline-offset:2px}.ds-count{padding:0 6px;border-radius:10px;background:var(--subtle-fg,#f3f3f3);font-size:11px;font-weight:600;line-height:18px}"
+    },
+    {
+      "name": "Statusetikett",
+      "kind": "chip",
+      "refersTo": null,
+      "description": "Frappes indicator-pill for bilagsstatus.",
+      "html": "<span class=\"ds-pill ds-gray\">Kladd</span> <span class=\"ds-pill ds-orange\">Ubetalt</span> <span class=\"ds-pill ds-red\">Forfalt</span> <span class=\"ds-pill ds-green\">Betalt</span>",
+      "css": ".ds-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font:500 12px var(--font-stack, InterVariable, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif)}.ds-pill::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}.ds-gray{background:#f3f3f3;color:#525252}.ds-orange{background:#fff5e8;color:#b35309}.ds-red{background:#fff0f0;color:#cc2929}.ds-green{background:#e4faeb;color:#278f5e}"
+    },
+    {
+      "name": "Bilagsliste",
+      "kind": "custom",
+      "refersTo": "list-container",
+      "description": "Rammet liste der hele raden er en lenke; beløp høyrejustert.",
+      "html": "<div class=\"ds-list\"><div class=\"ds-head\"><span>Nr.</span><span>Kunde</span><span class=\"ds-amt\">Beløp</span></div><a class=\"ds-row\" href=\"#\"><span class=\"ds-mut\">ENK-2026-00012</span><span class=\"ds-party\">Kunde AS</span><span class=\"ds-amt\">kr 2.750,50</span></a><a class=\"ds-row\" href=\"#\"><span class=\"ds-mut\">ENK-2026-00011</span><span class=\"ds-party\">Eksempel ENK</span><span class=\"ds-amt\">kr 5.500,00</span></a></div>",
+      "css": ".ds-list{overflow:hidden;border:1px solid var(--border-color,#ededed);border-radius:var(--border-radius-md,10px);background:var(--card-bg,#fff);font:14px var(--font-stack, InterVariable, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);font-variant-numeric:tabular-nums}.ds-head,.ds-row{display:grid;grid-template-columns:160px 1fr 120px;gap:12px;align-items:center;padding:0 16px}.ds-head{min-height:36px;background:var(--subtle-fg,#f3f3f3);color:var(--text-muted,#525252);font-size:13px;font-weight:500}.ds-row{min-height:52px;border-top:1px solid var(--border-color,#ededed);color:var(--text-color,#383838);text-decoration:none}.ds-head+.ds-row{border-top:0}.ds-row:hover{background:var(--subtle-fg,#f3f3f3)}.ds-row:focus-visible{outline:2px solid var(--primary,#171717);outline-offset:-2px}.ds-mut{color:var(--text-muted,#525252)}.ds-party{font-weight:500}.ds-amt{text-align:right;font-weight:600}"
+    },
+    {
+      "name": "Nøkkeltallrad",
+      "kind": "card",
+      "refersTo": "stat-row",
+      "description": "Rolige nøkkeltall i én ramme med skillelinjer.",
+      "html": "<dl class=\"ds-stats\"><div><dt>Utestående</dt><dd>kr 10.548,50</dd></div><div><dt>Forfalt</dt><dd class=\"ds-danger\">kr 7.598,00</dd></div></dl>",
+      "css": ".ds-stats{display:grid;grid-template-columns:repeat(2,minmax(150px,240px));margin:0;border:1px solid var(--border-color,#ededed);border-radius:var(--border-radius-md,10px);background:var(--card-bg,#fff);font-family:var(--font-stack, InterVariable, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);font-variant-numeric:tabular-nums}.ds-stats>div{padding:14px 18px}.ds-stats>div+div{border-left:1px solid var(--border-color,#ededed)}.ds-stats dt{color:var(--text-muted,#525252);font-size:13px}.ds-stats dd{margin:2px 0 0;color:var(--heading-color,#171717);font-size:20px;font-weight:600}.ds-stats dd.ds-danger{color:var(--red-600,#cc2929)}"
+    },
+    {
+      "name": "Felt med etikett",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Etikett over, dempet fyll, hjelpetekst under; beløp høyrejustert.",
+      "html": "<label class=\"ds-field\"><span>Forfallsdato <b>*</b></span><input value=\"12.12.2026\"><small>Dagen fakturaen skal være betalt.</small></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:4px;max-width:260px;font-family:var(--font-stack, InterVariable, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif)}.ds-field span{color:var(--text-muted,#525252);font-size:13px}.ds-field b{color:var(--red-600,#cc2929);font-weight:400}.ds-field input{height:28px;padding:4px 8px;border:1px solid transparent;border-radius:var(--border-radius-sm,8px);background:var(--control-bg,#f3f3f3);color:var(--text-color,#383838);font:14px var(--font-stack, InterVariable, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif)}.ds-field input:hover{background:var(--btn-default-hover-bg,#e2e2e2)}.ds-field input:focus-visible{outline:none;border-color:var(--gray-500,#999);background:var(--card-bg,#fff)}.ds-field small{color:var(--text-muted,#525252);font-size:13px}"
+    },
+    {
+      "name": "Merknad",
+      "kind": "card",
+      "refersTo": "note",
+      "description": "Forklaring eller advarsel i en rolig flate, uten farget venstrekant.",
+      "html": "<div class=\"ds-note\"><strong>Kontroller før bokføring</strong><p>Etter bokføring kan fakturaen ikke endres, bare krediteres.</p></div>",
+      "css": ".ds-note{max-width:560px;padding:12px 16px;border:1px solid var(--border-color,#ededed);border-radius:var(--border-radius-md,10px);background:var(--subtle-fg,#f3f3f3);color:var(--text-color,#383838);font:14px/1.5 var(--font-stack, InterVariable, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif)}.ds-note strong{display:block;margin-bottom:2px;color:var(--heading-color,#171717)}.ds-note p{margin:0}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Regnskapsprogrammet inne i Desk",
+    "overview": "ENK Norge er et norsk regnskapsprogram i samme tradisjon som de etablerte norske regnskapsprogrammene for små foretak: meny til venstre, én liste per bilagstype med faner, ett tydelig neste steg per bilag og fulle sider for registrering. Det er ikke et dashbord med knapperader og dialoger. Alt lever inne i Frappe Desks egen ramme, sidemeny og CSS-variabler, så lyst og mørkt tema følger Desk uten egne temafiler.\n\nUttrykket er rolig og tett nok til daglig arbeid. Hvite flater med hårfine skillelinjer, Desks egen skrift, tall i faste kolonnebredder og høyrejustert, og farge bare der den betyr noe: primærhandlingen, valgt tilstand og status. Dekor finnes ikke. Siden er en arbeidsflate der brukeren ser hva som venter, åpner riktig liste, fører på et fullt skjema og bokfører fra bilaget.\n\nFarge er semantisk og sparsom. Primærfargen tilhører handlinger og valgt tilstand. Informasjon, advarsler og status bruker Frappes innebygde indikatorfarger. Kort brukes for separate arbeidsområder, med hårfin ramme, aldri som et dekorativt rutenett eller kort i kort.",
+    "keyCharacteristics": [
+      "Desks ramme, sidemeny, knapper, felt og indikatorer brukes som de er.",
+      "Sideinnhold i en sentrert kolonne på maks 1080px (760px på administrasjonssider).",
+      "Hvite flater, 1px skillelinjer, ingen skygge i hvile.",
+      "Alle tall bruker tabelltall og høyrejusteres i kolonner.",
+      "Én primærknapp per sidehode og per bilag."
+    ],
+    "rules": [
+      {
+        "name": "The Desk Owns Color Rule",
+        "body": "Kode refererer alltid til Desk-variabelen (`var(--text-muted)`), aldri til hex-verdien. Hex står bare i denne fila og som siste fallback.",
+        "section": "colors"
+      },
+      {
+        "name": "The Meaning Only Rule",
+        "body": "Farge betyr handling, valgt tilstand, status eller fare. Rød brukes på tallet eller datoen som er forfalt, ikke på hele raden eller kortet.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Hele siden har `font-variant-numeric: tabular-nums`. Beløp høyrejusteres i tabeller, totaler og beløpsfelt, så kronene står under hverandre.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Kicker Rule",
+        "body": "Ingen overlinje, stikktittel eller versaletikett over overskrifter. Sidetittelen står alene, med eventuell undertekst under.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Surface Rule",
+        "body": "Lister, kort, nøkkeltall og bilagsark har ramme og ingen skygge. Skygge betyr at noe ligger over siden.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** bruk Desks variabler for all farge, ramme og radius, så begge temaer virker uten egen kode.",
+      "**Do** gi hver side ett sidehode med tittel (24px/600), kort undertekst ved behov og én primærhandling til høyre.",
+      "**Do** høyrejuster beløp og bruk tabelltall overalt.",
+      "**Do** la hele listeraden eller oppgaveraden være én lenke med hover-fyll og synlig fokus.",
+      "**Do** gi hvert bilag ett tydelig neste steg i full bredde i sidekolonnen.",
+      "**Do** sørg for at valgt fane og fokusring er synlige i både lyst og mørkt tema.",
+      "**Do** bruk to-linjers rader i stedet for vannrett rulling av tabeller på mobil."
+    ],
+    "donts": [
+      "**Don't** legg kicker, overlinje eller versaletikett over overskrifter.",
+      "**Don't** bruk farget venstrekant på kort eller merknader.",
+      "**Don't** bruk dekorative gradienter. Masken som toner ut kanten på rullbare fanestriper er funksjon og hører til systemet.",
+      "**Don't** legg kort inne i kort eller sett skygge på flater som ligger i siden.",
+      "**Don't** innfør egne farger utenfor Desks palett; de eneste unntakene er inntekts- og kostnadsfargen i grafer.",
+      "**Don't** bruk Bootstrap-navn som `label` og `table` som egne klasser; Desks CSS stiler dem.",
+      "**Don't** registrer bilag i dialoger; registrering skjer på fulle sider."
+    ]
+  }
+}
