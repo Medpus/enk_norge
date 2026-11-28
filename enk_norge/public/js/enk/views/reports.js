@@ -96,7 +96,9 @@ function row_html(row, columns) {
 // Semikolon som skilletegn og komma som desimaltegn, slik norsk Excel leser filen.
 function download_csv(filename, rows) {
 	const text = rows.map((row) => row.map((cell) => {
-		const value = String(cell ?? "");
+		let value = String(cell ?? "");
+		// Tekst som starter med = + - @ kan bli tolket som formel i regneark. Beløp er unntatt.
+		if (/^[=+\-@\t\r]/.test(value) && !/^-?\d+(,\d+)?$/.test(value)) value = `'${value}`;
 		return /[;"\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 	}).join(";")).join("\r\n");
 	const url = URL.createObjectURL(new Blob([`﻿${text}`], { type: "text/csv;charset=utf-8" }));
