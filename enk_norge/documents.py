@@ -59,9 +59,52 @@ def _status(doctype, row):
 	return "posted"
 
 
+STATUSES = ("draft", "unpaid", "overdue", "paid", "credit_note", "missing_receipt")
+PARTY_FIELDS = {"Sales Invoice": "customer", "Purchase Invoice": "supplier", "Payment Entry": "party"}
+
+
+def _status_filters(doctype, status):
+	"""Filtre for én status. None betyr at statusen ikke gjelder bilagstypen.
+
+	`unpaid` er alt som står utestående, også det som er forfalt. `overdue` er delmengden
+	forfalt (bare salg).
+	"""
+	invoice = doctype in ("Sales Invoice", "Purchase Invoice")
+	if status == "draft":
+		return [["docstatus", "=", 0]]
+	if not invoice:
+		return None
+	posted = [["docstatus", "=", 1], ["is_return", "=", 0]]
+	if status == "credit_note":
+		return [["docstatus", "=", 1], ["is_return", "=", 1]]
+	if status == "paid":
+		return posted + [["outstanding_amount", "<=", 0.005]]
+	if status == "unpaid":
+		return posted + [["outstanding_amount", ">", 0.005]]
+	if status == "overdue":
+		if doctype != "Sales Invoice":
+			return None
+		return posted + [["outstanding_amount", ">", 0.005], ["due_date", "<", today()]]
+	if status == "missing_receipt":
+		if doctype != "Purchase Invoice":
+			return None
+		return [["docstatus", "<", 2], ["is_return", "=", 0], ["name", "not in", _with_attachment(doctype) or [""]]]
+	return None
+
+
+def _with_attachment(doctype):
+	return frappe.get_all(
+		"File", filters={"attached_to_doctype": doctype}, pluck="attached_to_name", distinct=True
+	)
+
+
 @frappe.whitelist()
-def list_documents(company, kind="all", search="", limit=50, from_date=None, to_date=None, account=None):
+def list_documents(
+	company, kind="all", search="", limit=50, from_date=None, to_date=None, account=None, status=None, party=None
+):
 	get_settings(company)
+	if status and status not in STATUSES:
+		frappe.throw("Ukjent status.")
 	doctypes = KINDS.get(kind) or tuple(DOCTYPES)
 	limit = min(max(int(limit or 50), 1), 200)
 	search = (search or "").strip()
@@ -69,9 +112,18 @@ def list_documents(company, kind="all", search="", limit=50, from_date=None, to_
 	vouchers = _vouchers_on_account(company, account, from_date, to_date) if account else None
 	rows = []
 	for doctype in doctypes:
-		filters = {"company": company}
+		filters = [["company", "=", company]]
 		if from_date and to_date:
-			filters["posting_date"] = ["between", [from_date, to_date]]
+			filters.append(["posting_date", "between", [from_date, to_date]])
+		if status:
+			extra = _status_filters(doctype, status)
+			if extra is None:
+				continue
+			filters += extra
+		if party:
+			if doctype not in PARTY_FIELDS:
+				continue
+			filters.append([PARTY_FIELDS[doctype], "=", party])
 		or_filters = None
 		if search:
 			or_filters = {"name": ["like", f"%{search}%"]}
@@ -107,6 +159,45 @@ def list_documents(company, kind="all", search="", limit=50, from_date=None, to_
 			rows.append(row)
 	rows.sort(key=lambda row: (row.posting_date or "", row.name), reverse=True)
 	return rows[:limit]
+
+
+@frappe.whitelist()
+def document_counts(company):
+	"""Antall per status for salg og kjøp, pluss utestående beløp i NOK."""
+	get_settings(company)
+	result = {}
+	for key, doctype in (("sales", "Sales Invoice"), ("purchases", "Purchase Invoice")):
+		fields = ["name", "docstatus", "is_return", "outstanding_amount", "conversion_rate"]
+		if doctype == "Sales Invoice":
+			fields.append("due_date")
+		counts = dict.fromkeys(("all",) + STATUSES, 0)
+		outstanding = overdue = 0.0
+		for row in frappe.get_list(
+			doctype, filters={"company": company, "docstatus": ["<", 2]}, fields=fields, limit_page_length=0
+		):
+			status = _status(doctype, row)
+			counts["all"] += 1
+			if status == "draft":
+				counts["draft"] += 1
+			elif status in ("unpaid", "overdue"):
+				counts["unpaid"] += 1
+				amount = flt(row.outstanding_amount) * (flt(row.conversion_rate) or 1)
+				outstanding += amount
+				if status == "overdue":
+					counts["overdue"] += 1
+					overdue += amount
+			else:
+				counts[status] += 1
+		if doctype == "Purchase Invoice":
+			counts["missing_receipt"] = len(
+				frappe.get_list(
+					doctype, filters=_status_filters(doctype, "missing_receipt") + [["company", "=", company]], pluck="name"
+				)
+			)
+		else:
+			counts.pop("missing_receipt")
+		result[key] = dict(counts=counts, outstanding=str(flt(outstanding, 2)), overdue=str(flt(overdue, 2)))
+	return result
 
 
 def _vouchers_on_account(company, account, from_date=None, to_date=None):
@@ -296,6 +387,11 @@ def _summary(doc):
 	result["status"] = _status(doc.doctype, frappe._dict(result))
 	if doc.docstatus == 0 and not doc.get("enk_external_id") and result["can_submit"]:
 		result["edit"] = _edit_values(doc)
+	elif doc.docstatus == 0 and doc.doctype == "Sales Invoice" and result["can_submit"]:
+		from enk_norge.hours import hours_edit_values
+
+		if hours_edit := hours_edit_values(doc):
+			result["hours_edit"] = hours_edit
 	return result
 
 

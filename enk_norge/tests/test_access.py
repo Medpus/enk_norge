@@ -264,6 +264,76 @@ class AccessTest(unittest.TestCase):
 			get_settings(self.company, write=True)
 
 
+	def test_owner_hours_endpoints_respect_company_permission(self):
+		from enk_norge import documents, hours
+		from enk_norge.setup import OWNER_ROLES
+
+		other = create_company(
+			dict(
+				company_name="Annet timeforetak " + uuid4().hex[:8],
+				abbr=uuid4().hex[:5].upper(),
+				organization_number=_mod11("12345678", (3, 2, 7, 6, 5, 4, 3, 2)),
+				bank_account=_mod11("8601111795", (5, 4, 3, 2, 7, 6, 5, 4, 3, 2)),
+				start_date="2026-01-01",
+				address_line="Testveien 2",
+				postal_code="0001",
+				city="Oslo",
+				phone="00000000",
+				bank_name="Testbank",
+				history_confirmed=1,
+			)
+		)["company"]
+
+		def log(company, description):
+			return hours.log_hours(
+				dict(company=company, customer=self.customer.name, rate="1000", date="2026-09-01", hours="2", description=description)
+			)
+
+		mine, foreign = log(self.company, "Egne timer"), log(other, "Andres timer")
+		draft = hours.invoice_hours(
+			dict(
+				company=self.company,
+				timesheet=mine["timesheet"],
+				posting_date="2026-09-30",
+				due_date="2026-10-14",
+				delivery_description="Konsulenttimer",
+			)
+		)
+		owner = frappe.get_doc(
+			dict(
+				doctype="User",
+				email=f"enk-eier-{uuid4().hex}@example.invalid",
+				first_name="Eier",
+				user_type="System User",
+				send_welcome_email=0,
+				roles=[dict(role=role) for role in OWNER_ROLES],
+			)
+		).insert()
+		frappe.get_doc(
+			dict(doctype="User Permission", user=owner.name, allow="Company", for_value=self.company, apply_to_all_doctypes=1)
+		).insert()
+		frappe.set_user(owner.name)
+		own_row = hours.list_hours(self.company)["rows"][0]
+		self.assertEqual((own_row["state"], own_row["invoice"]), ("draft", draft["name"]))
+		with self.assertRaises(frappe.PermissionError):
+			hours.list_hours(other)
+		with self.assertRaises(frappe.PermissionError):
+			documents.document_counts(other)
+		with self.assertRaises(frappe.PermissionError):
+			documents.list_documents(other, "sales", status="draft")
+		foreign_row = frappe.db.get_value("Timesheet Detail", {"parent": foreign["timesheet"]}, "name")
+		change = dict(timesheet=foreign["timesheet"], row=foreign_row, date="2026-09-01", hours="1", rate="1", description="x")
+		with self.assertRaises(frappe.PermissionError):
+			hours.update_hours(change)
+		with self.assertRaises(frappe.PermissionError):
+			hours.remove_hours(foreign["timesheet"], foreign_row)
+		self.assertEqual(documents.document_counts(self.company)["sales"]["counts"]["draft"], 1)
+		self.assertEqual(len(documents.get_document("Sales Invoice", draft["name"])["hours_edit"]["logs"]), 1)
+		hours.update_hours(dict(change, timesheet=own_row["timesheet"], row=own_row["row"], hours="3", rate="1100"))
+		hours.update_hours_invoice(draft["name"], dict(logs=documents.get_document("Sales Invoice", draft["name"])["hours_edit"]["logs"]))
+		self.assertEqual(documents.get_document("Sales Invoice", draft["name"])["grand_total"], "3300.0")
+
+
 def run():
 	if frappe.local.site != "test.localhost":
 		raise RuntimeError("Kun test.localhost kan kjøre disse integrasjonstestene.")

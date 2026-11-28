@@ -7,7 +7,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from hashlib import sha256
 
 import frappe
-from frappe.utils import add_days, getdate, today
+from frappe.utils import add_days, flt, getdate, today
 
 
 class BillingError(ValueError):
@@ -32,6 +32,27 @@ def subscription_event_id(subscription: str, service_start, service_end) -> str:
 	if end < start:
 		raise BillingError("Abonnementsperioden slutter før den starter.")
 	return f"subscription:{name}:{start.isoformat()}:{end.isoformat()}"
+
+
+def _free_timesheet_event(company, timesheet):
+	"""Hendelses-ID for neste faktura på timesheeten.
+
+	Er en tidligere faktura kreditert, er timene ufakturerte igjen. Da trenger den nye
+	fakturaen en egen ID, ellers gjenbrukes den gamle bokførte fakturaen som «retry».
+	"""
+	base = timesheet_event_id(timesheet)
+	number = 1
+	while True:
+		event_id = base if number == 1 else f"{base}:{number}"
+		name = frappe.db.get_value(
+			"Sales Invoice",
+			{"company": company, "enk_external_id": event_id, "docstatus": 1, "is_return": 0},
+			"name",
+		)
+		if name and frappe.db.exists("Sales Invoice", {"return_against": name, "docstatus": 1, "is_return": 1}):
+			number += 1
+			continue
+		return event_id
 
 
 def _data(data):
@@ -152,6 +173,26 @@ def _apply_enk_invoice_fields(invoice, data, settings, event_id, fingerprint, it
 	return treatment
 
 
+def _hour_items(timesheet, template):
+	"""Én fakturalinje per timepris, så beløpene stemmer med timene selv om prisene er ulike."""
+	by_rate = {}
+	for log in timesheet.time_logs:
+		if log.is_billable and not log.sales_invoice:
+			by_rate[flt(log.billing_rate)] = by_rate.get(flt(log.billing_rate), 0) + flt(log.billing_hours)
+	items = []
+	for rate, hours in by_rate.items():
+		price = float(_money(rate, "Timesheet-pris"))
+		if len(by_rate) == 1:
+			item = template.as_dict(no_default_fields=True)
+			item.update(qty=hours, rate=price)
+		else:
+			# ERPNext tillater ikke samme vare på flere linjer, så ulike priser blir fritekstlinjer.
+			label = f"Konsulenttimer, kr {price:g} per time"
+			item = dict(item_name=label, description=label, qty=hours, rate=price, uom=template.uom)
+		items.append(item)
+	return items
+
+
 def _income_account(settings, treatment):
 	if treatment == "Export services":
 		return settings.export_income_account
@@ -171,11 +212,16 @@ def _native_timesheet_draft(timesheet):
 	)
 	if not parents:
 		return None
-	return frappe.db.get_value(
+	candidates = frappe.get_all(
 		"Sales Invoice",
-		{"name": ["in", parents], "company": timesheet.company, "docstatus": ["<", 2]},
-		"name",
+		filters={"name": ["in", parents], "company": timesheet.company, "docstatus": ["<", 2], "is_return": 0},
+		pluck="name",
 	)
+	for name in candidates:
+		# Kreditnotaen frigjør timene (ERPNext nullstiller koblingen), så en kreditert faktura blokkerer ikke lenger.
+		if not frappe.db.exists("Sales Invoice", {"return_against": name, "is_return": 1, "docstatus": 1}):
+			return name
+	return None
 
 
 def _subscription_period_conflict(subscription, start, end):
@@ -244,7 +290,7 @@ def create_timesheet_invoice_draft(data):
 		frappe.throw("Timesheet i annen valuta støttes ikke i ENK-flyten.")
 	frappe.has_permission("Sales Invoice", "create", throw=True)
 	settings = get_settings(timesheet.company)
-	event_id = timesheet_event_id(timesheet.name)
+	event_id = _free_timesheet_event(timesheet.company, timesheet.name)
 	payload = dict(data) | {"event_id": event_id, "source_rate": str(timesheet.total_billable_amount or 0)}
 	fingerprint = _fingerprint(payload)
 	if existing := _existing(timesheet.company, event_id, fingerprint):
@@ -255,15 +301,58 @@ def create_timesheet_invoice_draft(data):
 	invoice = make_sales_invoice(timesheet.name, data.get("item_code"), data.get("customer"), currency="NOK")
 	if len(invoice.items) != 1 or not invoice.timesheets:
 		frappe.throw("Timesheet mangler fakturerbare timer eller krever en støttet vare.")
-	price = _money(invoice.items[0].rate, "Timesheet-pris")
-	if data.get("unit_price") not in (None, "") and _money(data.unit_price, "Timesheet-pris") != price:
+	items = _hour_items(timesheet, invoice.items[0])
+	if data.get("unit_price") not in (None, "") and float(_money(data.unit_price, "Timesheet-pris")) != items[0].rate:
 		frappe.throw("Endre prisen på Timesheet før fakturautkastet opprettes. Faktura og timegrunnlag må ha samme sats.")
-	items = [invoice.items[0].as_dict(no_nulls=True)]
 	treatment = _apply_enk_invoice_fields(invoice, data, settings, event_id, fingerprint, items)
-	invoice.items[0].income_account = _income_account(settings, treatment)
-	invoice.items[0].cost_center = frappe.get_cached_value("Company", timesheet.company, "cost_center")
+	for item in invoice.items:
+		item.income_account = _income_account(settings, treatment)
+		item.cost_center = frappe.get_cached_value("Company", timesheet.company, "cost_center")
 	invoice.insert()
 	return {"doctype": invoice.doctype, "name": invoice.name, "reused": False, "event_id": event_id}
+
+
+def refill_timesheet_invoice_draft(draft, data):
+	"""Fyll en eksisterende timekladd på nytt fra en innsendt Timesheet.
+
+	Kladden beholder navnet, så fakturanummeret ikke får hull. Linjer, timesheet-rader,
+	skatter, ENK-felt, hendelses-ID og fingerprint skrives på nytt.
+	"""
+	data = _data(data)
+	from erpnext.projects.doctype.timesheet.timesheet import make_sales_invoice
+
+	from enk_norge.setup import get_settings
+
+	timesheet = frappe.get_doc("Timesheet", data.get("timesheet"))
+	timesheet.check_permission("read")
+	if timesheet.docstatus != 1:
+		frappe.throw("Timesheet må være innsendt før kladden kan fylles på nytt.")
+	if draft.docstatus != 0 or timesheet.company != draft.company or data.get("company") != draft.company:
+		frappe.throw("Bare kladder i samme foretak kan fylles på nytt.")
+	if (timesheet.currency or "NOK") != "NOK":
+		frappe.throw("Timesheet i annen valuta støttes ikke i ENK-flyten.")
+	settings = get_settings(timesheet.company)
+	event_id = timesheet_event_id(timesheet.name)
+	if frappe.db.exists(
+		"Sales Invoice", {"company": draft.company, "enk_external_id": event_id, "name": ["!=", draft.name]}
+	):
+		frappe.throw("Timesheet er allerede brukt på en annen faktura.")
+	payload = dict(data) | {"event_id": event_id, "source_rate": str(timesheet.total_billable_amount or 0)}
+	fresh = make_sales_invoice(timesheet.name, data.get("item_code"), data.get("customer"), currency="NOK")
+	if len(fresh.items) != 1 or not fresh.timesheets:
+		frappe.throw("Timesheet mangler fakturerbare timer.")
+	items = _hour_items(timesheet, fresh.items[0])
+	treatment = _apply_enk_invoice_fields(draft, data, settings, event_id, _fingerprint(payload), items)
+	for item in draft.items:
+		item.income_account = _income_account(settings, treatment)
+		item.cost_center = frappe.get_cached_value("Company", timesheet.company, "cost_center")
+	draft.set("timesheets", [row.as_dict(no_default_fields=True) for row in fresh.timesheets])
+	if "customer_reference" in data:
+		draft.po_no = data.customer_reference or None
+	# ERPNext tar forfallsdatoen fra betalingsplanen. Tøm den så planen lages fra ny dato.
+	draft.set("payment_schedule", [])
+	draft.save()
+	return {"doctype": draft.doctype, "name": draft.name, "event_id": event_id}
 
 
 @frappe.whitelist(methods=["POST"])

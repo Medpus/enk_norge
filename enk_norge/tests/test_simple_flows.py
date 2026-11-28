@@ -139,6 +139,83 @@ class SimpleFlowsTest(unittest.TestCase):
 		with self.assertRaises(frappe.ValidationError):
 			documents.delete_draft(posted["doctype"], posted["name"])
 
+	def sale_draft(self, customer, price="1000", due="2026-10-01"):
+		return create_sale(
+			dict(
+				company=self.company,
+				customer=customer["customer"],
+				customer_address=customer["customer_address"],
+				posting_date="2026-09-17",
+				delivery_date="2026-09-17",
+				due_date=due,
+				description="Konsulentbistand",
+				unit_price=price,
+			)
+		)
+
+	def test_list_documents_filters_on_status_and_party(self):
+		first, second = self.customer(), self.customer()
+		draft = self.sale_draft(first)
+		overdue = self.sale_draft(first, "2000", due="2026-09-20")
+		future = self.sale_draft(second, "3000", due="2099-01-01")
+		for row in (overdue, future):
+			documents.submit_document(row["doctype"], row["name"])
+		paid = self.sale_draft(second, "400")
+		documents.submit_document(paid["doctype"], paid["name"])
+		documents.mark_paid("Sales Invoice", paid["name"], "2026-09-20")
+		credited = documents.submit_document("Sales Invoice", self.sale_draft(second, "50", due="2099-01-01")["name"])
+		from enk_norge.api import create_credit_note
+
+		credit = create_credit_note("Sales Invoice", credited["name"], "2026-09-21")
+		documents.submit_document(credit["doctype"], credit["name"])
+
+		def names(status, **kwargs):
+			return {row.name for row in documents.list_documents(self.company, "sales", status=status, **kwargs)}
+
+		self.assertEqual(names("draft"), {draft["name"]})
+		self.assertEqual(names("overdue"), {overdue["name"]})
+		self.assertEqual(names("unpaid"), {overdue["name"], future["name"], credited["name"]})
+		self.assertEqual(names("paid"), {paid["name"]})
+		self.assertEqual(names("credit_note"), {credit["name"]})
+		self.assertEqual(names("unpaid", party=second["customer"]), {future["name"], credited["name"]})
+		self.assertEqual(documents.list_documents(self.company, "sales", status="missing_receipt"), [])
+		with self.assertRaises(frappe.ValidationError):
+			documents.list_documents(self.company, "sales", status="finnes-ikke")
+
+		counts = documents.document_counts(self.company)["sales"]
+		self.assertEqual(counts["counts"]["all"], 6)
+		self.assertEqual(
+			{key: counts["counts"][key] for key in ("draft", "unpaid", "overdue", "paid", "credit_note")},
+			dict(draft=1, unpaid=3, overdue=1, paid=1, credit_note=1),
+		)
+		self.assertEqual(counts["outstanding"], "5050.0")
+		self.assertEqual(counts["overdue"], "2000.0")
+
+	def test_missing_receipt_status_and_purchase_counts(self):
+		supplier = parties.create_supplier(dict(supplier_name="Fiktiv leverandør " + uuid4().hex[:6]))
+
+		def purchase(bill_no):
+			return create_purchase(
+				dict(
+					company=self.company,
+					supplier=supplier["supplier"],
+					posting_date="2026-09-17",
+					bill_date="2026-09-17",
+					bill_no=bill_no,
+					description="Kontorrekvisita",
+					category="expense",
+					gross_amount="100",
+					vat_rate="0",
+				)
+			)
+
+		without, with_receipt = purchase("A-1"), purchase("A-2")
+		self.attach(with_receipt["doctype"], with_receipt["name"])
+		listed = documents.list_documents(self.company, "purchases", status="missing_receipt")
+		self.assertEqual([row.name for row in listed], [without["name"]])
+		counts = documents.document_counts(self.company)["purchases"]
+		self.assertEqual((counts["counts"]["all"], counts["counts"]["draft"], counts["counts"]["missing_receipt"]), (2, 2, 1))
+
 	def test_logged_hours_become_one_invoice_draft(self):
 		customer = self.customer()
 		base = dict(company=self.company, customer=customer["customer"], rate="1200")
