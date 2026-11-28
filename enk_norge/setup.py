@@ -128,8 +128,17 @@ def get_settings(company, write=False):
 
 
 ENK_HOME_PAGE = "enk-norge"
-# Eieren fører alt selv. Kunder krever Sales User og leverandører Purchase Master Manager i ERPNext.
-OWNER_ROLES = ("System Manager", "Accounts Manager", "Accounts User", "Sales User", "Purchase Master Manager")
+# Eieren fører alt selv. Kunder krever Sales User, leverandører Purchase Master Manager,
+# prosjekter Projects User og produkter Item Manager i ERPNext.
+OWNER_ROLES = (
+	"System Manager",
+	"Accounts Manager",
+	"Accounts User",
+	"Sales User",
+	"Purchase Master Manager",
+	"Projects User",
+	"Item Manager",
+)
 
 
 def finish_first_run():

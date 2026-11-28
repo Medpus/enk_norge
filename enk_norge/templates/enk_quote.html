@@ -1,0 +1,124 @@
+{% set issuer = enk_invoice_issuer(doc) %}
+{% set buyer = enk_invoice_buyer(doc) %}
+{% set registered = issuer.vat_registered %}
+{% set seller = issuer.company_name or doc.company %}
+{% set seller_email = issuer.email or frappe.db.get_value('Company', doc.company, 'email') %}
+{# Valutakoden skrives ut, ikke «kr», så det er tydelig at beløpene er i NOK. #}
+{% macro money(value) %}{{ doc.currency }} {{ frappe.utils.fmt_money(value, precision=2) }}{% endmacro %}
+{% set org = enk_format_number(issuer.organization_number, 'org') %}
+{% set lines_text = doc.items | map(attribute='description') | join('\n') %}
+{% set show_delivery = doc.enk_delivery_description and doc.enk_delivery_description.strip() != lines_text.strip() %}
+<style>
+  /* Plass nederst på hver side til foretaksopplysningene i bunnteksten. */
+  .print-format { margin-bottom: 30mm; }
+  .enk-quote { font-size: 10pt; line-height: 1.4; color: #1f2328; }
+  .enk-quote table { width: 100%; border-collapse: collapse; }
+  /* Frappes utskriftsstil legger luft i alle tabellceller. Malen styrer avstanden selv. */
+  .enk-quote td, .enk-quote th { padding: 0 !important; border: 0; vertical-align: top; }
+  /* PDF-motoren støtter ikke grunnlinje i tabellceller. Bunnjustering med samme linjehøyde gir samme skriftlinje. */
+  .enk-quote .top td { vertical-align: bottom !important; }
+  .enk-quote .seller-name { display: block; font-size: 15pt; font-weight: 700; line-height: 1; padding-bottom: 0.5pt; }
+  .enk-quote .doc-title { font-size: 22pt; font-weight: 700; letter-spacing: 1px; line-height: 1; text-align: right; }
+  .enk-quote .muted { color: #59636e; }
+  .enk-quote .parties { margin-top: 36px; }
+  .enk-quote .buyer-name { font-weight: 700; font-size: 11pt; }
+  .enk-quote .meta td { padding: 2px 0 !important; }
+  .enk-quote .meta td.lbl { color: #59636e; padding-right: 16px !important; white-space: nowrap; }
+  .enk-quote .meta td.val { text-align: right; white-space: nowrap; }
+  .enk-quote .delivery { margin-top: 28px; }
+  .enk-quote .lines { margin-top: 28px; }
+  .enk-quote .delivery + .lines { margin-top: 12px; }
+  .enk-quote .lines thead { display: table-header-group; }
+  .enk-quote .lines tr { page-break-inside: avoid; }
+  .enk-quote .lines th { padding: 6px 8px 6px 0 !important; border-bottom: 1.5px solid #1f2328; font-size: 8.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; text-align: left; }
+  .enk-quote .lines td { padding: 8px 8px 8px 0 !important; border-bottom: 1px solid #d1d9e0; }
+  .enk-quote .lines .num { text-align: right; white-space: nowrap; padding-right: 0 !important; padding-left: 12px !important; }
+  .enk-quote .desc { white-space: pre-line; }
+  .enk-quote .totals { margin-top: 12px; page-break-inside: avoid; }
+  .enk-quote .totals td { padding: 3px 0 !important; }
+  .enk-quote .totals td.val { text-align: right; white-space: nowrap; width: 140px; }
+  .enk-quote .totals tr.grand td { padding-top: 8px !important; border-top: 1.5px solid #1f2328; font-size: 12pt; font-weight: 700; }
+  .enk-quote .note { margin-top: 18px; }
+  .enk-quote .terms { margin-top: 14px; font-size: 8.5pt; line-height: 1.5; }
+  .enk-quote .company { margin-top: 18px; margin-bottom: 10mm; font-size: 8.5pt; line-height: 1.5; }
+  .enk-quote .company td { padding-right: 16px !important; }
+</style>
+<div class="enk-quote">
+  <table class="top">
+    <tr>
+      <td><span class="seller-name">{{ seller | e }}</span></td>
+      <td><div class="doc-title">TILBUD</div></td>
+    </tr>
+  </table>
+
+  <table class="parties">
+    <tr>
+      <td style="width: 55%;">
+        <div class="buyer-name">{{ buyer.name | e }}</div>
+        {% for line in buyer.lines %}<div>{{ line | e }}</div>{% endfor %}
+        {% if buyer.tax_id %}<div>Org.nr. {{ enk_format_number(buyer.tax_id, 'org') | e }}</div>{% endif %}
+      </td>
+      <td>
+        <table class="meta">
+          <tr><td class="lbl">Tilbudsnr.</td><td class="val">{{ doc.name | e }}</td></tr>
+          <tr><td class="lbl">Dato</td><td class="val">{{ frappe.utils.formatdate(doc.transaction_date, 'dd.MM.yyyy') }}</td></tr>
+          {% if doc.valid_till %}<tr><td class="lbl">Gyldig til</td><td class="val">{{ frappe.utils.formatdate(doc.valid_till, 'dd.MM.yyyy') }}</td></tr>{% endif %}
+        </table>
+      </td>
+    </tr>
+  </table>
+
+  {% if show_delivery %}<div class="delivery desc">{{ doc.enk_delivery_description | e }}</div>{% endif %}
+
+  <table class="lines">
+    <thead>
+      <tr>
+        <th>Beskrivelse</th>
+        <th class="num">Antall</th>
+        <th class="num">Pris</th>
+        {% if doc.taxes %}<th class="num">MVA</th>{% endif %}
+        <th class="num">Beløp</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in doc.items %}
+      <tr>
+        <td class="desc">{{ (item.description or item.item_name) | striptags | e }}{% if item.service_start_date and item.service_end_date %}
+<span class="muted">Periode {{ frappe.utils.formatdate(item.service_start_date, 'dd.MM.yyyy') }} til {{ frappe.utils.formatdate(item.service_end_date, 'dd.MM.yyyy') }}</span>{% endif %}</td>
+        <td class="num">{{ frappe.utils.fmt_money(item.qty | abs, precision=(0 if (item.qty | abs) == ((item.qty | abs) | int) else 2)) }}</td>
+        <td class="num">{{ frappe.utils.fmt_money(item.rate, precision=2) }}</td>
+        {% if doc.taxes %}<td class="num">{{ doc.taxes[0].rate | int }} %</td>{% endif %}
+        <td class="num">{{ frappe.utils.fmt_money(item.amount, precision=2) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <table class="totals">
+    <tr><td style="width: 55%;"></td><td>
+      <table>
+        <tr><td>Sum eks. MVA</td><td class="val">{{ money(doc.net_total) }}</td></tr>
+        {% for tax in doc.taxes %}<tr><td>MVA {{ tax.rate | int }} %</td><td class="val">{{ money(tax.tax_amount) }}</td></tr>{% else %}<tr><td>MVA</td><td class="val">{{ money(0) }}</td></tr>{% endfor %}
+        <tr class="grand"><td>Sum</td><td class="val">{{ money(doc.grand_total) }}</td></tr>
+      </table>
+    </td></tr>
+  </table>
+
+  {% if doc.valid_till %}<p class="note">Tilbudet er gyldig til {{ frappe.utils.formatdate(doc.valid_till, 'dd.MM.yyyy') }}.</p>{% endif %}
+  {% if not registered %}<p class="note">Foretaket er ikke registrert i Merverdiavgiftsregisteret. Det er ikke beregnet merverdiavgift.</p>{% endif %}
+  {% if doc.enk_tax_treatment == 'Export services' %}<p class="note">Fjernleverbar tjeneste til mottaker utenfor merverdiavgiftsområdet. Fritatt etter merverdiavgiftsloven § 6-22.</p>{% endif %}
+  {% if doc.enk_tax_treatment == 'Exempt' %}<p class="note">Unntatt fra MVA: {{ doc.enk_tax_reason | e }}</p>{% endif %}
+</div>
+
+{# Bunnteksten gjentas nederst på hver side når tilbudet blir langt. #}
+<div id="footer-html">
+  <div class="enk-quote">
+    <table class="company muted">
+      <tr>
+        <td><strong>{{ seller | e }}</strong><br>Org.nr. {{ org | e }}{% if registered %} MVA{% endif %}</td>
+        <td>{{ issuer.address_line | e }}<br>{{ issuer.postal_code | e }} {{ issuer.city | e }}</td>
+        <td>{% if issuer.phone %}Telefon {{ enk_format_number(issuer.phone, 'phone') | e }}{% endif %}{% if seller_email %}<br>{{ seller_email | e }}{% endif %}</td>
+      </tr>
+    </table>
+  </div>
+</div>

@@ -29,6 +29,12 @@ def run(modules=None):
 		"test_saft_integration",
 		"test_vat",
 		"test_year_end",
+		"test_quotes",
+		"test_mailing",
+		"test_cash_sale",
+		"test_projects",
+		"test_journal",
+		"test_reports",
 	]
 	suite = unittest.TestSuite()
 	for name in modules:

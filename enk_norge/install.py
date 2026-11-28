@@ -233,6 +233,56 @@ def after_migrate():
 		)
 	fields["Payment Entry"].append(dict(fieldname="enk_fx_journal_entry", label="Tilhørende valutaføring", fieldtype="Data", read_only=1, no_copy=1))
 	fields["Journal Entry"].append(dict(fieldname="enk_fx_payment_entry", label="Tilhørende betaling", fieldtype="Data", read_only=1, no_copy=1))
+	fields["Sales Invoice"].append(
+		dict(
+			fieldname="enk_payment_method",
+			label="Betalt ved salg",
+			fieldtype="Select",
+			options="\nUnpaid\nBank\nCard\nVipps",
+			no_copy=1,
+			description="Kontantsalg: betalingen registreres automatisk når fakturaen bokføres.",
+		)
+	)
+	fields["Quotation"] = [
+		dict(
+			fieldname="enk_quote_status",
+			label="Tilbudsstatus",
+			fieldtype="Select",
+			options="Draft\nSent\nAccepted\nDeclined",
+			default="Draft",
+			read_only=1,
+			no_copy=1,
+		),
+		dict(
+			fieldname="enk_tax_treatment",
+			label="Norsk avgiftsbehandling",
+			fieldtype="Select",
+			options="\nNot registered\nDomestic 25\nDomestic 15\nDomestic 12\nExport services\nExempt",
+			no_copy=1,
+		),
+		dict(fieldname="enk_tax_reason", label="Grunnlag for MVA-unntak", fieldtype="Small Text", no_copy=1),
+		dict(fieldname="enk_delivery_description", label="Leveranse", fieldtype="Small Text", no_copy=1),
+		dict(
+			fieldname="enk_invoice",
+			label="Faktura laget fra tilbudet",
+			fieldtype="Data",
+			read_only=1,
+			no_copy=1,
+		),
+	]
+	fields["Item"] = [
+		dict(
+			fieldname="enk_company",
+			label="ENK-foretak",
+			fieldtype="Link",
+			options="Company",
+			no_copy=1,
+			description="Produkter laget i ENK-siden hører til ett foretak.",
+		)
+	]
+	fields["Communication"] = [
+		dict(fieldname="enk_mail_kind", label="ENK-type e-post", fieldtype="Data", read_only=1, no_copy=1)
+	]
 	fields["Bank Transaction"] = [
 		dict(
 			fieldname="enk_bank_import",
@@ -270,23 +320,27 @@ def after_migrate():
 	for name in ("Sales Invoice", "Purchase Invoice"):
 		frappe.db.add_unique(name, ["company", "enk_external_id"], constraint_name="unique_enk_company_event")
 	frappe.db.add_unique("Journal Entry", ["enk_deferral_key"], constraint_name="unique_enk_deferral_key")
-	html = frappe.read_file(frappe.get_app_path("enk_norge", "templates", "enk_invoice.html"))
-	if frappe.db.exists("Print Format", "ENK Faktura"):
-		doc = frappe.get_doc("Print Format", "ENK Faktura")
-		doc.html = html
-		doc.save(ignore_permissions=True)
-	else:
-		frappe.get_doc(
-			dict(
-				doctype="Print Format",
-				name="ENK Faktura",
-				doc_type="Sales Invoice",
-				module="ENK Norge",
-				custom_format=1,
-				print_format_type="Jinja",
-				html=html,
-			)
-		).insert(ignore_permissions=True)
+	for name, doc_type, template in (
+		("ENK Faktura", "Sales Invoice", "enk_invoice.html"),
+		("ENK Tilbud", "Quotation", "enk_quote.html"),
+	):
+		html = frappe.read_file(frappe.get_app_path("enk_norge", "templates", template))
+		if frappe.db.exists("Print Format", name):
+			doc = frappe.get_doc("Print Format", name)
+			doc.html = html
+			doc.save(ignore_permissions=True)
+		else:
+			frappe.get_doc(
+				dict(
+					doctype="Print Format",
+					name=name,
+					doc_type=doc_type,
+					module="ENK Norge",
+					custom_format=1,
+					print_format_type="Jinja",
+					html=html,
+				)
+			).insert(ignore_permissions=True)
 	for doctype in ("Sales Invoice", "Purchase Invoice", "Payment Entry", "Journal Entry"):
 		from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 

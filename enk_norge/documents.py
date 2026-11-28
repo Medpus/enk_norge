@@ -33,9 +33,8 @@ def _list_fields(doctype):
 	if party:
 		fields.append(f"{party} as party")
 	if doctype in ("Sales Invoice", "Purchase Invoice"):
-		fields += ["grand_total as total", "outstanding_amount", "currency", "is_return", "due_date"]
-		if doctype == "Purchase Invoice":
-			fields.append("enk_payment_method as payment_method")
+		fields += ["grand_total as total", "outstanding_amount", "currency", "is_return", "due_date", "project"]
+		fields.append("enk_payment_method as payment_method")
 	elif doctype == "Payment Entry":
 		fields += ["paid_amount as total", "payment_type", "paid_from_account_currency as currency"]
 	else:
@@ -100,7 +99,16 @@ def _with_attachment(doctype):
 
 @frappe.whitelist()
 def list_documents(
-	company, kind="all", search="", limit=50, from_date=None, to_date=None, account=None, status=None, party=None
+	company,
+	kind="all",
+	search="",
+	limit=50,
+	from_date=None,
+	to_date=None,
+	account=None,
+	status=None,
+	party=None,
+	project=None,
 ):
 	get_settings(company)
 	if status and status not in STATUSES:
@@ -124,6 +132,10 @@ def list_documents(
 			if doctype not in PARTY_FIELDS:
 				continue
 			filters.append([PARTY_FIELDS[doctype], "=", party])
+		if project:
+			if doctype not in ("Sales Invoice", "Purchase Invoice"):
+				continue
+			filters.append(["project", "=", project])
 		or_filters = None
 		if search:
 			or_filters = {"name": ["like", f"%{search}%"]}
@@ -158,7 +170,15 @@ def list_documents(
 			row.pop("modified", None)
 			rows.append(row)
 	rows.sort(key=lambda row: (row.posting_date or "", row.name), reverse=True)
-	return rows[:limit]
+	rows = rows[:limit]
+	from enk_norge.mailing import sent_info
+
+	sent = sent_info("Sales Invoice", [row.name for row in rows if row.doctype == "Sales Invoice"])
+	for row in rows:
+		if row.doctype == "Sales Invoice":
+			row.sent_at = sent.get(row.name, {}).get("sent_at")
+			row.reminded_at = sent.get(row.name, {}).get("reminded_at")
+	return rows
 
 
 @frappe.whitelist()
@@ -353,8 +373,17 @@ def _summary(doc):
 	)
 	if doc.doctype in ("Sales Invoice", "Purchase Invoice") and doc.docstatus == 1:
 		result["payments"] = _payments(doc)
-	if doc.doctype == "Purchase Invoice":
+	if doc.doctype in ("Sales Invoice", "Purchase Invoice"):
 		result["payment_method"] = doc.get("enk_payment_method") or ""
+	if doc.doctype == "Sales Invoice":
+		from enk_norge.mailing import mail_log
+
+		result["project"] = doc.get("project")
+		result["mail_log"] = mail_log(doc.doctype, doc.name)
+		sent = next((row for row in result["mail_log"] if row["kind"] != "reminder"), None)
+		reminded = next((row for row in result["mail_log"] if row["kind"] == "reminder"), None)
+		result["sent_at"] = sent["sent_at"] if sent else None
+		result["reminded_at"] = reminded["sent_at"] if reminded else None
 	if doc.doctype == "Purchase Invoice" and doc.docstatus == 1:
 		activated, allocated = _activation(doc)
 		result.update(activated_amount=str(activated), tax_pool_remaining=str(activated - allocated))
@@ -414,6 +443,8 @@ def _edit_values(doc):
 			tax_treatment="" if doc.enk_tax_treatment in ("Not registered", "Domestic 25") else doc.enk_tax_treatment,
 			tax_reason=doc.enk_tax_reason,
 			customer_reference=doc.get("po_no"),
+			payment_method=doc.get("enk_payment_method") or "Unpaid",
+			project=doc.get("project"),
 			items=[
 				dict(description=row.description, quantity=str(flt(row.qty)), unit_price=str(flt(row.rate, 2)))
 				for row in doc.items
@@ -451,6 +482,10 @@ def _edit_values(doc):
 			tax_adjustment_reason=doc.get("enk_tax_adjustment_reason"),
 			payment_method=doc.get("enk_payment_method") or "Unpaid",
 		)
+	if doc.doctype == "Journal Entry":
+		from enk_norge.journal import edit_values
+
+		return edit_values(doc)
 	return None
 
 
@@ -535,7 +570,9 @@ def submit_document(doctype, name):
 		frappe.throw("Dokumentet er allerede bokført.")
 	doc.check_permission("submit")
 	doc.submit()
-	if doc.doctype == "Purchase Invoice" and doc.get("enk_payment_method") in ("Private", "Bank"):
+	if (doc.doctype == "Purchase Invoice" and doc.get("enk_payment_method") in ("Private", "Bank")) or (
+		doc.doctype == "Sales Invoice" and doc.get("enk_payment_method") in SALE_METHODS
+	):
 		_pay_on_submit(doc)
 		doc.reload()
 	return _summary(doc)
@@ -585,14 +622,29 @@ def mark_paid(doctype, name, posting_date, amount=None, method="Bank", fee="0", 
 	return _summary(_load(doctype, name))
 
 
-def _pay_on_submit(doc):
-	"""Kortkjøp er betalt samtidig. Registrer og bokfør betalingen sammen med kjøpet.
+SALE_METHODS = {"Bank": "bank", "Card": "kort", "Vipps": "Vipps"}
 
-	Alt skjer i samme transaksjon. Feiler betalingen, blir heller ikke kjøpet bokført.
+
+def _pay_on_submit(doc):
+	"""Kortkjøp og kontantsalg er betalt samtidig. Registrer og bokfør betalingen sammen med bilaget.
+
+	Alt skjer i samme transaksjon. Feiler betalingen, blir heller ikke bilaget bokført.
 	"""
 	from enk_norge.api import pay_purchase_privately
 	from enk_norge.banking import create_payment
 
+	if doc.doctype == "Sales Invoice":
+		payment = create_payment(
+			doc.doctype,
+			doc.name,
+			amount=str(flt(doc.outstanding_amount, 2)),
+			posting_date=str(doc.posting_date),
+			reference=f"Kontantsalg ({SALE_METHODS[doc.enk_payment_method]}) faktura {doc.name}"[:140],
+		)
+		entry = frappe.get_doc(payment["doctype"], payment["name"])
+		if entry.docstatus == 0:
+			entry.submit()
+		return
 	posting_date = str(doc.bill_date or doc.posting_date)
 	if doc.enk_payment_method == "Private":
 		payment = pay_purchase_privately(doc.name, posting_date=posting_date)

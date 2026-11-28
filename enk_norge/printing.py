@@ -70,6 +70,7 @@ def rewrite_pdf_asset_urls(html, origin):
 
 
 ENK_PRINT_FORMAT = "ENK Faktura"
+ENK_QUOTE_FORMAT = "ENK Tilbud"
 
 
 def _pdf_network_options(origin):
@@ -88,6 +89,29 @@ def _native_download_pdf(*args, **kwargs):
 	return native_download_pdf(*args, **kwargs)
 
 
+def _render_pdf_with_origin(doc, print_format, origin, language=None, letterhead=None, no_letterhead=0):
+	with print_language(language):
+		html = frappe.get_print(
+			doc.doctype,
+			doc.name,
+			print_format,
+			doc=doc,
+			as_pdf=False,
+			letterhead=letterhead,
+			no_letterhead=no_letterhead,
+			pdf_generator="wkhtmltopdf",
+		)
+		return get_pdf(rewrite_pdf_asset_urls(html, origin), _pdf_network_options(origin))
+
+
+def enk_document_pdf(doc, print_format):
+	"""PDF som bytes, med samme ressursoppsett som nedlastingen. Brukes ved e-post av faktura og tilbud."""
+	validate_print_permission(doc)
+	if origin := _pdf_asset_origin():
+		return _render_pdf_with_origin(doc, print_format, origin)
+	return frappe.get_print(doc.doctype, doc.name, print_format, doc=doc, as_pdf=True)
+
+
 @frappe.whitelist(allow_guest=True)
 @frappe.concurrent_limit()
 def download_pdf(
@@ -100,8 +124,11 @@ def download_pdf(
 	letterhead: str | None = None,
 	pdf_generator: str | None = None,
 ):
-	"""ENK-fakturaer kan hente statiske ressurser fra en intern, serverkonfigurert origin under PDF-rendering."""
-	if doctype != "Sales Invoice" or format != ENK_PRINT_FORMAT or pdf_generator == "chrome":
+	"""ENK-fakturaer og -tilbud kan hente statiske ressurser fra en intern, serverkonfigurert origin under PDF-rendering."""
+	if (
+		(doctype, format) not in (("Sales Invoice", ENK_PRINT_FORMAT), ("Quotation", ENK_QUOTE_FORMAT))
+		or pdf_generator == "chrome"
+	):
 		return _native_download_pdf(
 			doctype, name, format, doc, no_letterhead, language, letterhead, pdf_generator
 		)
@@ -116,18 +143,7 @@ def download_pdf(
 		return _native_download_pdf(
 			doctype, name, format, doc, no_letterhead, language, letterhead, pdf_generator
 		)
-	with print_language(language):
-		html = frappe.get_print(
-			doctype,
-			name,
-			format,
-			doc=doc,
-			as_pdf=False,
-			letterhead=letterhead,
-			no_letterhead=no_letterhead,
-			pdf_generator="wkhtmltopdf",
-		)
-		pdf_file = get_pdf(rewrite_pdf_asset_urls(html, origin), _pdf_network_options(origin))
+	pdf_file = _render_pdf_with_origin(doc, format, origin, language, letterhead, no_letterhead)
 	frappe.local.response.filename = "{name}.pdf".format(name=name.replace(" ", "-").replace("/", "-"))
 	frappe.local.response.filecontent = pdf_file
 	frappe.local.response.type = "pdf"
@@ -154,7 +170,7 @@ def enk_invoice_buyer(doc):
 	lines = [address.address_line1, address.address_line2, " ".join(filter(None, [address.pincode, address.city]))]
 	if address.country and address.country != "Norway":
 		lines.append(address.country)
-	return frappe._dict(name=doc.customer_name, lines=[line for line in lines if line], tax_id=doc.tax_id)
+	return frappe._dict(name=doc.customer_name, lines=[line for line in lines if line], tax_id=doc.get("tax_id"))
 
 
 def enk_format_number(value, kind):

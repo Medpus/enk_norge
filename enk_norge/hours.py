@@ -13,6 +13,8 @@ from enk_norge.api import _data
 from enk_norge.setup import get_settings
 
 HOURS_ITEM = "ENK Konsulenttimer"
+# Brukeren har ikke sendt prosjekt, så raden beholder det den har fra før.
+_KEEP = "__keep__"
 
 
 def hours_item():
@@ -65,6 +67,7 @@ def _summary(timesheet):
 				rate=str(flt(row.billing_rate)),
 				amount=str(flt(row.billing_amount)),
 				description=row.description,
+				project=row.get("project"),
 			)
 			for row in timesheet.time_logs
 			if row.is_billable and not row.sales_invoice
@@ -81,7 +84,7 @@ def _day_start(logs, work_date):
 	return start
 
 
-def _time_log(start, hours, rate, description):
+def _time_log(start, hours, rate, description, project=None):
 	# ERPNext regner bare ut beløpet i nettleserskjemaet når ingen aktivitetstype har sats.
 	amount = flt(hours * rate, 2)
 	return dict(
@@ -95,7 +98,15 @@ def _time_log(start, hours, rate, description):
 		base_billing_rate=rate,
 		base_billing_amount=amount,
 		description=description,
+		project=project,
 	)
+
+
+def _check_projects(company, customer, projects):
+	from enk_norge.projects import check_project
+
+	for project in {p for p in projects if p and p != _KEEP}:
+		check_project(company, project, customer)
 
 
 @frappe.whitelist()
@@ -119,7 +130,7 @@ STATES = ("unbilled", "draft", "billed")
 
 
 @frappe.whitelist()
-def list_hours(company, state=None, customer=None, from_date=None, to_date=None):
+def list_hours(company, state=None, customer=None, from_date=None, to_date=None, project=None):
 	"""Alle fakturerbare timer med tilstand: unbilled, draft (på ENK-fakturakladd) eller billed."""
 	from enk_norge.documents import _status
 
@@ -179,7 +190,7 @@ def list_hours(company, state=None, customer=None, from_date=None, to_date=None)
 				row_state, invoice = "unbilled", None
 			if flt(log.billing_rate) and (timesheet.customer not in latest_rate or latest_rate[timesheet.customer][0] < get_datetime(log.from_time)):
 				latest_rate[timesheet.customer] = (get_datetime(log.from_time), str(flt(log.billing_rate)))
-			if (state and row_state != state) or (from_date and day < getdate(from_date)) or (to_date and day > getdate(to_date)):
+			if (project and log.get("project") != project) or (state and row_state != state) or (from_date and day < getdate(from_date)) or (to_date and day > getdate(to_date)):
 				continue
 			if row_state == "billed":
 				invoice_status = _status("Sales Invoice", invoices[invoice]) if invoice in invoices else None
@@ -194,6 +205,7 @@ def list_hours(company, state=None, customer=None, from_date=None, to_date=None)
 					customer=timesheet.customer,
 					customer_name=customer_names.get(timesheet.customer) or timesheet.customer,
 					description=log.description,
+					project=log.get("project"),
 					hours=flt(log.hours),
 					rate=str(flt(log.billing_rate)),
 					amount=str(flt(log.billing_amount)),
@@ -219,6 +231,8 @@ def log_hours(data):
 	if not description:
 		frappe.throw("Beskriv hva timene gjelder.")
 	work_date = getdate(data.date)
+	project = data.get("project") or None
+	_check_projects(data.company, data.customer, [project])
 	name = frappe.db.get_value(
 		"Timesheet", {"company": data.company, "customer": data.customer, "docstatus": 0}, "name"
 	)
@@ -229,7 +243,9 @@ def log_hours(data):
 		frappe.has_permission("Timesheet", "create", throw=True)
 		timesheet = frappe.new_doc("Timesheet")
 		timesheet.update(dict(company=data.company, customer=data.customer, currency="NOK"))
-	timesheet.append("time_logs", _time_log(_day_start(timesheet.time_logs, work_date), hours, rate, description))
+	timesheet.append(
+		"time_logs", _time_log(_day_start(timesheet.time_logs, work_date), hours, rate, description, project)
+	)
 	timesheet.save()
 	return _summary(timesheet)
 
@@ -250,6 +266,7 @@ def _clean_log(values):
 		hours=_positive(values.get("hours"), "antall timer", 24),
 		rate=_positive(values.get("rate"), "timepris"),
 		description=description,
+		project=_KEEP if values.get("project", _KEEP) == _KEEP else (values.get("project") or None),
 	)
 
 
@@ -258,7 +275,7 @@ def _layout(logs):
 	next_start, result = {}, []
 	for log in logs:
 		start = next_start.get(log["date"]) or get_datetime(f"{log['date']} 08:00:00")
-		result.append(_time_log(start, log["hours"], log["rate"], log["description"]))
+		result.append(_time_log(start, log["hours"], log["rate"], log["description"], log.get("project")))
 		next_start[log["date"]] = start + timedelta(hours=log["hours"])
 	return result
 
@@ -271,6 +288,7 @@ def _log_values(log):
 		rate=str(flt(log.billing_rate)),
 		amount=str(flt(log.billing_amount)),
 		description=log.description,
+		project=log.get("project"),
 	)
 
 
@@ -323,6 +341,7 @@ def _reopen(timesheet):
 				flt(log.hours),
 				flt(log.billing_rate),
 				log.description,
+				log.get("project"),
 			),
 		)
 	target.save()
@@ -358,6 +377,8 @@ def _edit_row(timesheet, row, values):
 			description=values["description"],
 		)
 	)
+	if values.get("project") != _KEEP:
+		log.project = values.get("project")
 	_pack(timesheet, {old_day, values["date"]})
 
 
@@ -387,6 +408,11 @@ def _update_invoice(draft, data):
 	given = [log["row"] for log in cleaned if log["row"]]
 	if len(given) != len(set(given)) or not set(given) <= known:
 		frappe.throw("Timene tilhører ikke kladden.")
+	old_projects = {log.name: log.get("project") for log in old.time_logs}
+	for log in cleaned:
+		if log["project"] == _KEEP:
+			log["project"] = old_projects.get(log["row"]) if log["row"] else None
+	_check_projects(draft.company, draft.customer, [log["project"] for log in cleaned])
 	# Stabil sortering: rekkefølgen innen dagen beholdes, nye timer havner sist.
 	order = sorted(range(len(cleaned)), key=lambda i: cleaned[i]["date"])
 	cleaned = [cleaned[i] for i in order]
@@ -448,6 +474,7 @@ def update_hours(data):
 	if state == "billed":
 		frappe.throw(BILLED_MESSAGE)
 	values = _clean_log(data)
+	_check_projects(timesheet.company, timesheet.customer, [values["project"]])
 	if state == "draft":
 		draft = frappe.get_doc("Sales Invoice", invoice, for_update=True)
 		logs = [values | dict(date=str(values["date"])) if log["row"] == data.row else log for log in _draft_logs(timesheet)]

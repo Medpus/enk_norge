@@ -135,6 +135,18 @@ def create_sale(data):
 		frappe.throw("Fakturaadressen tilhører ikke valgt kunde.")
 	if currency.currency != "NOK" and (address.country == "Norway" or customer.customer_type != "Company"):
 		frappe.throw("Valutasalg støttes bare for fjernleverbare tjenester til utenlandsk bedrift.")
+	payment_method = data.get("payment_method") or ""
+	if payment_method not in ("", "Unpaid", "Bank", "Card", "Vipps"):
+		frappe.throw("Velg hvordan salget ble betalt.")
+	if payment_method not in ("", "Unpaid") and currency.currency != "NOK":
+		frappe.throw(
+			"Betaling ved salg krever beløp i NOK. Velg «Ikke betalt ennå» og registrer betalingen etterpå."
+		)
+	project = None
+	if data.get("project"):
+		from enk_norge.projects import check_project
+
+		project = check_project(data.company, data.project, customer.name)
 	treatment = data.tax_treatment or ("Domestic 25" if _registered(settings, posting) else "Not registered")
 	if address.country != "Norway" and treatment != "Export services":
 		frappe.throw("Utenlandssalg krever eksplisitt avgiftsbehandling.")
@@ -179,7 +191,10 @@ def create_sale(data):
 			customer=customer.name,
 			customer_address=address.name,
 			posting_date=posting,
-			due_date=data.due_date,
+			# Kontantsalg er betalt samme dag, så fakturaen forfaller aldri.
+			due_date=posting if payment_method not in ("", "Unpaid") else data.due_date,
+			enk_payment_method=payment_method or None,
+			project=project,
 			set_posting_time=1,
 			currency=currency.currency,
 			conversion_rate=float(currency.conversion_rate),

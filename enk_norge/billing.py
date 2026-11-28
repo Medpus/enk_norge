@@ -193,6 +193,14 @@ def _hour_items(timesheet, template):
 	return items
 
 
+def _apply_project(invoice, timesheet):
+	"""Fakturaen knyttes til prosjektet bare når alle timene på den hører til samme prosjekt."""
+	projects = {
+		log.get("project") for log in timesheet.time_logs if log.is_billable and not log.sales_invoice
+	}
+	invoice.project = next(iter(projects)) if len(projects) == 1 else None
+
+
 def _income_account(settings, treatment):
 	if treatment == "Export services":
 		return settings.export_income_account
@@ -305,6 +313,7 @@ def create_timesheet_invoice_draft(data):
 	if data.get("unit_price") not in (None, "") and float(_money(data.unit_price, "Timesheet-pris")) != items[0].rate:
 		frappe.throw("Endre prisen på Timesheet før fakturautkastet opprettes. Faktura og timegrunnlag må ha samme sats.")
 	treatment = _apply_enk_invoice_fields(invoice, data, settings, event_id, fingerprint, items)
+	_apply_project(invoice, timesheet)
 	for item in invoice.items:
 		item.income_account = _income_account(settings, treatment)
 		item.cost_center = frappe.get_cached_value("Company", timesheet.company, "cost_center")
@@ -343,6 +352,7 @@ def refill_timesheet_invoice_draft(draft, data):
 		frappe.throw("Timesheet mangler fakturerbare timer.")
 	items = _hour_items(timesheet, fresh.items[0])
 	treatment = _apply_enk_invoice_fields(draft, data, settings, event_id, _fingerprint(payload), items)
+	_apply_project(draft, timesheet)
 	for item in draft.items:
 		item.income_account = _income_account(settings, treatment)
 		item.cost_center = frappe.get_cached_value("Company", timesheet.company, "cost_center")

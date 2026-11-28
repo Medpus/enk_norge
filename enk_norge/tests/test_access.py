@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import frappe
 
+from enk_norge import hours
 from enk_norge.api import create_credit_note, dashboard, pay_purchase_privately
 from enk_norge.setup import create_company, get_settings, list_companies
 from enk_norge.tests.test_saft_integration import _mod11
@@ -332,6 +333,142 @@ class AccessTest(unittest.TestCase):
 		hours.update_hours(dict(change, timesheet=own_row["timesheet"], row=own_row["row"], hours="3", rate="1100"))
 		hours.update_hours_invoice(draft["name"], dict(logs=documents.get_document("Sales Invoice", draft["name"])["hours_edit"]["logs"]))
 		self.assertEqual(documents.get_document("Sales Invoice", draft["name"])["grand_total"], "3300.0")
+
+	def test_owner_new_endpoints_respect_company_permission(self):
+		from unittest.mock import patch
+
+		from enk_norge import documents, journal, mailing, products, projects, quotes, reports
+		from enk_norge.setup import OWNER_ROLES
+
+		other = create_company(
+			dict(
+				company_name="Annet nyfunksjonsforetak " + uuid4().hex[:8],
+				abbr=uuid4().hex[:5].upper(),
+				organization_number=_mod11("12345678", (3, 2, 7, 6, 5, 4, 3, 2)),
+				bank_account=_mod11("8601111795", (5, 4, 3, 2, 7, 6, 5, 4, 3, 2)),
+				start_date="2026-01-01",
+				address_line="Testveien 2",
+				postal_code="0001",
+				city="Oslo",
+				phone="00000000",
+				bank_name="Testbank",
+				history_confirmed=1,
+			)
+		)["company"]
+		quote_data = lambda company: dict(  # noqa: E731
+			company=company,
+			customer=self.customer.name,
+			customer_address=self.address.name,
+			transaction_date="2026-11-01",
+			valid_till="2026-12-24",
+			items=[dict(description="Workshop", quantity="1", unit_price="1000")],
+		)
+		foreign_quote = quotes.create_quote(quote_data(other))["name"]
+		foreign_invoice = self.sale(company=other)
+		foreign_invoice.submit()
+		foreign_project = projects.create_project(dict(company=other, project_name="Andres prosjekt"))["name"]
+		foreign_product = products.create_product(dict(company=other, name="Andres produkt", price="10"))["item_code"]
+		owner = frappe.get_doc(
+			dict(
+				doctype="User",
+				email=f"enk-eier-{uuid4().hex}@example.invalid",
+				first_name="Eier",
+				user_type="System User",
+				send_welcome_email=0,
+				roles=[dict(role=role) for role in OWNER_ROLES],
+			)
+		).insert()
+		frappe.get_doc(
+			dict(doctype="User Permission", user=owner.name, allow="Company", for_value=self.company, apply_to_all_doctypes=1)
+		).insert()
+		frappe.set_user(owner.name)
+		year = ("2026-01-01", "2026-12-31")
+		# Eierens egne kall fungerer med vanlige eierroller, uten Administrator.
+		quote = quotes.create_quote(quote_data(self.company))["name"]
+		self.assertEqual(quotes.get_quote(quote)["status"], "draft")
+		self.assertEqual(quotes.list_quotes(self.company)[0]["name"], quote)
+		self.assertEqual(quotes.quote_counts(self.company)["counts"]["draft"], 1)
+		quotes.update_quote(quote, quote_data(self.company))
+		self.assertEqual(quotes.set_quote_status(quote, "sent")["status"], "sent")
+		product = products.create_product(dict(company=self.company, name="Eget produkt", price="100", unit="Hour"))
+		self.assertEqual(products.update_product(product["item_code"], dict(price="150"))["price"], "150.0")
+		self.assertEqual([row["name"] for row in products.list_products(self.company)], ["Eget produkt"])
+		project = projects.create_project(dict(company=self.company, project_name="Eget prosjekt", customer=self.customer.name))["name"]
+		self.assertEqual(projects.list_projects(self.company)[0]["name"], project)
+		self.assertEqual(projects.project_detail(project)["name"], project)
+		hours.log_hours(
+			dict(company=self.company, customer=self.customer.name, rate="1000", date="2026-09-01", hours="2", description="Arbeid", project=project)
+		)
+		self.assertEqual(hours.list_hours(self.company, project=project)["rows"][0]["project"], project)
+		entry = journal.create_other_entry(
+			dict(
+				company=self.company,
+				posting_date="2026-09-18",
+				description="Korrigering",
+				reason="Fiktiv korrigering",
+				lines=[
+					dict(account=self.settings.fees_account, debit="10"),
+					dict(account=self.settings.software_account, credit="10"),
+				],
+			)
+		)
+		self.assertTrue(journal.list_accounts(self.company))
+		self.assertEqual(journal.other_entry_status(entry["name"])["missing"], ["Legg ved kildebilag (privat fil)."])
+		invoice = self.sale()
+		own = frappe.get_doc("Sales Invoice", invoice.name)
+		own.submit()
+		with patch.object(mailing, "_deliver"), patch.object(mailing, "_outgoing_account", return_value="firma@example.invalid"):
+			self.assertTrue(mailing.mail_ready()["can_send"])
+			self.assertTrue(mailing.mail_defaults("Sales Invoice", own.name)["subject"])
+			self.assertTrue(mailing.send_invoice(own.name, "kunde@example.invalid")["sent_at"])
+			self.assertTrue(mailing.send_quote(quote, "kunde@example.invalid")["sent_at"])
+		self.assertTrue(documents.get_document("Sales Invoice", own.name)["sent_at"])
+		self.assertTrue(reports.trial_balance(self.company, *year)["balanced"])
+		self.assertTrue(reports.balance_sheet(self.company, "2026-12-31")["balanced"])
+		self.assertEqual(reports.income_statement(self.company, *year)["income"]["total"], "10000.00")
+		self.assertEqual(reports.general_ledger(self.company, self.settings.income_account, *year)["closing"], "-10000.00")
+		self.assertEqual(len(reports.journal(self.company, *year)["rows"]), 1)
+		self.assertEqual(reports.receivables(self.company)["total"], "10000.00")
+		self.assertEqual(reports.payables(self.company)["total"], "0.00")
+		# Andre foretak er stengt for alle nye endepunkter.
+		denied = [
+			lambda: quotes.list_quotes(other),
+			lambda: quotes.quote_counts(other),
+			lambda: quotes.create_quote(quote_data(other)),
+			lambda: quotes.get_quote(foreign_quote),
+			lambda: quotes.update_quote(foreign_quote, quote_data(other)),
+			lambda: quotes.set_quote_status(foreign_quote, "sent"),
+			lambda: quotes.delete_quote(foreign_quote),
+			lambda: quotes.quote_to_invoice(foreign_quote),
+			lambda: products.list_products(other),
+			lambda: products.create_product(dict(company=other, name="Nytt", price="1")),
+			lambda: products.update_product(foreign_product, dict(price="1")),
+			lambda: products.set_product_active(foreign_product, 0),
+			lambda: projects.list_projects(other),
+			lambda: projects.create_project(dict(company=other, project_name="Nytt")),
+			lambda: projects.project_detail(foreign_project),
+			lambda: projects.update_project(foreign_project, dict(project_name="Hijack")),
+			lambda: projects.set_project_status(foreign_project, "completed"),
+			lambda: projects.delete_project(foreign_project),
+			lambda: journal.list_accounts(other),
+			lambda: journal.create_other_entry(dict(company=other)),
+			lambda: mailing.mail_defaults("Sales Invoice", foreign_invoice.name),
+			lambda: mailing.send_invoice(foreign_invoice.name, "kunde@example.invalid"),
+			lambda: mailing.send_reminder(foreign_invoice.name, "kunde@example.invalid"),
+			lambda: mailing.send_quote(foreign_quote, "kunde@example.invalid"),
+			lambda: reports.income_statement(other, *year),
+			lambda: reports.balance_sheet(other, "2026-12-31"),
+			lambda: reports.trial_balance(other, *year),
+			lambda: reports.general_ledger(other, get_settings(self.company).income_account, *year),
+			lambda: reports.journal(other, *year),
+			lambda: reports.receivables(other),
+			lambda: reports.payables(other),
+			lambda: documents.list_documents(other, "sales", project=foreign_project),
+			lambda: hours.log_hours(dict(company=other, customer=self.customer.name, rate="1", date="2026-09-01", hours="1", description="x")),
+		]
+		for index, call in enumerate(denied):
+			with self.subTest(call=index), self.assertRaises(frappe.PermissionError):
+				call()
 
 
 def run():
