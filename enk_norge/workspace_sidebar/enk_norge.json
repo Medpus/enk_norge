@@ -11,6 +11,70 @@
    "type": "Link"
   },
   {
+   "icon": "file-text",
+   "label": "Salg",
+   "link_to": "enk-norge",
+   "link_type": "Page",
+   "route_options": "{\"vis\": \"salg\"}",
+   "type": "Link"
+  },
+  {
+   "icon": "shopping-cart",
+   "label": "Kjøp",
+   "link_to": "enk-norge",
+   "link_type": "Page",
+   "route_options": "{\"vis\": \"kjop\"}",
+   "type": "Link"
+  },
+  {
+   "icon": "clock",
+   "label": "Timer",
+   "link_to": "enk-norge",
+   "link_type": "Page",
+   "route_options": "{\"vis\": \"timer\"}",
+   "type": "Link"
+  },
+  {
+   "icon": "package",
+   "label": "Produkter",
+   "link_to": "enk-norge",
+   "link_type": "Page",
+   "route_options": "{\"vis\": \"produkter\"}",
+   "type": "Link"
+  },
+  {
+   "icon": "folder-kanban",
+   "label": "Prosjekter",
+   "link_to": "enk-norge",
+   "link_type": "Page",
+   "route_options": "{\"vis\": \"prosjekter\"}",
+   "type": "Link"
+  },
+  {
+   "icon": "users",
+   "label": "Kontakter",
+   "link_to": "enk-norge",
+   "link_type": "Page",
+   "route_options": "{\"vis\": \"kontakter\"}",
+   "type": "Link"
+  },
+  {
+   "icon": "landmark",
+   "label": "Bank",
+   "link_to": "enk-norge",
+   "link_type": "Page",
+   "route_options": "{\"vis\": \"bank\"}",
+   "type": "Link"
+  },
+  {
+   "icon": "chart-column",
+   "label": "Rapporter",
+   "link_to": "enk-norge",
+   "link_type": "Page",
+   "route_options": "{\"vis\": \"rapporter\"}",
+   "type": "Link"
+  },
+  {
    "icon": "receipt-text",
    "label": "MVA",
    "link_to": "enk-norge",
@@ -19,11 +83,19 @@
    "type": "Link"
   },
   {
-   "icon": "users",
-   "label": "Kunder og leverandører",
+   "icon": "calendar-check",
+   "label": "Årsoppgjør",
    "link_to": "enk-norge",
    "link_type": "Page",
-   "route_options": "{\"vis\": \"kontakter\"}",
+   "route_options": "{\"vis\": \"arsoppgjor\"}",
+   "type": "Link"
+  },
+  {
+   "icon": "building",
+   "label": "Foretak",
+   "link_to": "enk-norge",
+   "link_type": "Page",
+   "route_options": "{\"vis\": \"foretak\"}",
    "type": "Link"
   }
  ],

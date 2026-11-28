@@ -1,0 +1,254 @@
+// Bilagsvisning: dokumentet til venstre (opplysninger, linjer, summer), status og handlinger til høyre.
+// På mobil kommer høyrekolonnen først, med neste steg øverst.
+import { actions } from "../actions.js";
+import { page_header, skeleton_rows, state_block } from "../components.js";
+import { doctype_label, document_href, esc, format_hours, format_money, status_label, user_date } from "../format.js";
+
+export function render_document(app, [doctype, name]) {
+	const guard = app.guard();
+	const section = app.resolve(["bilag", doctype]);
+	const back = { label: section.label, route: section.slug ? [section.slug] : [] };
+	app.body.append(page_header({ title: __("Bilag"), back }), `<div class="enk-skeleton-page">${skeleton_rows(4)}</div>`);
+	frappe.call({
+		method: "enk_norge.documents.get_document",
+		args: { doctype, name },
+		callback: (response) => {
+			if (!guard()) return;
+			draw(app, response.message, back);
+		},
+		error: () => {
+			if (!guard()) return;
+			app.body.empty().append(
+				page_header({ title: __("Fant ikke bilaget"), back }),
+				state_block({ title: __("Fant ikke bilaget"), text: __("Det kan være slettet, eller du mangler tilgang."), action_label: back.label, onaction: () => app.go(back.route) }),
+			);
+		},
+	});
+}
+
+function draw(app, doc, back) {
+	const is_invoice = ["Sales Invoice", "Purchase Invoice"].includes(doc.doctype);
+	const needs_receipt = doc.doctype === "Purchase Invoice" && doc.docstatus === 0 && !doc.attachments.some((file) => file.is_private);
+	const label = doctype_label(doc.doctype, doc);
+	app.page.set_title(`${label} ${doc.name}`);
+	app.body.empty().append(page_header({ title: doc.party || doc.description || label, subtitle: `${label} ${doc.name}`, back }));
+	app.add_quick_search();
+	const sheet = $(`<article class="enk-surface enk-sheet" aria-label="${esc(__("Bilaget"))}">${facts_html(doc)}${lines_html(doc, is_invoice)}${totals_html(doc, is_invoice)}</article>`);
+	const side = $(`<aside class="enk-side" aria-label="${esc(__("Status og handlinger"))}"></aside>`);
+	app.body.append($(`<div class="enk-doc-grid"></div>`).append(sheet, side));
+	const reload = () => app.route();
+	const open_created = (created) => {
+		if (created?.doctype && created?.name) {
+			frappe.show_alert({ message: __("Kladden er laget. Kontroller og bokfør den."), indicator: "blue" });
+			app.open_document(created.doctype, created.name);
+		} else {
+			reload();
+		}
+	};
+	side.append(
+		`<div class="enk-side-status">${status_label(doc.status, doc.payment_method)}</div>`,
+		guidance(doc, needs_receipt),
+		step_buttons(app, doc, next_steps(doc, needs_receipt), { reload, open_created }),
+		payments_html(doc),
+		attachments_html(doc, needs_receipt),
+		footer_html(doc),
+	);
+	side.find(".enk-upload-input").on("change", (event) => upload(doc, event.target, side, reload));
+	side.find("[data-delete]").on("click", () => frappe.confirm(
+		__("Vil du slette kladden? Den er ikke bokført, så ingenting i regnskapet endres."),
+		() => frappe.call({
+			method: "enk_norge.documents.delete_draft",
+			args: { doctype: doc.doctype, name: doc.name },
+			freeze: true,
+			callback: () => {
+				frappe.show_alert({ message: __("Kladden er slettet."), indicator: "green" });
+				app.go(back.route);
+			},
+		}),
+	));
+}
+
+function facts_html(doc) {
+	const rows = [
+		doc.party && [doc.doctype === "Purchase Invoice" ? __("Leverandør") : doc.doctype === "Sales Invoice" ? __("Kunde") : __("Motpart"), doc.party],
+		doc.bill_no && [__("Leverandørens bilagsnr."), doc.bill_no],
+		doc.posting_date && [__("Dato"), user_date(doc.posting_date)],
+		doc.due_date && doc.doctype === "Sales Invoice" && [__("Forfall"), user_date(doc.due_date)],
+		doc.return_against && [__("Korrigerer"), doc.return_against],
+		doc.reference_no && [__("Bankreferanse"), doc.reference_no],
+		doc.description && [__("Forklaring"), doc.description],
+	].filter(Boolean);
+	return `<dl class="enk-facts">${rows.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>`;
+}
+
+function lines_html(doc, is_invoice) {
+	const money = (value) => esc(format_money(value, doc.currency));
+	if (doc.doctype === "Journal Entry") {
+		return `<table class="enk-lines"><thead><tr><th>${__("Konto")}</th><th class="is-amount">${__("Debet")}</th><th class="is-amount">${__("Kredit")}</th></tr></thead>
+			<tbody>${doc.lines.map((line) => `<tr><td>${esc(line.description)}</td><td class="is-amount" data-label="${__("Debet")}">${Number(line.debit) ? money(line.debit) : ""}</td><td class="is-amount" data-label="${__("Kredit")}">${Number(line.credit) ? money(line.credit) : ""}</td></tr>`).join("")}</tbody></table>`;
+	}
+	if (!doc.lines.length) return "";
+	return `<table class="enk-lines"><thead><tr><th>${__("Beskrivelse")}</th>${is_invoice ? `<th class="is-amount">${__("Antall")}</th><th class="is-amount">${__("Pris")}</th>` : ""}<th class="is-amount">${__("Beløp")}</th></tr></thead>
+		<tbody>${doc.lines.map((line) => `<tr><td>${esc(line.description || "")}</td>${is_invoice ? `<td class="is-amount" data-label="${__("Antall")}">${esc(format_hours(line.qty))}</td><td class="is-amount" data-label="${__("Pris")}">${money(line.rate)}</td>` : ""}<td class="is-amount" data-label="${__("Beløp")}">${money(line.amount)}</td></tr>`).join("")}</tbody></table>`;
+}
+
+function totals_html(doc, is_invoice) {
+	const rows = is_invoice
+		? [[__("Ekskl. MVA"), doc.net_total], [__("MVA"), doc.tax_total], [__("Totalt"), doc.grand_total], ...(doc.docstatus === 1 && !doc.is_return ? [[__("Gjenstår å betale"), doc.outstanding_amount]] : [])]
+		: [[__("Beløp"), doc.grand_total]];
+	return `<dl class="enk-totals">${rows.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(format_money(value, doc.currency))}</dd></div>`).join("")}</dl>`;
+}
+
+function guidance(doc, needs_receipt) {
+	let text = "";
+	if (doc.docstatus === 0) {
+		text = needs_receipt
+			? __("Legg ved bilde eller PDF av kvitteringen. Deretter kan du bokføre.")
+			: __("Dette er en kladd. Kontroller opplysningene og bokfør når alt stemmer.");
+		if (doc.doctype === "Sales Invoice") {
+			text += " " + __("Kladden er ikke sendt til kunden. Last ned PDF-en og send den selv etter bokføring.");
+		}
+		if (doc.payment_method === "Private") {
+			text += " " + __("Når du bokfører, registreres betalingen med egne penger på kvitteringsdatoen.");
+		} else if (doc.payment_method === "Bank") {
+			text += " " + __("Når du bokfører, registreres betalingen fra foretakskontoen på kvitteringsdatoen.");
+		}
+	} else if (["unpaid", "overdue"].includes(doc.status)) {
+		text = doc.doctype === "Sales Invoice"
+			? __("Fakturaen er bokført. Last ned PDF-en og send den til kunden. Trykk «Merk som betalt» når pengene kommer inn.")
+			: __("Kjøpet er bokført. Trykk «Merk som betalt» når det er betalt.");
+	}
+	return text ? `<p class="enk-guidance">${esc(text)}</p>` : "";
+}
+
+// Ett tydelig neste steg (primær) og de øvrige handlingene.
+function next_steps(doc, needs_receipt) {
+	const primary = [];
+	const other = [];
+	const open = doc.docstatus === 1 && ["unpaid", "overdue"].includes(doc.status);
+	if (needs_receipt) primary.push({ key: "receipt" });
+	else if (doc.docstatus === 0 && doc.can_submit) primary.push({ key: "submit" });
+	if (open) primary.push({ key: (doc.currency || "NOK") === "NOK" ? "mark-paid" : "bank-payment" });
+	if (doc.docstatus === 1 && Number(doc.tax_pool_remaining) > 0) (primary.length ? other : primary).push({ key: "tax-pool" });
+	if (doc.edit) other.push({ key: "edit" });
+	if (doc.doctype === "Sales Invoice") other.push({ key: "pdf" });
+	if (doc.docstatus === 1 && ["Sales Invoice", "Purchase Invoice"].includes(doc.doctype) && !doc.is_return) {
+		if (doc.deferred && doc.doctype === "Sales Invoice") other.push({ key: "next-period" }, { key: "recognize" });
+		other.push({ key: "credit-note" });
+	}
+	return { primary: primary.slice(0, 1), other: [...primary.slice(1), ...other] };
+}
+
+const LABELS = () => ({
+	"receipt": __("Legg ved kvittering"),
+	"submit": __("Bokfør"),
+	"mark-paid": __("Merk som betalt"),
+	"bank-payment": __("Registrer betaling i valuta"),
+	"tax-pool": __("Legg i saldogruppe"),
+	"edit": __("Rediger kladd"),
+	"pdf": __("Last ned PDF"),
+	"next-period": __("Lag faktura for neste periode"),
+	"recognize": __("Inntektsfør opptjent del"),
+	"credit-note": __("Lag kreditnota"),
+});
+
+function step_buttons(app, doc, steps, { reload, open_created }) {
+	const labels = LABELS();
+	if (doc.doctype === "Sales Invoice" && doc.docstatus === 0) labels.pdf = __("Forhåndsvis PDF");
+	const legacy = app.legacy;
+	const handlers = {
+		"submit": () => frappe.confirm(
+			__("Når bilaget er bokført, kan det ikke endres eller slettes. Feil rettes med kreditnota. Vil du bokføre nå?"),
+			() => frappe.call({
+				method: "enk_norge.documents.submit_document",
+				args: { doctype: doc.doctype, name: doc.name },
+				freeze: true,
+				freeze_message: __("Bokfører"),
+				callback: () => {
+					frappe.show_alert({ message: __("Bokført."), indicator: "green" });
+					reload();
+				},
+			}),
+		),
+		"pdf": () => {
+			const params = new URLSearchParams({ doctype: doc.doctype, name: doc.name, format: "ENK Faktura", no_letterhead: "1" });
+			window.open(`/api/method/frappe.utils.print_format.download_pdf?${params}`, "_blank", "noopener");
+		},
+		"bank-payment": () => window.enk_norge_actions.bank_payment(doc, open_created),
+		"mark-paid": () => legacy.open_mark_paid_dialog(doc, reload),
+		"credit-note": () => window.enk_norge_actions.credit_note(doc, open_created),
+		"recognize": () => window.enk_norge_actions.recognize_revenue(doc, open_created),
+		"tax-pool": () => legacy.open_add_to_tax_pool_dialog(doc, reload),
+		"edit": () => (doc.doctype === "Sales Invoice" ? actions.edit_sale(app, doc) : actions.edit_purchase(app, doc)),
+		"next-period": () => frappe.call({
+			method: "enk_norge.documents.create_next_period",
+			args: { name: doc.name },
+			freeze: true,
+			callback: (response) => open_created(response.message),
+		}),
+	};
+	const button = ({ key }, primary) => (key === "receipt"
+		? `<label class="btn ${primary ? "btn-primary" : "btn-default"} enk-upload">${esc(labels[key])}
+			<input type="file" accept="image/*,application/pdf" class="enk-upload-input" aria-label="${esc(__("Velg bilde eller PDF av kvitteringen"))}"></label>`
+		: `<button type="button" class="btn ${primary ? "btn-primary" : "btn-default"}" data-step="${key}">${esc(labels[key])}</button>`);
+	const el = $(`<div class="enk-steps">
+		${steps.primary.map((step) => button(step, true)).join("")}
+		${steps.other.length ? `<div class="enk-steps-other">${steps.other.map((step) => button(step, false)).join("")}</div>` : ""}
+	</div>`);
+	el.find("[data-step]").on("click", (event) => handlers[$(event.currentTarget).attr("data-step")]());
+	return el;
+}
+
+function payments_html(doc) {
+	if (!(doc.payments || []).length) return "";
+	return `<section class="enk-side-block"><h2>${__("Betalinger")}</h2><ul>${doc.payments.map((payment) => `<li>
+		<a href="${esc(document_href(payment.doctype, payment.name))}" data-enk-document="${esc(JSON.stringify([payment.doctype, payment.name]))}">${payment.doctype === "Journal Entry" ? __("Med egne penger") : doc.doctype === "Sales Invoice" ? __("Innbetalt") : __("Fra bankkontoen")} ${esc(user_date(payment.posting_date))}</a>
+		<span class="enk-muted">${esc(payment.name)}</span></li>`).join("")}</ul></section>`;
+}
+
+function attachments_html(doc, needs_receipt) {
+	return `<section class="enk-side-block"><h2>${__("Vedlegg")}</h2>
+		${doc.attachments.length
+			? `<ul>${doc.attachments.map((file) => `<li><a href="${esc(encodeURI(file.file_url))}" target="_blank" rel="noopener">${esc(file.file_name || file.file_url)}</a>${file.is_private ? "" : ` <span class="enk-muted">${__("(offentlig fil)")}</span>`}</li>`).join("")}</ul>`
+			: `<p class="enk-muted">${doc.doctype === "Purchase Invoice" ? __("Legg ved kvitteringen eller fakturaen fra leverandøren.") : __("Ingen vedlegg.")}</p>`}
+		${needs_receipt ? "" : `<label class="btn btn-default btn-sm enk-upload">${doc.doctype === "Purchase Invoice" ? __("Legg ved flere filer") : __("Legg ved fil")}
+			<input type="file" accept="image/*,application/pdf" class="enk-upload-input" aria-label="${esc(__("Velg fil"))}"></label>`}
+		<p class="enk-upload-status enk-muted" role="status"></p>
+	</section>`;
+}
+
+function footer_html(doc) {
+	return `<footer class="enk-side-footer">
+		${doc.can_delete ? `<button class="btn btn-default btn-sm text-danger" type="button" data-delete>${__("Slett kladden")}</button>` : ""}
+		<a class="enk-erpnext-link" href="/desk/${frappe.router.slug(doc.doctype)}/${encodeURIComponent(doc.name)}">${__("Åpne i ERPNext")}</a>
+	</footer>`;
+}
+
+async function upload(doc, input, side, done) {
+	const file = input.files?.[0];
+	if (!file) return;
+	const status = side.find(".enk-upload-status");
+	if (file.size > 10 * 1024 * 1024) {
+		status.text(__("Filen er større enn 10 MB. Ta et nytt bilde eller lagre som mindre PDF."));
+		return;
+	}
+	status.text(__("Laster opp {0}", [file.name]));
+	const form = new FormData();
+	form.append("file", file, file.name);
+	form.append("is_private", "1");
+	form.append("doctype", doc.doctype);
+	form.append("docname", doc.name);
+	form.append("folder", "Home/Attachments");
+	try {
+		const response = await fetch("/api/method/upload_file", {
+			method: "POST",
+			headers: { "X-Frappe-CSRF-Token": frappe.csrf_token, Accept: "application/json" },
+			body: form,
+		});
+		if (!response.ok) throw new Error(response.statusText);
+		frappe.show_alert({ message: __("Vedlegget er lagret."), indicator: "green" });
+		done();
+	} catch (error) {
+		status.text(__("Opplastingen feilet. Prøv igjen, eller velg en annen fil."));
+	}
+}

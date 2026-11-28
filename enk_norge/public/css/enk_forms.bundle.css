@@ -1,0 +1,230 @@
+/* Skjemaer: felt, seksjoner, linjeredigerer og klebrig bunnlinje. Eies av skjemaarbeiderne. */
+
+.enk-form-section {
+	margin-top: 28px;
+}
+
+.enk-norge-page .enk-form-section h2 {
+	margin: 0 0 4px;
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.enk-section-text {
+	max-width: 65ch;
+	margin: 0 0 12px;
+	color: var(--text-muted);
+}
+
+.enk-form-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 4px 20px;
+	margin-top: 12px;
+}
+
+.enk-form-grid > .is-wide {
+	grid-column: 1 / -1;
+}
+
+.enk-field {
+	margin-bottom: 12px;
+}
+
+.enk-field > label {
+	display: block;
+	margin-bottom: 4px;
+	color: var(--text-muted);
+	font-size: var(--text-sm, 12px);
+}
+
+.enk-required {
+	color: var(--red-600, #c4320a);
+}
+
+.enk-field .form-control.is-amount,
+.enk-field input.is-amount {
+	text-align: right;
+}
+
+.enk-field .frappe-control {
+	margin-bottom: 0;
+}
+
+.enk-field .frappe-control .form-group,
+.enk-field .frappe-control .control-input-wrapper {
+	margin-bottom: 0;
+}
+
+.enk-check {
+	display: flex;
+	align-items: flex-start;
+	gap: 9px;
+	margin: 0;
+	cursor: pointer;
+	line-height: 1.45;
+}
+
+.enk-check input {
+	margin-top: 4px;
+}
+
+.enk-help {
+	margin: 4px 0 0;
+	color: var(--text-muted);
+	font-size: var(--text-sm, 12px);
+	line-height: 1.4;
+}
+
+.enk-error {
+	margin: 4px 0 0;
+	color: var(--red-600, #c4320a);
+	font-size: var(--text-sm, 12px);
+}
+
+.enk-error[hidden] {
+	display: none;
+}
+
+.enk-field.has-error .form-control {
+	border-color: var(--red-500, #e03636);
+}
+
+.enk-form-footer {
+	position: sticky;
+	bottom: 0;
+	z-index: 5;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin: 24px calc(var(--padding-xl, 24px) * -1) 0;
+	padding: 12px var(--padding-xl, 24px);
+	border-top: 1px solid var(--border-color);
+	background: var(--card-bg, var(--fg-color));
+}
+
+.enk-form-footer-note {
+	color: var(--text-muted);
+	font-size: var(--text-sm, 12px);
+}
+
+.enk-form-footer-actions {
+	display: flex;
+	gap: 8px;
+	margin-left: auto;
+}
+
+/* Linjeredigerer for fakturaer */
+
+.enk-lines-editor {
+	margin-top: 4px;
+}
+
+.enk-lines-head,
+.enk-line {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 72px 112px 104px 28px;
+	gap: 8px;
+	align-items: start;
+}
+
+.enk-lines-head {
+	padding-bottom: 4px;
+	color: var(--text-muted);
+	font-size: var(--text-sm, 12px);
+}
+
+.enk-lines-head span:nth-child(n+2) {
+	text-align: right;
+}
+
+.enk-line {
+	padding: 6px 0;
+	border-bottom: 1px solid var(--border-color);
+}
+
+.enk-line-desc {
+	min-height: 32px;
+	overflow: hidden;
+	resize: none;
+}
+
+.enk-line-qty,
+.enk-line-rate {
+	text-align: right;
+}
+
+.enk-line-sum {
+	padding-top: 6px;
+	text-align: right;
+	white-space: nowrap;
+}
+
+.enk-line-remove {
+	margin-top: 4px;
+}
+
+.enk-lines-add {
+	margin-top: 10px;
+}
+
+.enk-lines-total {
+	display: grid;
+	grid-template-columns: auto auto;
+	justify-content: end;
+	gap: 4px 20px;
+	margin-top: 12px;
+}
+
+.enk-lines-total strong {
+	text-align: right;
+}
+
+.enk-address {
+	margin: -4px 0 8px;
+}
+
+@media (max-width: 768px) {
+	.enk-form-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.enk-form-footer {
+		margin-right: calc(var(--padding-md, 16px) * -1);
+		margin-left: calc(var(--padding-md, 16px) * -1);
+		padding-right: var(--padding-md, 16px);
+		padding-left: var(--padding-md, 16px);
+	}
+
+	.enk-form-footer-actions {
+		flex: 1;
+	}
+
+	.enk-form-footer-actions .btn {
+		flex: 1;
+	}
+
+	.enk-lines-head {
+		display: none;
+	}
+
+	.enk-line {
+		grid-template-columns: 64px minmax(0, 1fr) 28px;
+	}
+
+	.enk-line-desc {
+		grid-column: 1 / -1;
+	}
+
+	.enk-line-sum {
+		grid-column: 1 / -1;
+		padding-top: 0;
+		color: var(--text-muted);
+	}
+
+	.enk-line-remove {
+		grid-row: 2;
+		grid-column: 3;
+	}
+}

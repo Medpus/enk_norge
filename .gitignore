@@ -6,3 +6,4 @@ node_modules/
 .DS_Store
 AGENTS.local.md
 CLAUDE.local.md
+enk_norge/public/dist/
