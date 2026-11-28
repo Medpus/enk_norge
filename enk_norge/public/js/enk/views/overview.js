@@ -42,6 +42,7 @@ export function render_overview(app) {
 	const dashboard = app.load_dashboard(true);
 	const counts = call("enk_norge.documents.document_counts", { company });
 	const hours = call("enk_norge.hours.open_hours", { company });
+	const bank = call("enk_norge.bank_reconcile.bank_status", { company });
 
 	dashboard.then((data) => {
 		if (!guard()) return;
@@ -53,14 +54,14 @@ export function render_overview(app) {
 		figures.empty().append(error_state(() => app.route(), __("Tallene kunne ikke hentes nå.")));
 	});
 
-	Promise.allSettled([dashboard, counts, hours]).then(([dashboard_result, counts_result, hours_result]) => {
+	Promise.allSettled([dashboard, counts, hours, bank]).then(([dashboard_result, counts_result, hours_result, bank_result]) => {
 		if (!guard()) return;
 		attention.empty();
 		if (counts_result.status === "rejected") {
 			attention.append(error_state(() => app.route(), __("Oppgavene kunne ikke hentes nå.")));
 			return;
 		}
-		const tasks = build_tasks(counts_result.value, hours_result.status === "fulfilled" ? hours_result.value : [], dashboard_result.status === "fulfilled" ? dashboard_result.value : null);
+		const tasks = build_tasks(counts_result.value, hours_result.status === "fulfilled" ? hours_result.value : [], dashboard_result.status === "fulfilled" ? dashboard_result.value : null, bank_result.status === "fulfilled" ? bank_result.value.open : 0);
 		attention.append(tasks.length
 			? task_list(tasks)
 			: `<p class="enk-all-clear">${esc(__("Ingen kladder, forfalte fakturaer eller ufakturerte timer. Her er alt i orden."))}</p>`);
@@ -75,7 +76,7 @@ export function render_overview(app) {
 	});
 }
 
-function build_tasks(counts, hour_groups, dashboard) {
+function build_tasks(counts, hour_groups, dashboard, bank_open = 0) {
 	const sales = counts.sales.counts;
 	const purchases = counts.purchases.counts;
 	const plural = (n, one, many) => (n === 1 ? one : __(many, [n]));
@@ -94,11 +95,14 @@ function build_tasks(counts, hour_groups, dashboard) {
 	}
 	const waiting = sales.unpaid - sales.overdue;
 	if (waiting > 0) {
-		tasks.push({ title: plural(waiting, __("1 faktura venter på betaling"), "{0} fakturaer venter på betaling"), route: ["salg", { fane: "ubetalt" }] });
+		tasks.push({ title: plural(waiting, __("1 faktura venter på betaling"), "{0} fakturaer venter på betaling"), text: __("{0} står til gode og er ikke forfalt ennå.", [format_nok(num(counts.sales.outstanding) - num(counts.sales.overdue))]), route: ["salg", { fane: "ubetalt" }] });
 	}
 	const hours = hour_groups.reduce((sum, group) => sum + num(group.hours), 0);
 	if (hours > 0) {
 		tasks.push({ title: __("{0} timer er ikke fakturert", [hours.toLocaleString("nb-NO", { maximumFractionDigits: 2 })]), text: __("Fakturer dem fra Timer."), route: ["timer"] });
+	}
+	if (bank_open) {
+		tasks.push({ title: plural(bank_open, __("1 banklinje venter på avstemming"), "{0} banklinjer venter på avstemming"), text: __("Bekreft forslagene i Bank."), route: ["bank"] });
 	}
 	const crossing = dashboard?.vat_first_crossing;
 	if (dashboard && !dashboard.vat_registered && crossing?.date) {

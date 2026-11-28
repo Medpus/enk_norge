@@ -277,18 +277,29 @@
 	min-width: 0;
 }
 
+.enk-journal-missing:empty {
+	display: none;
+}
+
 .enk-side-status .indicator-pill {
 	font-size: 13px;
 }
 
-.enk-steps {
+/* Neste steg og handlinger i bilaget: knapp og liste har samme bredde i alle tilstander. */
+.enk-next {
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
+	width: 100%;
 }
 
-.enk-steps > .btn {
+.enk-next > .btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
 	min-height: 40px;
+	margin: 0;
 }
 
 .enk-steps-other {
@@ -357,7 +368,7 @@
 
 	.enk-side-status,
 	.enk-side > .enk-guidance,
-	.enk-steps {
+	.enk-next {
 		order: -1;
 	}
 
@@ -373,7 +384,6 @@
 		padding: 16px;
 	}
 
-	.enk-steps > .btn,
 	.enk-steps-other .btn {
 		flex: 1 1 auto;
 	}

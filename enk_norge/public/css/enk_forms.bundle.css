@@ -104,6 +104,11 @@
 	background: var(--card-bg, var(--fg-color));
 }
 
+/* Den klebrige bunnlinjen skal aldri dekke et felt som får fokus eller rulles til. */
+.enk-form-page :is(.enk-field, .enk-line, .enk-lines-add, .enk-lines-total, .btn) {
+	scroll-margin-bottom: 96px;
+}
+
 .enk-form-footer-note {
 	color: var(--text-muted);
 	font-size: var(--text-sm, 12px);
@@ -155,6 +160,11 @@
 .enk-line-qty,
 .enk-line-rate {
 	text-align: right;
+}
+
+/* Etikettene over antall, pris og beløp vises bare når kolonnehodet er borte (mobil). */
+.enk-line-label {
+	display: none;
 }
 
 .enk-line-sum {
@@ -542,7 +552,8 @@
 }
 
 .enk-hours-row.is-editing .enk-log-row {
-	grid-template-columns: 120px minmax(0, 1fr) 76px 104px 104px 150px;
+	grid-template-columns: 112px minmax(0, 1fr) 72px 104px 112px 150px;
+	gap: 12px;
 	border-bottom: 0;
 }
 
@@ -658,7 +669,7 @@
 .enk-hours-head-row,
 .enk-hours-row {
 	display: grid;
-	grid-template-columns: 96px minmax(0, 1fr) 72px 104px 112px 150px;
+	grid-template-columns: 112px minmax(0, 1fr) 72px 104px 112px 150px;
 	gap: 12px;
 	align-items: center;
 	padding: 8px 16px;
@@ -700,6 +711,20 @@
 	gap: 4px;
 }
 
+/* Slett er en dempet tekstknapp, så ikke hver rad roper med rødt. */
+.enk-h-actions .btn-link.enk-h-delete {
+	padding-right: 6px;
+	padding-left: 6px;
+	color: var(--text-muted);
+	text-decoration: none;
+}
+
+.enk-h-actions .btn-link.enk-h-delete:hover,
+.enk-h-actions .btn-link.enk-h-delete:focus-visible {
+	color: var(--red-600, #c4320a);
+	text-decoration: underline;
+}
+
 .enk-h-actions.is-invoice {
 	flex-wrap: wrap;
 	align-items: center;
@@ -713,11 +738,13 @@
 /* Bilagsvisning: handlinger som liste, e-postlogg og manglende */
 
 .enk-actionlist {
-	margin: 12px 0 0;
+	margin: 0;
 	padding: 0;
+	overflow: hidden;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md, 12px);
+	background: var(--card-bg, var(--fg-color));
 	list-style: none;
-	border-top: 1px solid var(--border-color);
-	border-bottom: 1px solid var(--border-color);
 }
 
 .enk-actionlist li + li {
@@ -728,10 +755,10 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 8px;
+	gap: 12px;
 	width: 100%;
 	min-height: 44px;
-	padding: 0 2px;
+	padding: 10px 16px;
 	border: 0;
 	background: none;
 	color: var(--text-color);
@@ -739,11 +766,25 @@
 }
 
 .enk-action:hover {
+	background: var(--subtle-fg, var(--control-bg));
 	color: var(--heading-color);
 }
 
 .enk-action:hover svg {
 	stroke: var(--text-color);
+}
+
+.enk-action-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.enk-action-text small {
+	color: var(--text-muted);
+	font-size: var(--text-sm, 12px);
+	line-height: 1.4;
 }
 
 .enk-missing {
@@ -793,22 +834,39 @@
 	}
 
 	.enk-line {
-		grid-template-columns: 64px minmax(0, 1fr) 28px;
+		grid-template-columns: repeat(3, minmax(0, 1fr)) 28px;
+		gap: 8px 8px;
+		padding: 10px 0;
 	}
 
 	.enk-line-desc {
 		grid-column: 1 / -1;
 	}
 
-	.enk-line-sum {
-		grid-column: 1 / -1;
-		padding-top: 0;
+	.enk-line-label {
+		display: block;
+		margin-bottom: 2px;
 		color: var(--text-muted);
+		font-size: var(--text-sm, 12px);
+	}
+
+	.enk-line-sum {
+		display: block;
+		padding-top: 6px;
+		font-weight: 600;
+		text-align: right;
+		overflow-wrap: anywhere;
+		white-space: normal;
+	}
+
+	.enk-line-cell:nth-child(4) .enk-line-label {
+		text-align: right;
 	}
 
 	.enk-line-remove {
-		grid-row: 2;
-		grid-column: 3;
+		grid-column: 4;
+		align-self: end;
+		margin-top: 0;
 	}
 
 	.enk-form-grid.is-three {
@@ -962,7 +1020,9 @@
 	field-sizing: content;
 }
 
+/* Frappes textarea.form-control (120px) slår .enk-line-desc, så høyden settes her på nytt. */
 .enk-line-desc.form-control {
+	height: auto;
 	min-height: 32px;
 }
 

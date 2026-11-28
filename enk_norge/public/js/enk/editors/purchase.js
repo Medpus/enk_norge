@@ -112,6 +112,8 @@ export async function render_purchase_form(app, name = null) {
 		return;
 	}
 	const edit = doc?.edit || null;
+	// Fra banklinjen: kjop/ny?dato=...&belop=...&tekst=... fyller ut et nytt skjema.
+	const prefill = edit ? new URLSearchParams() : app.query();
 	const registered = Boolean(dash.vat_registered);
 	const root = form_page(app, { title, back, wide: true });
 	let busy = false;
@@ -147,15 +149,15 @@ export async function render_purchase_form(app, name = null) {
 	supplier.onchange((value) => {
 		if (value !== current_supplier) load_supplier(value);
 	});
-	const description = field({ type: "textarea", name: "description", label: __("Hva er kjøpt, og hva skal det brukes til?"), required: true, rows: 2, value: edit?.description || "", help: __("For eksempel «ChatGPT-abonnement til kundearbeid».") });
+	const description = field({ type: "textarea", name: "description", label: __("Hva er kjøpt, og hva skal det brukes til?"), required: true, rows: 2, value: edit?.description || (prefill.get("tekst") || "").slice(0, 140), help: __("For eksempel «ChatGPT-abonnement til kundearbeid».") });
 	description.el.addClass("is-wide");
-	const gross = field({ type: "amount", name: "gross_amount", label: __("Totalbeløp på kvitteringen"), required: true, value: edit ? edit.gross_amount : "", help: __("Det du faktisk betalte, med eventuell MVA.") });
-	const bill_date = field({ type: "date", name: "bill_date", label: __("Dato på kvitteringen"), required: true, value: edit?.bill_date || today() });
+	const gross = field({ type: "amount", name: "gross_amount", label: __("Totalbeløp på kvitteringen"), required: true, value: edit ? edit.gross_amount : Number(prefill.get("belop")) > 0 ? Number(prefill.get("belop")) : "", help: __("Det du faktisk betalte, med eventuell MVA.") });
+	const bill_date = field({ type: "date", name: "bill_date", label: __("Dato på kvitteringen"), required: true, value: edit?.bill_date || (/^\d{4}-\d{2}-\d{2}$/.test(prefill.get("dato") || "") ? prefill.get("dato") : today()) });
 	const bill_no = field({ name: "bill_no", label: __("Kvitterings- eller fakturanummer"), required: true, value: edit?.bill_no || "", help: __("Står på kvitteringen. Brukes til å stoppe dobbeltregistrering.") });
 	const category = field({ type: "select", name: "category", label: __("Type kjøp"), options: CATEGORIES(), value: edit?.category || "software" });
 	const life = field({ type: "amount", name: "expected_life_months", label: __("Hvor mange måneder regner du med å bruke det?"), required: true, value: edit?.expected_life_months || 36, help: __("Utstyr til 30 000 kr eller mer som varer minst tre år, aktiveres og avskrives automatisk.") });
 	life.el.addClass("is-wide");
-	const payment = field({ type: "select", name: "payment_method", label: __("Hvordan ble det betalt?"), options: PAYMENT(), value: edit?.payment_method || last_payment_method(), help: __("Betalingen registreres på kvitteringsdatoen når du bokfører kjøpet.") });
+	const payment = field({ type: "select", name: "payment_method", label: __("Hvordan ble det betalt?"), options: PAYMENT(), value: edit?.payment_method || (["Bank", "Private", "Unpaid"].includes(prefill.get("betaling")) ? prefill.get("betaling") : last_payment_method()), help: __("Betalingen registreres på kvitteringsdatoen når du bokfører kjøpet.") });
 	const due = field({ type: "date", name: "due_date", label: __("Forfallsdato"), required: true, value: doc?.due_date || "" });
 	const due_help = due_buttons(due, () => bill_date.get());
 	due.el.find(".enk-field-control").after(due_help.el);

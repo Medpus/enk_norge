@@ -1,7 +1,7 @@
 // Tilbud under Salg: liste med faner per status, tilbudsvisning med neste steg, og skjema.
-import { error_state, page_header, search_box, skeleton_rows, state_block, stat_row, sub_nav, tabs } from "../components.js";
+import { error_state, page_header, search_box, skeleton_rows, state_block, sub_nav, summary_line, tabs } from "../components.js";
 import { render_quote_editor } from "../editors/quote.js";
-import { esc, format_nok, num, user_date } from "../format.js";
+import { display_number, esc, format_nok, num, user_date } from "../format.js";
 import { call, data_table, pill } from "../lists.js";
 
 // Underfanene under Salg. active: "invoices" | "quotes".
@@ -96,11 +96,12 @@ function render_quote_list(app) {
 	call("enk_norge.quotes.quote_counts", { company }).then((data) => {
 		if (!guard()) return;
 		tab_bar.set_counts(Object.fromEntries(items.map((item) => [item.key, data.counts[item.status || "all"]])));
-		summary.append(stat_row([
-			{ label: __("Venter på svar"), value: format_nok(data.open_value) },
-			{ label: __("Sendt"), value: String(data.counts.sent) },
-			{ label: __("Akseptert"), value: String(data.counts.accepted) },
-		]));
+		const waiting = data.counts.sent;
+		summary.append(summary_line({
+			label: __("Venter på svar"),
+			value: format_nok(data.open_value),
+			note: waiting ? (waiting === 1 ? __("i 1 sendt tilbud") : __("i {0} sendte tilbud", [waiting])) : "",
+		}));
 	}).catch(() => {});
 }
 
@@ -108,15 +109,15 @@ function quotes_table(rows) {
 	return data_table({
 		label: __("Tilbud"),
 		columns: [
-			{ label: __("Nr."), width: "185px", render: (row) => `<span class="enk-muted">${esc(row.name)}</span>` },
-			{ label: __("Kunde"), role: "title", width: "minmax(0, 1.6fr)", render: (row) => `<strong>${esc(row.customer_name)}</strong>` },
+			{ label: __("Nr."), width: "130px", render: (row) => `<span class="enk-muted" title="${esc(row.name)}">${esc(display_number(row.name))}</span>` },
+			{ label: __("Kunde"), role: "title", width: "minmax(0, 1.6fr)", render: (row) => esc(row.customer_name) },
 			{ label: __("Dato"), width: "100px", render: (row) => `<span class="enk-muted">${esc(user_date(row.transaction_date))}</span>` },
 			{ label: __("Gyldig til"), width: "100px", render: (row) => `<span class="${row.status === "expired" ? "enk-overdue" : "enk-muted"}">${esc(user_date(row.valid_till))}</span>` },
 			{ label: __("Beløp"), role: "amount", align: "right", width: "120px", render: (row) => esc(format_nok(row.total)) },
 			{ label: __("Status"), role: "status", width: "110px", render: (row) => (row.invoice ? pill(__("Fakturert"), "green") : quote_pill(row.status)) },
 		],
 		rows,
-		meta: (row) => [row.name, `${__("dato")} ${user_date(row.transaction_date)}`, row.valid_till && `${__("gyldig til")} ${user_date(row.valid_till)}`].filter(Boolean).join(" · "),
+		meta: (row) => [display_number(row.name), `${__("dato")} ${user_date(row.transaction_date)}`, row.valid_till && `${__("gyldig til")} ${user_date(row.valid_till)}`].filter(Boolean).join(" · "),
 		link: (row) => ({ route: ["salg", "tilbud", row.name] }),
 	});
 }
@@ -138,7 +139,7 @@ function render_quote(app, name) {
 
 function draw_quote(app, quote, back) {
 	app.page.set_title(`${__("Tilbud")} ${quote.name}`);
-	app.body.empty().append(page_header({ title: quote.customer_name || quote.customer, subtitle: `${__("Tilbud")} ${quote.name}`, back }));
+	app.body.empty().append(page_header({ title: quote.customer_name || quote.customer, subtitle: `${__("Tilbud")} ${display_number(quote.name)}`, back }));
 	app.add_quick_search();
 	const reload = () => app.route();
 	const sheet = $(`<article class="enk-surface enk-sheet" aria-label="${esc(__("Tilbudet"))}">${sheet_html(quote)}</article>`);
@@ -172,7 +173,7 @@ function draw_quote(app, quote, back) {
 		open_invoice: __("Åpne fakturaen"),
 	};
 	const button = (key, primary) => `<button type="button" class="btn ${primary ? "btn-primary" : "btn-default"}" data-step="${key}">${esc(labels[key])}</button>`;
-	const buttons = $(`<div class="enk-steps">
+	const buttons = $(`<div class="enk-next">
 		${steps.primary.map((key) => button(key, true)).join("")}
 		${steps.other.length ? `<div class="enk-steps-other">${steps.other.map((key) => button(key, false)).join("")}</div>` : ""}
 	</div>`);

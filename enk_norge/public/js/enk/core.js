@@ -1,7 +1,7 @@
 // Ruter og meny kommer fra én tabell, SECTIONS. Router, sidemeny og aktiv markering leser den.
 // Menyen selv (workspace_sidebar/enk_norge.json) må ha samme etiketter og vis-verdier som tabellen.
 import { quick_search, route_href, state_block } from "./components.js";
-import { doctype_label, format_money, user_date } from "./format.js";
+import { display_number, doctype_label, format_money, user_date } from "./format.js";
 import { render_journal_editor } from "./editors/journal.js";
 import { EnkLegacy } from "./legacy/index.js";
 import { render_bank } from "./views/bank.js";
@@ -43,6 +43,8 @@ const DOCUMENT_SECTION = {
 	"Payment Entry": "bank",
 	"Journal Entry": "bank",
 };
+
+const OWN_SEARCH = new Set(["salg", "kjop", "kontakter", "produkter", "prosjekter"]);
 
 export function section_by_key(key) {
 	return SECTIONS.find((section) => section.key === key);
@@ -151,7 +153,7 @@ export class EnkApp {
 				args: { company: this.company(), kind: "all", search: text, limit: 5 },
 				callback: (response) => resolve((response.message || []).map((row) => ({
 					title: row.party || row.description || doctype_label(row.doctype, row),
-					text: `${doctype_label(row.doctype, row)} ${row.name} · ${user_date(row.posting_date)} · ${format_money(row.total, row.currency)}`,
+					text: `${doctype_label(row.doctype, row)} ${display_number(row.name, row.bill_no)} · ${user_date(row.posting_date)} · ${format_money(row.total, row.currency)}`,
 					route: ["bilag", row.doctype, row.name],
 				}))),
 				error: reject,
@@ -233,8 +235,12 @@ export class EnkApp {
 		this.add_quick_search();
 	}
 
-	// Legges til i første sidehode. Visninger som tegner sidehodet etter en forespørsel kaller den selv.
+	// Hurtigsøket ligger bare på toppnivåsidene. Skjema og bilag har det ikke, og sider med eget
+	// listesøk (Salg, Kjøp, Tilbud, Kontakter, Produkter, Prosjekter) bruker det i stedet.
+	// Visninger som tegner sidehodet etter en forespørsel kaller denne selv.
 	add_quick_search() {
+		const parts = frappe.get_route().slice(1);
+		if (parts.length > 1 || OWN_SEARCH.has(parts[0])) return;
 		const row = this.body.find(".enk-header-row").first();
 		if (!row.length || row.find(".enk-quick").length) return;
 		row.append(quick_search({ sources: this.search_sources, onopen: (route) => this.go(route) }));

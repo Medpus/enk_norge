@@ -153,7 +153,6 @@ export function render_reports(app) {
 		subtitle: __("Resultat, balanse og oversikt over hva kundene skylder deg."),
 		actions: [
 			{ label: __("Skriv ut"), icon: "printer", onclick: () => window.print() },
-			{ label: __("Annet bilag"), icon: "add", onclick: () => app.go(journal_route()) },
 		],
 	}));
 	const tab_bar = tabs({

@@ -92,6 +92,18 @@ export function status_label(status, payment_method = "") {
 	return `<span class="indicator-pill ${color} enk-status">${label}</span>`;
 }
 
+// Nummeret brukeren ser som primær-ID. ERPNexts rå serier (ACC-PINV-2026-00002, SAL-QTN-2026-00001)
+// byttes ut: kjøp viser leverandørens bilagsnummer, ellers et kort nummer. Fakturanummeret
+// (ENK-...) er det lovpålagte nummeret og vises som det er. Fullt navn hører i tooltip eller meta.
+const SHORT_SERIES = [[/^ACC-PINV-/, "K-"], [/^SAL-QTN-/, "T-"]];
+export function display_number(name, bill_no = "") {
+	if (bill_no) return bill_no;
+	for (const [pattern, prefix] of SHORT_SERIES) {
+		if (pattern.test(name)) return name.replace(pattern, prefix);
+	}
+	return name;
+}
+
 // Bilagets rute. Alle lenker til et bilag bruker denne.
 export function document_href(doctype, name) {
 	return `/desk/enk-norge/bilag/${encodeURIComponent(doctype)}/${encodeURIComponent(name)}`;

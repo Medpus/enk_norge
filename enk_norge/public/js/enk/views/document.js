@@ -5,7 +5,7 @@ import { page_header, skeleton_rows, state_block } from "../components.js";
 import { download_invoice_pdf } from "../editors/common.js";
 import { journal_route } from "../editors/journal.js";
 import { open_mail_panel } from "../editors/mail.js";
-import { doctype_label, document_href, esc, format_hours, format_money, status_label, user_date } from "../format.js";
+import { display_number, doctype_label, document_href, esc, format_hours, format_money, status_label, user_date } from "../format.js";
 
 export function render_document(app, [doctype, name]) {
 	const guard = app.guard();
@@ -35,8 +35,7 @@ function draw(app, doc, back) {
 	const needs_receipt = doc.doctype === "Purchase Invoice" && doc.docstatus === 0 && !doc.attachments.some((file) => file.is_private);
 	const label = doctype_label(doc.doctype, doc);
 	app.page.set_title(`${label} ${doc.name}`);
-	app.body.empty().append(page_header({ title: doc.party || doc.description || label, subtitle: `${label} ${doc.name}`, back }));
-	app.add_quick_search();
+	app.body.empty().append(page_header({ title: doc.party || doc.description || label, subtitle: `${label} ${display_number(doc.name, doc.bill_no)}`, back }));
 	const sheet = $(`<article class="enk-surface enk-sheet" aria-label="${esc(__("Bilaget"))}">${facts_html(doc)}${lines_html(doc, is_invoice)}${totals_html(doc, is_invoice)}</article>`);
 	const side = $(`<aside class="enk-side" aria-label="${esc(__("Status og handlinger"))}"></aside>`);
 	app.body.append($(`<div class="enk-doc-grid"></div>`).append(sheet, side));
@@ -176,8 +175,14 @@ const LABELS = () => ({
 	"send": __("Send på e-post"),
 	"remind": __("Send purring"),
 	"next-period": __("Lag faktura for neste periode"),
-	"recognize": __("Inntektsfør opptjent del"),
+	"recognize": __("Registrer opptjent inntekt"),
 	"credit-note": __("Lag kreditnota"),
+});
+
+// Kort forklaring under handlinger som er vanskelige å forstå ut fra navnet alene.
+const HINTS = () => ({
+	"next-period": __("Kopierer fakturaen til en ny kladd for neste periode."),
+	"recognize": __("Forskuddet regnes som inntekt etter hvert som du leverer. Dette lager et bilag for det som er levert så langt."),
 });
 
 function step_buttons(app, doc, steps, { reload, open_created }) {
@@ -185,6 +190,7 @@ function step_buttons(app, doc, steps, { reload, open_created }) {
 	if (doc.doctype === "Sales Invoice" && doc.docstatus === 0) labels.pdf = __("Forhåndsvis PDF");
 	if (doc.is_return) labels.send = __("Send kreditnota");
 	else if (doc.sent_at) labels.send = __("Send på nytt");
+	const hints = HINTS();
 	const legacy = app.legacy;
 	const handlers = {
 		"submit": () => frappe.confirm(
@@ -225,8 +231,8 @@ function step_buttons(app, doc, steps, { reload, open_created }) {
 			<input type="file" accept="image/*,application/pdf" class="enk-upload-input" aria-label="${esc(__("Velg bilde eller PDF av kvitteringen"))}"></label>`
 		: primary
 			? `<button type="button" class="btn btn-primary" data-step="${key}">${esc(labels[key])}</button>`
-			: `<button type="button" class="enk-action" data-step="${key}"><span>${esc(labels[key])}</span>${frappe.utils.icon("right", "sm")}</button>`);
-	const el = $(`<div class="enk-steps">
+			: `<button type="button" class="enk-action" data-step="${key}"><span class="enk-action-text"><span>${esc(labels[key])}</span>${hints[key] ? `<small>${esc(hints[key])}</small>` : ""}</span>${frappe.utils.icon("right", "sm")}</button>`);
+	const el = $(`<div class="enk-next">
 		${steps.primary.map((step) => button(step, true)).join("")}
 		${steps.other.length ? `<ul class="enk-actionlist" aria-label="${esc(__("Flere handlinger"))}">${steps.other.map((step) => `<li>${button(step, false)}</li>`).join("")}</ul>` : ""}
 	</div>`);

@@ -125,6 +125,22 @@
 	display: none;
 }
 
+/* Mer innhold utenfor bildet: tone ut kanten der stripen fortsetter. */
+.enk-tabs[data-fade~="end"],
+.enk-subnav[data-fade~="end"] {
+	mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+
+.enk-tabs[data-fade~="start"],
+.enk-subnav[data-fade~="start"] {
+	mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent);
+}
+
+.enk-tabs[data-fade~="start"][data-fade~="end"],
+.enk-subnav[data-fade~="start"][data-fade~="end"] {
+	mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+
 .enk-tab {
 	display: inline-flex;
 	align-items: center;
@@ -243,6 +259,14 @@
 .enk-summary .enk-stats {
 	grid-template-columns: repeat(auto-fit, minmax(150px, 240px));
 	justify-content: start;
+}
+
+.enk-summary-line {
+	margin: 0;
+}
+
+.enk-summary-line strong {
+	font-weight: 600;
 }
 
 .enk-summary:empty {
@@ -743,9 +767,17 @@
 	display: flex;
 	gap: 4px;
 	margin: -4px 0 16px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.enk-subnav::-webkit-scrollbar {
+	display: none;
 }
 
 .enk-subnav-link {
+	flex: none;
+	white-space: nowrap;
 	padding: 6px 12px;
 	border-radius: var(--border-radius-sm, 8px);
 	color: var(--text-muted);
@@ -764,16 +796,36 @@
 	color: var(--heading-color);
 }
 
-/* Hurtigsøk i sidehodet */
+/* Hurtigsøk i sidehodet. Ligger bare på toppnivåsidene. */
+
+.enk-header-row {
+	position: relative;
+}
 
 .enk-quick {
 	position: relative;
 	order: 2;
-	width: 260px;
+	margin-left: auto;
+}
+
+.enk-quick-field {
+	width: 220px;
+}
+
+.enk-quick-toggle {
+	display: none;
 }
 
 .enk-header-actions {
 	order: 3;
+}
+
+.enk-header-actions:empty {
+	display: none;
+}
+
+.enk-header-row:has(.enk-quick) .enk-header-actions {
+	margin-left: 0;
 }
 
 .enk-quick-results {
@@ -838,15 +890,38 @@
 }
 
 @media (max-width: 768px) {
+	/* Ikon i sidehodet. Feltet åpnes over sidehodet, så det aldri ligger mellom tittel og innhold. */
 	.enk-quick {
-		order: 4;
-		flex: 1 1 100%;
+		position: static;
+	}
+
+	.enk-quick-toggle {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 32px;
+		min-height: 32px;
+		padding: 0;
+	}
+
+	.enk-quick-field {
+		display: none;
+	}
+
+	.enk-quick.is-open .enk-quick-field {
+		position: absolute;
+		inset: 0 0 auto 0;
+		z-index: 21;
+		display: block;
 		width: auto;
+		background: var(--fg-color, #fff);
 	}
 
 	.enk-quick-results {
-		right: auto;
+		top: 40px;
+		right: 0;
 		left: 0;
-		width: 100%;
+		width: auto;
+		max-width: none;
 	}
 }

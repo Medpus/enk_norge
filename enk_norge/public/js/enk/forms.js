@@ -11,6 +11,8 @@ export function parse_amount(value) {
 	return Number(normalized);
 }
 
+const LINK_NOUNS = () => ({ Customer: __("kunde"), Supplier: __("leverandør"), Project: __("prosjekt"), Item: __("produkt") });
+
 // Ett felt. type: text | textarea | select | amount | date | check | link.
 // Felles API: el, get(), set(verdi), set_error(tekst), clear_error(), valid(), focus(), onchange(fn).
 // - date: get() gir åååå-mm-dd, "" når tomt og null når teksten ikke er en dato.
@@ -43,6 +45,8 @@ export function field({ type = "text", name, label, help = "", required = false,
 		input = $(`<input id="${id}" type="checkbox">`);
 		control.append($(`<label class="enk-check" for="${id}"></label>`).append(input).append(`<span>${esc(label)}</span>`));
 	} else if (type === "link") {
+		// Link-felt uten plassholder ser ut som et tomt grått felt, så de får alltid en.
+		placeholder = placeholder || `${on_new ? __("Velg eller opprett") : __("Velg")} ${LINK_NOUNS()[doctype] || __("verdi")}`;
 		link_control = frappe.ui.form.make_control({
 			parent: control,
 			df: { fieldtype: "Link", options: doctype, fieldname: name || id, label, only_select: on_new ? 0 : 1, placeholder, get_query: filters ? () => ({ filters: typeof filters === "function" ? filters() : filters }) : undefined },
@@ -369,9 +373,9 @@ export class InvoiceLines {
 	add(focus) {
 		const row = $(`<div class="enk-line">
 			<textarea class="form-control enk-line-desc" rows="1" placeholder="${__("Hva er levert?")}" aria-label="${__("Beskrivelse")}"></textarea>
-			<input class="form-control enk-line-qty" inputmode="decimal" value="1" aria-label="${__("Antall")}">
-			<input class="form-control enk-line-rate" inputmode="decimal" placeholder="0" aria-label="${__("Pris per enhet")}">
-			<span class="enk-line-sum" aria-label="${__("Beløp")}"></span>
+			<div class="enk-line-cell"><span class="enk-line-label" aria-hidden="true">${__("Antall")}</span><input class="form-control enk-line-qty" inputmode="decimal" value="1" aria-label="${__("Antall")}"></div>
+			<div class="enk-line-cell"><span class="enk-line-label" aria-hidden="true">${__("Pris")}</span><input class="form-control enk-line-rate" inputmode="decimal" placeholder="0" aria-label="${__("Pris per enhet")}"></div>
+			<div class="enk-line-cell"><span class="enk-line-label" aria-hidden="true">${__("Beløp")}</span><span class="enk-line-sum" aria-label="${__("Beløp")}"></span></div>
 			<button type="button" class="btn btn-xs btn-default enk-line-remove" aria-label="${__("Fjern linjen")}">${frappe.utils.icon("close", "xs")}</button>
 			<div class="enk-line-extra" hidden><button type="button" class="btn btn-link btn-xs enk-line-save-product">${__("Lagre som produkt")}</button></div>
 		</div>`);

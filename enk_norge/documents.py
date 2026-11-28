@@ -35,6 +35,8 @@ def _list_fields(doctype):
 	if doctype in ("Sales Invoice", "Purchase Invoice"):
 		fields += ["grand_total as total", "outstanding_amount", "currency", "is_return", "due_date", "project"]
 		fields.append("enk_payment_method as payment_method")
+		if doctype == "Purchase Invoice":
+			fields.append("bill_no")
 	elif doctype == "Payment Entry":
 		fields += ["paid_amount as total", "payment_type", "paid_from_account_currency as currency"]
 	else:
@@ -141,6 +143,8 @@ def list_documents(
 			or_filters = {"name": ["like", f"%{search}%"]}
 			if DOCTYPES[doctype]:
 				or_filters[DOCTYPES[doctype]] = ["like", f"%{search}%"]
+			if doctype == "Purchase Invoice":
+				or_filters["bill_no"] = ["like", f"%{search}%"]
 		# Betalinger vises i fakturaen sin. Ved filter på en konto skal de likevel med.
 		settling = (
 			_settling_entries(company)

@@ -507,8 +507,14 @@ def dashboard(company):
 		(company, today()),
 		as_dict=True,
 	)
-	income = -sum(Decimal(str(row.balance)) for row in rows if row.root_type == "Income")
-	expenses = sum(Decimal(str(row.balance)) for row in rows if row.root_type == "Expense")
+	# Inntekter og kostnader er hele kalenderåret fra hovedboken, som i resultatregnskapet og
+	# oversiktens kostnader per type. Poster datert senere i året (for eksempel periodisering) er med.
+	from enk_norge.reports import income_statement
+
+	year = getdate(today()).year
+	statement = income_statement(company, f"{year}-01-01", f"{year}-12-31")
+	income = Decimal(statement["income"]["total"])
+	expenses = Decimal(statement["expenses"]["total"])
 	bank_balance = sum(
 		Decimal(str(row.balance)) for row in rows if row.account == settings.bank_ledger_account
 	)
@@ -561,6 +567,7 @@ def dashboard(company):
 		vat_first_crossing=(dict(date=crossings[0].occurred_on.isoformat(), basis=str(crossings[0].registration_basis)) if crossings else None),
 		company=company,
 		vat_registered=bool(settings.vat_registered),
+		year=year,
 		income=str(income),
 		expenses=str(expenses),
 		result=str(income - expenses),

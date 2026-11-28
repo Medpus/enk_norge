@@ -62,6 +62,10 @@ a.enk-dt-row:focus-visible {
 	white-space: nowrap;
 }
 
+.enk-dt-cell.is-role-title {
+	font-weight: 500;
+}
+
 .enk-dt-cell small {
 	display: block;
 	color: var(--text-muted);

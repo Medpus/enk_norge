@@ -96,6 +96,40 @@ class ReportsTest(unittest.TestCase):
 		self.assertIsNone(report["compare"])
 		self.assertTrue(all(row["previous"] is None for row in report["income"]["rows"]))
 
+	def test_dashboard_overview_and_income_statement_use_same_ledger_basis(self):
+		from frappe.utils import getdate, today
+
+		from enk_norge import documents, journal
+
+		self.populate()
+		year = getdate(today()).year
+		# Poster datert senere i året (periodisering, omvendt MVA) skal også være med.
+		entry = journal.create_other_entry(
+			dict(
+				company=self.company,
+				posting_date=f"{year}-12-31",
+				description="Periodisering fiktiv",
+				reason="Test av felles grunnlag for oversikt og rapporter.",
+				lines=[
+					dict(account=self.settings.fees_account, debit="300"),
+					dict(account=self.settings.income_account, credit="300"),
+				],
+			)
+		)
+		journal_entry = frappe.get_doc("Journal Entry", entry["name"])
+		self.attach(journal_entry)
+		journal_entry.submit()
+		report = reports.income_statement(self.company, f"{year}-01-01", f"{year}-12-31")
+		dash = dashboard(self.company)
+		self.assertEqual(dash["year"], year)
+		self.assertEqual(Decimal(dash["income"]), Decimal(report["income"]["total"]))
+		self.assertEqual(Decimal(dash["expenses"]), Decimal(report["expenses"]["total"]))
+		self.assertEqual(Decimal(dash["result"]), Decimal(report["result"]))
+		overview = documents.overview(self.company, year)
+		self.assertEqual(sum(D(str(c["amount"])) for c in overview["categories"]), Decimal(report["expenses"]["total"]))
+		self.assertEqual(sum(D(str(m["income"])) for m in overview["months"]), Decimal(report["income"]["total"]))
+		self.assertEqual(sum(D(str(m["expense"])) for m in overview["months"]), Decimal(report["expenses"]["total"]))
+
 	def test_income_statement_periods_and_comparison(self):
 		self.populate()
 		september = reports.income_statement(self.company, "2026-09-01", "2026-09-30")

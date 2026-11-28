@@ -1,6 +1,6 @@
 // Felles komponenter for alle seksjoner. Hver funksjon returnerer et jQuery-element
 // (eller HTML-tekst der det står), slik at visningene bare setter dem sammen.
-import { doctype_label, document_href, esc, format_money, num, status_label, user_date } from "./format.js";
+import { display_number, doctype_label, document_href, esc, format_money, num, status_label, user_date } from "./format.js";
 
 let uid = 0;
 export function next_id(prefix = "enk") {
@@ -62,6 +62,23 @@ export function route_href(route = []) {
 	return `/desk/enk-norge${parts.length ? "/" : ""}${parts.map(encodeURIComponent).join("/")}${search}`;
 }
 
+// Stripe som ruller sidelengs på smale skjermer. Setter data-fade til «start», «end» eller begge,
+// og CSS tonet ut kanten der mer innhold skjuler seg. Fanen som er valgt rulles inn i bildet.
+function scroll_hint(el) {
+	const update = () => {
+		const node = el[0];
+		const more = [node.scrollLeft > 2 && "start", node.scrollLeft + node.clientWidth < node.scrollWidth - 2 && "end"].filter(Boolean);
+		el.attr("data-fade", more.join(" "));
+	};
+	el.on("scroll", update);
+	new ResizeObserver(update).observe(el[0]);
+	return () => {
+		const current = el.find('[aria-selected="true"], [aria-current="page"]')[0];
+		current?.scrollIntoView?.({ block: "nearest", inline: "center" });
+		update();
+	};
+}
+
 // Faner med antall. Tastatur: pil venstre/høyre, Home og End. Valgt fane lagres av visningen
 // i URL-en (?fane=...), så tilbake-knappen og delte lenker virker.
 // Returnerer { el, set_counts({key: antall}), set_active(key), panel_id }.
@@ -69,6 +86,7 @@ export function tabs({ items, active, label, onchange }) {
 	const panel_id = next_id("enk-panel");
 	const el = $(`<div class="enk-tabs" role="tablist" aria-label="${esc(label || "")}"></div>`);
 	const button_id = (key) => `${panel_id}-tab-${key}`;
+	const hint = scroll_hint(el);
 	const draw = () => {
 		el.empty();
 		for (const item of items) {
@@ -78,6 +96,7 @@ export function tabs({ items, active, label, onchange }) {
 				aria-selected="${selected}" aria-controls="${panel_id}" tabindex="${selected ? 0 : -1}"
 				data-key="${esc(item.key)}"><span>${esc(item.label)}</span>${count}</button>`).appendTo(el);
 		}
+		hint();
 	};
 	const select = (key, focus) => {
 		if (key === active) return;
@@ -122,6 +141,11 @@ export function stat_row(items) {
 		row.append(cell);
 	}
 	return row;
+}
+
+// Én rolig oppsummeringslinje når det bare er ett tall å vise. note: dempet tekst etter beløpet.
+export function summary_line({ label, value, note = "" }) {
+	return $(`<p class="enk-summary-line"><span>${esc(label)}</span> <strong>${esc(value)}</strong>${note ? ` <span class="enk-muted">${esc(note)}</span>` : ""}</p>`);
 }
 
 export function skeleton_rows(count = 5) {
@@ -209,9 +233,10 @@ function row_html(row, variant) {
 	const third = variant === "mixed" ? esc(label) : variant === "sales" ? due : "";
 	const partly = ["unpaid", "overdue"].includes(row.status) && row.outstanding_amount !== undefined
 		&& Math.abs(num(row.outstanding_amount) - num(row.total)) > 0.005;
-	const meta = [user_date(row.posting_date), due && `${__("forfall")} ${due}`, variant === "mixed" ? `${label} ${row.name}` : row.name].filter(Boolean).join(" · ");
+	const number = display_number(row.name, row.bill_no);
+	const meta = [variant === "mixed" ? `${label} ${number}` : number, user_date(row.posting_date), due && `${__("forfall")} ${due}`].filter(Boolean).join(" · ");
 	return `<li><a class="enk-row" href="${esc(document_href(row.doctype, row.name))}" data-enk-document="${esc(JSON.stringify([row.doctype, row.name]))}">
-		<span class="enk-c1 enk-cell-nr">${esc(row.name)}</span>
+		<span class="enk-c1 enk-cell-nr"${number !== row.name ? ` title="${esc(row.name)}"` : ""}>${esc(number)}</span>
 		<span class="enk-c2 enk-cell-party">${esc(party)}</span>
 		<span class="enk-c3 enk-cell-date">${esc(user_date(row.posting_date))}</span>
 		<span class="enk-c4 enk-cell-due ${row.status === "overdue" ? "is-overdue" : ""}">${third}</span>
@@ -276,6 +301,7 @@ export function sub_nav(items, label) {
 	for (const item of items) {
 		nav.append(`<a class="enk-subnav-link" href="${esc(route_href(item.route))}" data-enk-route="${esc(JSON.stringify(item.route))}"${item.active ? ' aria-current="page"' : ""}>${esc(item.label)}</a>`);
 	}
+	scroll_hint(nav)();
 	return nav;
 }
 
@@ -284,8 +310,11 @@ export function sub_nav(items, label) {
 export function quick_search({ sources, onopen }) {
 	const id = next_id("enk-quick");
 	const el = $(`<div class="enk-quick">
-		<input type="search" class="form-control" role="combobox" aria-expanded="false" aria-controls="${id}" aria-autocomplete="list"
-			autocomplete="off" placeholder="${esc(__("Søk i bilag, kontakter, produkter og prosjekter"))}" aria-label="${esc(__("Hurtigsøk"))}">
+		<button type="button" class="btn btn-default btn-sm enk-quick-toggle" aria-label="${esc(__("Søk"))}" aria-expanded="false">${frappe.utils.icon("search", "sm")}</button>
+		<div class="enk-quick-field">
+			<input type="search" class="form-control" role="combobox" aria-expanded="false" aria-controls="${id}" aria-autocomplete="list"
+				autocomplete="off" placeholder="${esc(__("Søk"))}" aria-label="${esc(__("Søk i bilag, kontakter, produkter og prosjekter"))}">
+		</div>
 		<div class="enk-quick-results" id="${id}" role="listbox" hidden></div>
 	</div>`);
 	const input = el.find("input");
@@ -358,6 +387,26 @@ export function quick_search({ sources, onopen }) {
 		event.preventDefault();
 		choose(Number($(event.currentTarget).attr("data-index")));
 	});
-	input.on("blur", () => setTimeout(close, 100));
+	// På mobil er søket et ikon i sidehodet. Feltet legger seg over sidehodet mens det er åpent.
+	const toggle = el.find(".enk-quick-toggle");
+	const fold = () => {
+		el.removeClass("is-open");
+		toggle.attr("aria-expanded", "false");
+	};
+	toggle.on("click", () => {
+		el.addClass("is-open");
+		toggle.attr("aria-expanded", "true");
+		input.trigger("focus");
+	});
+	input.on("keydown", (event) => {
+		if (event.key === "Escape") {
+			fold();
+			toggle.trigger("focus");
+		}
+	});
+	input.on("blur", () => setTimeout(() => {
+		close();
+		if (!input.val().trim()) fold();
+	}, 100));
 	return el;
 }

@@ -1,6 +1,6 @@
 // Timer: hurtigføring øverst, faner for ufakturert, på fakturakladd og fakturert, gruppert per kunde.
 import { document_href, esc, format_hours, format_money, num, status_label, user_date } from "../format.js";
-import { error_state, filter_chip, page_header, skeleton_rows, stat_row, state_block, tabs } from "../components.js";
+import { error_state, filter_chip, page_header, skeleton_rows, state_block, tabs } from "../components.js";
 import { advanced, check_fields, field, form_section } from "../forms.js";
 import { due_buttons, has_projects, tax_fields, today } from "../editors/common.js";
 import { log_row } from "../editors/hours_invoice.js";
@@ -90,15 +90,7 @@ export function render_hours(app) {
 			panel.append(state_block(EMPTY()[tab.state]));
 			return;
 		}
-		if (tab.state === "unbilled") {
-			panel.append($(`<div class="enk-summary"></div>`).append(stat_row([
-				{ label: __("Timer"), value: format_hours(rows.reduce((sum, row) => sum + row.hours, 0)) },
-				{ label: __("Beløp uten MVA"), value: format_money(rows.reduce((sum, row) => sum + num(row.amount), 0)) },
-				{ label: __("Kunder"), value: String(new Set(rows.map((row) => row.customer)).size) },
-			])));
-		} else {
-			panel.append(`<p class="enk-muted enk-hours-note">${esc(NOTE()[tab.state])}</p>`);
-		}
+		if (tab.state !== "unbilled") panel.append(`<p class="enk-muted enk-hours-note">${esc(NOTE()[tab.state])}</p>`);
 		const groups = new Map();
 		for (const row of rows) {
 			const key = `${row.customer}|${tab.state === "draft" ? row.invoice : tab.state === "unbilled" ? row.timesheet : ""}`;
@@ -159,7 +151,7 @@ export function render_hours(app) {
 				return;
 			}
 			$(`<button type="button" class="btn btn-default btn-xs" aria-label="${esc(__("Rediger timen {0}", [user_date(row.date)]))}">${__("Rediger")}</button>`).on("click", edit).appendTo(actions);
-			$(`<button type="button" class="btn btn-default btn-xs text-danger" aria-label="${esc(__("Slett timen {0}", [user_date(row.date)]))}">${__("Slett")}</button>`).on("click", remove).appendTo(actions);
+			$(`<button type="button" class="btn btn-link btn-xs enk-h-delete" aria-label="${esc(__("Slett timen {0}", [user_date(row.date)]))}">${__("Slett")}</button>`).on("click", remove).appendTo(actions);
 		};
 		const edit = () => {
 			const editor = log_row({ date: row.date, description: row.description, hours: row.hours, rate: row.rate, project: row.project }, null, { company: state.projects ? company : null });

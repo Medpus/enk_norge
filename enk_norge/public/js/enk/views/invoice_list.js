@@ -1,5 +1,5 @@
 // Felles oppsett for Salg og Kjøp: sidehode, sum øverst, faner med antall, søk og bilagsliste.
-import { document_list, filter_chip, page_header, search_box, stat_row, tabs } from "../components.js";
+import { document_list, filter_chip, page_header, search_box, stat_row, summary_line, tabs } from "../components.js";
 import { esc, user_date } from "../format.js";
 
 // Sendt og purret fra e-postloggen, som en liten tekst under statusen på salgsrader.
@@ -27,8 +27,6 @@ export function render_invoice_list(app, cfg) {
 		title: cfg.title,
 		actions: [{ label: cfg.new_label, primary: true, icon: "add", onclick: cfg.on_new }],
 	});
-	// Listene har sitt eget søkefelt. Merket hindrer at hurtigsøket i sidehodet kommer i tillegg.
-	header.find(".enk-header-row").append(`<span class="enk-quick" hidden></span>`);
 	app.body.append(header);
 	if (cfg.nav) app.body.append(cfg.nav);
 	const summary = $(`<div class="enk-summary"></div>`);
@@ -100,7 +98,8 @@ export function render_invoice_list(app, cfg) {
 			if (!guard()) return;
 			const data = response.message[cfg.kind];
 			tab_bar.set_counts(Object.fromEntries(cfg.tabs.map((tab) => [tab.key, tab.status ? data.counts[tab.status] : data.counts.all])));
-			summary.append(stat_row(cfg.summary(data)));
+			const items = cfg.summary(data);
+			summary.append(items.length === 1 ? summary_line(items[0]) : stat_row(items));
 		},
 	});
 }
