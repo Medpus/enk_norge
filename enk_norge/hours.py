@@ -176,6 +176,11 @@ def list_hours(company, state=None, customer=None, from_date=None, to_date=None,
 			fields=["name", "customer_name"],
 		)
 	}
+	locked_sheets = {
+		t.name
+		for t in timesheets
+		if t.docstatus == 1 and (any(log.sales_invoice for log in t.time_logs) or _has_posted_invoice(t.name))
+	}
 	rows, latest_rate = [], {}
 	for timesheet in timesheets:
 		for log in timesheet.time_logs:
@@ -212,6 +217,8 @@ def list_hours(company, state=None, customer=None, from_date=None, to_date=None,
 					state=row_state,
 					invoice=invoice,
 					invoice_status=invoice_status,
+					# Ufakturerte timer i en timesheet med bokført faktura kan bare faktureres på nytt, ikke endres.
+					locked=row_state == "unbilled" and timesheet.name in locked_sheets,
 				)
 			)
 	rows.sort(key=lambda row: (row["date"], row["from_time"]), reverse=True)
@@ -433,7 +440,7 @@ def _update_invoice(draft, data):
 		timesheet=new.name,
 		customer=draft.customer,
 		customer_address=draft.customer_address,
-		item_code=draft.items[0].item_code,
+		item_code=hours_item(),
 		posting_date=data.get("posting_date") or str(draft.posting_date),
 		due_date=data.get("due_date") or str(draft.due_date),
 		delivery_date=str(max(log["date"] for log in cleaned)),

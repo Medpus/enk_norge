@@ -64,6 +64,7 @@ class HoursTest(unittest.TestCase):
 		documents.submit_document("Sales Invoice", first["name"])
 		credit = create_credit_note("Sales Invoice", first["name"], "2026-10-01")
 		documents.submit_document("Sales Invoice", credit["name"])
+		self.assertEqual([row["locked"] for row in self.listed()], [True])
 		second = self.invoice(summary["timesheet"])
 		self.assertNotEqual(second["name"], first["name"])
 		self.assertFalse(second["reused"])
@@ -188,6 +189,10 @@ class HoursTest(unittest.TestCase):
 		self.assertEqual((after["customer_reference"], after["delivery_description"]), ("REF-1", "Rettet levering"))
 		self.assertEqual(self.states().count(("Ny time", "draft", draft["name"])), 1)
 		self.assertNotIn("Møte", [row["description"] for row in self.listed()])
+		# Flere priser gir fritekstlinjer uten vare. Kladden må likevel kunne endres igjen.
+		again = [dict(log, rate="900") for log in after["logs"]]
+		hours.update_hours_invoice(draft["name"], dict(logs=again))
+		self.assertEqual(frappe.get_doc("Sales Invoice", draft["name"]).grand_total, 7 * 900)
 		with self.assertRaises(frappe.ValidationError):
 			hours.update_hours_invoice(draft["name"], dict(logs=[]))
 		with self.assertRaises(frappe.ValidationError):
