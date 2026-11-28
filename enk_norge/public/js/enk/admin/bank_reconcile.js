@@ -124,8 +124,13 @@ function open_row(ctx, line) {
 		}
 		ctx.leave(row);
 		ctx.changed();
-		frappe.show_alert({ message: `${message}`, indicator: "green" }, 15, {
-			[__("Angre")]: () => undo(ctx, line.name),
+		// Frappe binder handlingen til et element med data-action inne i meldingen.
+		frappe.show_alert({ message: `${message} <a href="#" class="enk-undo-link" data-action="undo">${esc(__("Angre"))}</a>`, indicator: "green" }, 15, {
+			undo: (event) => {
+				event.preventDefault();
+				$(event.currentTarget).closest(".desk-alert").find(".close").trigger("click");
+				undo(ctx, line.name);
+			},
 		});
 	};
 

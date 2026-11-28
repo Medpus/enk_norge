@@ -668,4 +668,7 @@ def create_credit_note(doctype, name, posting_date, private_source_file=""):
 		reversal = create_credit_reversal_draft(doc, private_source_file)
 		if reversal:
 			result["deferral_reversal"] = reversal
+	from enk_norge.validation import drop_return_notice
+
+	drop_return_notice()
 	return result

@@ -174,7 +174,7 @@ class ReportsTest(unittest.TestCase):
 	def test_balance_sheet_balances_after_closing_voucher_rows(self):
 		self.populate()
 		retained = self.settings.owner_account
-		income, expense = self.settings.income_account, self.settings.expense_account
+		income, _expense = self.settings.income_account, self.settings.expense_account
 		# Et avslutningsbilag flytter resultatet til egenkapital. Balansen skal gå opp og resultatregnskapet ignorere det.
 		frappe.get_doc(
 			dict(

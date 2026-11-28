@@ -30,12 +30,16 @@ window.enk_norge_actions = {
 				private_source_file = await this.private_file_name(values.subscription_refund_source_file, __("refusjonsgrunnlaget"));
 				if (!private_source_file) return;
 			}
-			const response = await frappe.call({
-				method: "enk_norge.api.create_credit_note",
-				args: { doctype: doc.doctype, name: doc.name, posting_date: values.posting_date, private_source_file },
-				freeze: true,
-			});
-			on_created(response.message);
+			try {
+				const response = await frappe.call({
+					method: "enk_norge.api.create_credit_note",
+					args: { doctype: doc.doctype, name: doc.name, posting_date: values.posting_date, private_source_file },
+					freeze: true,
+				});
+				on_created(response.message);
+			} catch (error) {
+				// Serveren har vist feilmeldingen.
+			}
 		}, __("Korriger fakturaen"), __("Lag kreditnota"));
 	},
 

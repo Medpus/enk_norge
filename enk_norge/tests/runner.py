@@ -33,6 +33,7 @@ def run(modules=None):
 		"test_quotes",
 		"test_mailing",
 		"test_cash_sale",
+		"test_ui_flows",
 		"test_projects",
 		"test_journal",
 		"test_reports",

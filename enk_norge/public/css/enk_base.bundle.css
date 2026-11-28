@@ -890,8 +890,8 @@
 }
 
 @media (max-width: 768px) {
-	/* Desks eget søk ligger i topplinjen på mobil. Et ekstra forstørrelsesglass i sidehodet blir bare et dobbelt. */
-	.enk-quick {
+	/* Desks søk åpner ERPNext-skjemaer. På ENK-sidene er appens eget søk ikonet i sidehodet, så Desks ikon skjules her. */
+	#page-enk-norge .navbar-modal-search-mobile {
 		display: none;
 	}
 
@@ -922,6 +922,14 @@
 		background: var(--fg-color, #fff);
 	}
 
+	.enk-quick.is-open .enk-quick-toggle {
+		visibility: hidden;
+	}
+
+	.enk-header-row:has(.enk-quick.is-open) > :not(.enk-quick) {
+		visibility: hidden;
+	}
+
 	.enk-quick-results {
 		top: 40px;
 		right: 0;
@@ -929,4 +937,11 @@
 		width: auto;
 		max-width: none;
 	}
+}
+
+/* «Angre» i varselet etter en banklinje er bokført */
+.desk-alert .enk-undo-link {
+	margin-left: 8px;
+	font-weight: 600;
+	text-decoration: underline;
 }

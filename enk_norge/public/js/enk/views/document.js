@@ -107,7 +107,7 @@ function lines_html(doc, is_invoice) {
 	}
 	if (!doc.lines.length) return "";
 	return `<table class="enk-lines"><thead><tr><th>${__("Beskrivelse")}</th>${is_invoice ? `<th class="is-amount">${__("Antall")}</th><th class="is-amount">${__("Pris")}</th>` : ""}<th class="is-amount">${__("Beløp")}</th></tr></thead>
-		<tbody>${doc.lines.map((line) => `<tr><td>${esc(line.description || "")}</td>${is_invoice ? `<td class="is-amount" data-label="${__("Antall")}">${esc(format_hours(line.qty))}</td><td class="is-amount" data-label="${__("Pris")}">${money(line.rate)}</td>` : ""}<td class="is-amount" data-label="${__("Beløp")}">${money(line.amount)}</td></tr>`).join("")}</tbody></table>`;
+		<tbody>${doc.lines.map((line) => `<tr><td>${esc(line.description || "")}</td>${is_invoice ? `<td class="is-amount" data-label="${__("Antall")}">${esc(format_hours(line.qty))}</td><td class="is-amount" data-label="${__("Pris")}">${money(line.rate)}</td>` : ""}<td class="is-amount" data-label="${__("Beløp")}">${line.currency ? esc(format_money(line.amount, line.currency)) : money(line.amount)}</td></tr>`).join("")}</tbody></table>`;
 }
 
 function totals_html(doc, is_invoice) {
@@ -192,19 +192,39 @@ function step_buttons(app, doc, steps, { reload, open_created }) {
 	else if (doc.sent_at) labels.send = __("Send på nytt");
 	const hints = HINTS();
 	const legacy = app.legacy;
+	// Bokføring. Passerer salget 50 000-grensen, nekter serveren til brukeren bekrefter at registreringen følges opp.
+	const submit = (vat_pending) => frappe.call({
+		method: "enk_norge.documents.submit_document",
+		args: { doctype: doc.doctype, name: doc.name, vat_pending: vat_pending ? 1 : 0 },
+		freeze: true,
+		freeze_message: __("Bokfører"),
+		silent: true,
+		callback: () => {
+			frappe.show_alert({ message: __("Bokført."), indicator: "green" });
+			reload();
+		},
+		error: (response) => {
+			let messages = [];
+			try {
+				messages = JSON.parse((response?.responseJSON || response)?._server_messages || "[]").map((item) => JSON.parse(item).message);
+			} catch (error) {
+				messages = [];
+			}
+			const text = messages.join("<br>") || __("Bokføringen feilet. Prøv igjen.");
+			if (doc.doctype === "Sales Invoice" && !vat_pending && text.includes("MVA-registrering følges opp")) {
+				frappe.confirm(
+					`${text}<br><br>${__("Vil du bokføre salget uten MVA og følge opp registreringen?")}`,
+					() => submit(true),
+				);
+			} else {
+				frappe.msgprint({ title: __("Kan ikke bokføre"), message: text, indicator: "red" });
+			}
+		},
+	});
 	const handlers = {
 		"submit": () => frappe.confirm(
 			__("Når bilaget er bokført, kan det ikke endres eller slettes. Feil rettes med kreditnota. Vil du bokføre nå?"),
-			() => frappe.call({
-				method: "enk_norge.documents.submit_document",
-				args: { doctype: doc.doctype, name: doc.name },
-				freeze: true,
-				freeze_message: __("Bokfører"),
-				callback: () => {
-					frappe.show_alert({ message: __("Bokført."), indicator: "green" });
-					reload();
-				},
-			}),
+			() => submit(false),
 		),
 		"pdf": () => download_invoice_pdf(doc),
 		"send": () => open_mail_panel(doc, "invoice", reload),

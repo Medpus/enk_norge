@@ -241,7 +241,7 @@ def _payment_suggestions(line, vouchers):
 		if days > 30:
 			continue
 		info = _voucher_info(voucher)
-		score, reasons = 60, [f"{voucher['doctype'] == 'Payment Entry' and 'Betalingen' or 'Posteringen'} {voucher['name']} er allerede bokført med samme beløp, men ikke avstemt mot banken"]
+		score, reasons = 60, [f"{(voucher['doctype'] == 'Payment Entry' and 'Betalingen') or 'Posteringen'} {voucher['name']} er allerede bokført med samme beløp, men ikke avstemt mot banken"]
 		if days <= 3:
 			score += 15
 			reasons.append("Datoen er den samme eller nær" if days else "Datoen er den samme")
@@ -406,7 +406,7 @@ def list_lines(company, state="open", start=0, limit=50):
 			bt.unallocated_amount, bt.allocated_amount, bt.enk_ignored_reason
 		from `tabBank Transaction` bt where bt.company = %s and bt.bank_account = %s and {condition}
 		order by bt.date desc, bt.creation desc limit %s offset %s""",
-		params + (limit, start),
+		(*params, limit, start),
 		as_dict=True,
 	)
 	result = []
@@ -488,7 +488,7 @@ def confirm_match(company, bank_transaction, doctype, name, fee="0"):
 	"""Lag og bokfør betalingen for en faktura eller et kjøp og avstem banklinjen mot den."""
 	from enk_norge.api import _amount
 
-	bt, settings = _load_line(company, bank_transaction, write=True)
+	bt, _settings = _load_line(company, bank_transaction, write=True)
 	_require_open(bt)
 	if doctype not in ("Sales Invoice", "Purchase Invoice"):
 		frappe.throw("Velg en salgsfaktura eller et kjøp.")
@@ -537,7 +537,7 @@ def link_existing(company, bank_transaction, doctype, name):
 @frappe.whitelist(methods=["POST"])
 def reconcile_owner_transfer(company, bank_transaction, direction):
 	"""Bokfør banklinjen som innskudd fra eier, uttak til eier eller tilbakebetaling til eier."""
-	bt, settings = _load_line(company, bank_transaction, write=True)
+	bt, _settings = _load_line(company, bank_transaction, write=True)
 	_require_open(bt)
 	if direction not in OWNER_DIRECTIONS or OWNER_DIRECTIONS[direction] != _inbound(bt):
 		frappe.throw("Innskudd passer for innbetalinger. Uttak og tilbakebetaling passer for utbetalinger.")
@@ -611,7 +611,7 @@ def reconcile_fee(company, bank_transaction):
 @frappe.whitelist(methods=["POST"])
 def ignore_line(company, bank_transaction, reason):
 	"""Marker banklinjen som ikke skal bokføres, med begrunnelse. Den kan angres."""
-	bt, settings = _load_line(company, bank_transaction, write=True)
+	bt, _settings = _load_line(company, bank_transaction, write=True)
 	_require_open(bt)
 	reason = (reason or "").strip()
 	if not reason:
@@ -625,7 +625,7 @@ def ignore_line(company, bank_transaction, reason):
 @frappe.whitelist(methods=["POST"])
 def undo_reconciliation(company, bank_transaction):
 	"""Angre en avstemming. Koblinger fjernes. Betalinger lagd herfra annulleres. Ignorering oppheves."""
-	bt, settings = _load_line(company, bank_transaction, write=True)
+	bt, _settings = _load_line(company, bank_transaction, write=True)
 	if (bt.get("enk_ignored_reason") or "").strip():
 		frappe.db.set_value("Bank Transaction", bt.name, "enk_ignored_reason", None)
 		return dict(bank_transaction=bt.name, status="Unreconciled")
@@ -746,7 +746,7 @@ def list_bank_postings(company, start=0, limit=50):
 		f"""select g.voucher_type, g.voucher_no, min(g.posting_date) posting_date, sum(g.debit - g.credit) net
 		from `tabGL Entry` g where {where} group by g.voucher_type, g.voucher_no
 		order by min(g.posting_date) desc, g.voucher_no desc limit %s offset %s""",
-		params + (limit, start),
+		(*params, limit, start),
 		as_dict=True,
 	)
 	reconciled = set()

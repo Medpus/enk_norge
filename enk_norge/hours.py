@@ -353,7 +353,7 @@ def _reopen(timesheet):
 		)
 	target.save()
 	timesheet.cancel()
-	return target, {old.name: new.name for old, new in zip(moved, target.time_logs[first:])}
+	return target, {old.name: new.name for old, new in zip(moved, target.time_logs[first:], strict=True)}
 
 
 def _pack(timesheet, days):

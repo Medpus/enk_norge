@@ -34,7 +34,7 @@ class MailingTest(unittest.TestCase):
 		self.assertEqual(result["recipients"], ["kunde@example.invalid"])
 		self.assertEqual(result["kind"], "invoice")
 		self.assertIn(invoice.name, result["subject"])
-		self.assertIn("NOK 10 000,00", result["message"])
+		self.assertIn("NOK 10\u00a0000,00", result["message"])
 		self.assertIn("01.10.2026", result["message"])
 		self.assertEqual((result["can_send"], result["sender"], result["error"]), (True, SENDER, None))
 		self.assertEqual(result["filename"], f"{invoice.name}.pdf")
@@ -44,7 +44,7 @@ class MailingTest(unittest.TestCase):
 		self.assertIsNone(documents.get_document("Sales Invoice", invoice.name)["sent_at"])
 		result = mailing.send_invoice(invoice.name, "kunde@example.invalid, ekstra@example.invalid")
 		self.assertEqual(result["recipients"], ["kunde@example.invalid", "ekstra@example.invalid"])
-		recipients, subject, message, attachments, doctype, name, sender, reply_to = self.sent[0]
+		_recipients, subject, _message, attachments, doctype, name, sender, _reply_to = self.sent[0]
 		self.assertEqual((doctype, name), ("Sales Invoice", invoice.name))
 		self.assertEqual(attachments[0]["fname"], f"{invoice.name}.pdf")
 		self.assertTrue(attachments[0]["fcontent"].startswith(b"%PDF"))
@@ -99,7 +99,7 @@ class MailingTest(unittest.TestCase):
 		overdue = self.posted(due_date="2026-10-01")
 		defaults = mailing.mail_defaults("Sales Invoice", overdue.name, "reminder")
 		self.assertIn("Purring", defaults["subject"])
-		self.assertIn("NOK 10 000,00", defaults["message"])
+		self.assertIn("NOK 10\u00a0000,00", defaults["message"])
 		self.assertNotIn("gebyr", defaults["message"].lower())
 		first = mailing.send_reminder(overdue.name, "kunde@example.invalid")
 		mailing.send_reminder(overdue.name, "kunde@example.invalid")

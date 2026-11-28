@@ -285,7 +285,7 @@ def list_quotes(company, status=None, search="", party=None, limit=50):
 def quote_counts(company):
 	"""Antall tilbud per status og samlet verdi av tilbud som venter på svar."""
 	get_settings(company)
-	counts = dict.fromkeys(("all",) + STATUSES, 0)
+	counts = dict.fromkeys(("all", *STATUSES), 0)
 	open_value = 0.0
 	for row in frappe.get_list(
 		"Quotation",

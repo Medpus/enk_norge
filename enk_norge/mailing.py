@@ -65,7 +65,7 @@ def _deliver(recipients, subject, message, attachments, doctype, name, sender, r
 
 
 def _money(amount, currency="NOK"):
-	text = f"{flt(amount, 2):,.2f}".replace(",", " ").replace(".", ",")
+	text = f"{flt(amount, 2):,.2f}".replace(",", "\u00a0").replace(".", ",")
 	return f"{currency} {text}"
 
 

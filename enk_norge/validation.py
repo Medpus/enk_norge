@@ -360,6 +360,18 @@ def protect_file_update(doc, method=None):
 		protect_file(old)
 
 
+def drop_return_notice():
+	"""Fjern ERPNexts engelske merknad om kreditnotaer fra svaret.
+
+	ERPNext forklarer «Update Outstanding for Self» og viser lenker til Payment Reconciliation når en
+	kreditnota valideres. Det forvirrer i ENK-flaten, og kreditnotaen er likevel riktig laget.
+	"""
+	log = frappe.local.message_log
+	frappe.local.message_log = [
+		entry for entry in log if "Update Outstanding for Self" not in str(entry) and "Payment Reconciliation" not in str(entry)
+	]
+
+
 def vat_turnover_events(company, exclude=None):
 	from enk_norge.norway_rules import TurnoverEvent, VATTreatment
 

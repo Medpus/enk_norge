@@ -8,7 +8,6 @@ from frappe.translate import print_language
 from frappe.utils.pdf import get_pdf
 from frappe.www.printview import validate_print_permission
 
-
 _CSS_ASSET_URL = re.compile(r"url\(\s*(?P<quote>['\"]?)(?P<url>/assets/[^\s)'\"]+)(?P=quote)\s*\)", re.IGNORECASE)
 
 

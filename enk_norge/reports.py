@@ -463,7 +463,7 @@ def _open_items(company, party_type, as_of):
 		)
 	}
 	parties, per_account = {}, {name: Decimal(0) for name in names}
-	totals = dict.fromkeys(("total",) + BUCKETS, Decimal(0))
+	totals = dict.fromkeys(("total", *BUCKETS), Decimal(0))
 	for row in sorted(rows, key=lambda r: (party_names.get(r.party) or r.party, details[r.ref_no].posting_date if r.ref_no in details else date, r.ref_no)):
 		amount, amount_currency = sign * _d(row.balance), sign * _d(row.balance_currency)
 		detail = details.get(row.ref_no)

@@ -5,7 +5,7 @@ bokføre eller slette en kladd uten å åpne ERPNexts skjema.
 """
 
 import frappe
-from frappe.utils import add_days, add_months, flt, getdate, today
+from frappe.utils import add_days, add_months, cint, flt, getdate, today
 
 from enk_norge.setup import get_settings
 
@@ -79,13 +79,13 @@ def _status_filters(doctype, status):
 	if status == "credit_note":
 		return [["docstatus", "=", 1], ["is_return", "=", 1]]
 	if status == "paid":
-		return posted + [["outstanding_amount", "<=", 0.005]]
+		return [*posted, ["outstanding_amount", "<=", 0.005]]
 	if status == "unpaid":
-		return posted + [["outstanding_amount", ">", 0.005]]
+		return [*posted, ["outstanding_amount", ">", 0.005]]
 	if status == "overdue":
 		if doctype != "Sales Invoice":
 			return None
-		return posted + [["outstanding_amount", ">", 0.005], ["due_date", "<", today()]]
+		return [*posted, ["outstanding_amount", ">", 0.005], ["due_date", "<", today()]]
 	if status == "missing_receipt":
 		if doctype != "Purchase Invoice":
 			return None
@@ -194,7 +194,7 @@ def document_counts(company):
 		fields = ["name", "docstatus", "is_return", "outstanding_amount", "conversion_rate"]
 		if doctype == "Sales Invoice":
 			fields.append("due_date")
-		counts = dict.fromkeys(("all",) + STATUSES, 0)
+		counts = dict.fromkeys(("all", *STATUSES), 0)
 		outstanding = overdue = 0.0
 		for row in frappe.get_list(
 			doctype, filters={"company": company, "docstatus": ["<", 2]}, fields=fields, limit_page_length=0
@@ -215,7 +215,7 @@ def document_counts(company):
 		if doctype == "Purchase Invoice":
 			counts["missing_receipt"] = len(
 				frappe.get_list(
-					doctype, filters=_status_filters(doctype, "missing_receipt") + [["company", "=", company]], pluck="name"
+					doctype, filters=[*_status_filters(doctype, "missing_receipt"), ["company", "=", company]], pluck="name"
 				)
 			)
 		else:
@@ -356,6 +356,9 @@ def _lines(doc):
 			description=row.reference_name,
 			reference_doctype=row.reference_doctype,
 			amount=str(flt(row.allocated_amount, 2)),
+			currency=frappe.db.get_value(row.reference_doctype, row.reference_name, "currency")
+			if row.reference_doctype in ("Sales Invoice", "Purchase Invoice")
+			else None,
 		)
 		for row in doc.references
 	]
@@ -568,12 +571,18 @@ def get_document(doctype, name):
 
 
 @frappe.whitelist(methods=["POST"])
-def submit_document(doctype, name):
+def submit_document(doctype, name, vat_pending=0):
 	doc = _load(doctype, name)
 	if doc.docstatus != 0:
 		frappe.throw("Dokumentet er allerede bokført.")
 	doc.check_permission("submit")
+	# Brukeren har bekreftet at salget passerer registreringsgrensen og at registreringen følges opp.
+	if doc.doctype == "Sales Invoice" and cint(vat_pending):
+		doc.enk_vat_registration_pending = 1
 	doc.submit()
+	from enk_norge.validation import drop_return_notice
+
+	drop_return_notice()
 	if (doc.doctype == "Purchase Invoice" and doc.get("enk_payment_method") in ("Private", "Bank")) or (
 		doc.doctype == "Sales Invoice" and doc.get("enk_payment_method") in SALE_METHODS
 	):
