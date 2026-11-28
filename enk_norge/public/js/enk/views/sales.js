@@ -1,10 +1,19 @@
 // Salg: fakturaer med faner, sum utestående og forfalt øverst.
 import { actions } from "../actions.js";
 import { format_nok } from "../format.js";
+import { render_sale_form } from "../editors/sale.js";
 import { render_invoice_list } from "./invoice_list.js";
 import { render_quotes, sales_nav } from "./quotes.js";
 
 export function render_sales(app, parts = []) {
+	if (parts[1] === "ny") {
+		render_sale_form(app);
+		return;
+	}
+	if (parts[1] && parts[2] === "rediger") {
+		render_sale_form(app, parts[1]);
+		return;
+	}
 	if (parts[1] === "tilbud") {
 		render_quotes(app);
 		return;

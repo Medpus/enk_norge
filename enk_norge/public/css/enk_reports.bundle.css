@@ -1,0 +1,624 @@
+/* Tilbud, produkter, prosjekter, rapporter og annet bilag. Eies av rapport- og tilbudsarbeidet. */
+
+/* Felles tabell med kolonner på skjerm og to linjer per rad på mobil */
+
+.enk-dt {
+	overflow: hidden;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md, 12px);
+	background: var(--card-bg, var(--fg-color));
+}
+
+.enk-dt-head,
+.enk-dt-row {
+	display: grid;
+	grid-template-columns: var(--enk-dt-cols);
+	align-items: center;
+	gap: 12px;
+	padding: 0 16px;
+}
+
+.enk-dt-head {
+	min-height: 36px;
+	border-bottom: 1px solid var(--border-color);
+	background: var(--subtle-fg, var(--control-bg));
+	color: var(--text-muted);
+	font-size: var(--text-sm, 12px);
+	font-weight: 500;
+}
+
+.enk-dt-rows {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.enk-dt-rows li + li .enk-dt-row {
+	border-top: 1px solid var(--border-color);
+}
+
+.enk-dt-row {
+	min-height: 52px;
+	padding-top: 8px;
+	padding-bottom: 8px;
+	color: var(--text-color);
+	text-decoration: none;
+}
+
+a.enk-dt-row:hover {
+	background: var(--subtle-fg, var(--control-bg));
+	color: var(--text-color);
+	text-decoration: none;
+}
+
+a.enk-dt-row:focus-visible {
+	outline-offset: -2px;
+}
+
+.enk-dt-cell {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.enk-dt-cell small {
+	display: block;
+	color: var(--text-muted);
+	font-size: var(--text-sm, 12px);
+}
+
+.enk-dt-meta {
+	display: none;
+}
+
+.enk-overdue {
+	color: var(--red-600, #c4320a);
+}
+
+.enk-clip {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.enk-toolbar-plain {
+	align-items: center;
+	justify-content: flex-start;
+	gap: 8px 24px;
+	padding-bottom: 6px;
+}
+
+.enk-toolbar-plain .enk-field {
+	margin: 0;
+}
+
+/* Tilbud: produktvelger og e-postpanel */
+
+.enk-product-pick {
+	margin-top: 10px;
+}
+
+.enk-product-pick select {
+	max-width: 360px;
+}
+
+.enk-product-none {
+	margin: 0;
+}
+
+.enk-lines-editor .enk-lines-add,
+.enk-lines-editor .enk-product-pick {
+	display: inline-block;
+	vertical-align: top;
+}
+
+.enk-lines-editor .enk-product-pick {
+	margin-left: 8px;
+}
+
+.enk-mail {
+	display: block;
+}
+
+.enk-mail .enk-field {
+	margin-bottom: 8px;
+}
+
+.enk-mail-error {
+	padding: 10px 12px;
+	border: 1px solid var(--red-300, #f3a8a8);
+	border-radius: var(--border-radius-md, 8px);
+	color: var(--red-600, #c4320a);
+}
+
+.enk-mail-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+}
+
+/* Prosjekter */
+
+.enk-section {
+	position: relative;
+}
+
+.enk-section > .enk-section-head {
+	position: absolute;
+	top: 0;
+	right: 0;
+}
+
+.enk-project-notes {
+	max-width: 65ch;
+	margin: 16px 0 0;
+	color: var(--text-muted);
+	white-space: pre-line;
+}
+
+.enk-project-delete {
+	margin: 32px 0 0;
+}
+
+/* Annet bilag */
+
+.enk-info {
+	max-width: 70ch;
+	padding: 12px 16px;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md, 12px);
+	background: var(--subtle-fg, var(--control-bg));
+	line-height: 1.5;
+}
+
+.enk-info p {
+	margin: 0;
+}
+
+.enk-info p + p {
+	margin-top: 6px;
+	color: var(--text-muted);
+}
+
+.enk-journal-lines {
+	margin-top: 4px;
+}
+
+.enk-jl-head,
+.enk-jl-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 128px 128px 28px;
+	gap: 8px;
+	align-items: start;
+}
+
+.enk-jl-head {
+	padding-bottom: 4px;
+	color: var(--text-muted);
+	font-size: var(--text-sm, 12px);
+}
+
+.enk-jl-head span:nth-child(2),
+.enk-jl-head span:nth-child(3) {
+	text-align: right;
+}
+
+.enk-jl-row {
+	padding: 6px 0;
+	border-bottom: 1px solid var(--border-color);
+}
+
+.enk-jl-row .is-amount {
+	text-align: right;
+}
+
+.enk-jl-remove {
+	margin-top: 4px;
+}
+
+.enk-jl-add {
+	margin-top: 10px;
+}
+
+.enk-jl-total {
+	display: grid;
+	grid-template-columns: auto auto;
+	justify-content: end;
+	gap: 4px 20px;
+	margin-top: 12px;
+}
+
+.enk-jl-total strong {
+	text-align: right;
+}
+
+.enk-jl-total .is-off {
+	color: var(--red-600, #c4320a);
+}
+
+.enk-jl-total .is-ok {
+	color: var(--green-600, #278f5e);
+}
+
+.enk-jl-state {
+	grid-column: 1 / -1;
+	text-align: right;
+	color: var(--text-muted);
+	font-size: var(--text-sm, 12px);
+}
+
+.enk-jl-state.is-ok {
+	color: var(--green-600, #278f5e);
+}
+
+/* Rapporter */
+
+.enk-report-controls {
+	margin: 12px 0 4px;
+}
+
+.enk-controls-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 20px;
+	margin-bottom: 8px;
+}
+
+.enk-controls-row .enk-field {
+	margin: 0;
+}
+
+.enk-custom-period {
+	align-items: flex-end;
+}
+
+.enk-custom-period .enk-field {
+	width: 160px;
+}
+
+.enk-custom-period .enk-controls-apply {
+	margin-bottom: 12px;
+}
+
+.enk-controls-row > .enk-field .form-control[type="text"] {
+	width: 160px;
+}
+
+.enk-segments {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 2px;
+	padding: 2px;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md, 8px);
+	background: var(--subtle-fg, var(--control-bg));
+}
+
+.enk-segment {
+	min-height: 28px;
+	padding: 2px 12px;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	color: var(--text-muted);
+	font-weight: 500;
+	transition: background-color 0.15s ease-out, color 0.15s ease-out;
+}
+
+.enk-segment:hover {
+	color: var(--text-color);
+}
+
+.enk-segment[aria-pressed="true"] {
+	background: var(--card-bg, var(--fg-color));
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+	color: var(--heading-color);
+}
+
+.enk-report-panel > div > * + * {
+	margin-top: 16px;
+}
+
+.enk-report-block-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 8px;
+}
+
+.enk-norge-page .enk-report-block-head h2 {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.enk-report-note {
+	max-width: 65ch;
+	margin: 0 0 8px;
+	color: var(--text-muted);
+}
+
+.enk-report-warning,
+.enk-report-ok {
+	margin: 0;
+	padding: 10px 12px;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md, 8px);
+}
+
+.enk-report-warning {
+	border-color: var(--red-300, #f3a8a8);
+	color: var(--red-600, #c4320a);
+}
+
+.enk-report-ok {
+	color: var(--green-600, #278f5e);
+}
+
+.enk-rt-wrap {
+	overflow-x: auto;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md, 12px);
+	background: var(--card-bg, var(--fg-color));
+}
+
+.enk-rt {
+	width: 100%;
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+
+.enk-rt th,
+.enk-rt td {
+	padding: 8px 12px;
+	border-bottom: 1px solid var(--border-color);
+	text-align: left;
+	vertical-align: top;
+}
+
+.enk-rt thead th {
+	background: var(--subtle-fg, var(--control-bg));
+	color: var(--text-muted);
+	font-size: var(--text-sm, 12px);
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+.enk-rt .is-amount {
+	text-align: right;
+	white-space: nowrap;
+}
+
+.enk-rt tbody tr:last-child td {
+	border-bottom: 0;
+}
+
+.enk-rt a {
+	color: var(--text-color);
+	text-decoration: none;
+}
+
+.enk-rt a:hover {
+	color: var(--primary);
+	text-decoration: underline;
+}
+
+.enk-rt .is-heading th {
+	padding-top: 16px;
+	color: var(--heading-color);
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.enk-rt .is-sub td {
+	font-weight: 600;
+}
+
+.enk-rt .is-total td {
+	border-top: 1px solid var(--text-muted);
+	background: var(--subtle-fg, var(--control-bg));
+	font-weight: 600;
+}
+
+.enk-rt .is-voucher td {
+	background: var(--subtle-fg, var(--control-bg));
+	font-weight: 500;
+}
+
+.enk-rt .is-line td {
+	color: var(--text-muted);
+}
+
+.enk-rt .is-line td:nth-child(2) {
+	padding-left: 24px;
+	white-space: nowrap;
+}
+
+.enk-report-more {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.enk-ledger-pick {
+	max-width: 420px;
+	margin: 0;
+}
+
+.enk-aging {
+	display: flex;
+	gap: 2px;
+	height: 8px;
+	margin-top: 12px;
+	overflow: hidden;
+	border-radius: 4px;
+}
+
+.enk-aging span {
+	min-width: 0;
+}
+
+.enk-aging .is-ok { background: var(--green-500, #4ca773); }
+.enk-aging .is-1 { background: var(--yellow-400, #e8c547); }
+.enk-aging .is-2 { background: var(--orange-400, #f0a04b); }
+.enk-aging .is-3 { background: var(--red-400, #ec7364); }
+.enk-aging .is-4 { background: var(--red-600, #c4320a); }
+
+.enk-print-head {
+	display: none;
+}
+
+@media (max-width: 768px) {
+	.enk-dt-head {
+		display: none;
+	}
+
+	.enk-dt-row {
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas: "title amount" "meta status";
+		gap: 2px 12px;
+		padding: 10px 14px;
+	}
+
+	.enk-dt-cell {
+		display: none;
+	}
+
+	.enk-dt-cell.is-role-title,
+	.enk-dt-cell.is-role-amount,
+	.enk-dt-cell.is-role-status {
+		display: block;
+	}
+
+	.enk-dt-cell.is-role-title { grid-area: title; font-weight: 500; }
+	.enk-dt-cell.is-role-amount { grid-area: amount; text-align: right; }
+	.enk-dt-cell.is-role-status { grid-area: status; justify-self: end; }
+
+	.enk-dt-meta {
+		display: block;
+		grid-area: meta;
+		overflow: hidden;
+		color: var(--text-muted);
+		font-size: var(--text-sm, 12px);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.enk-section > .enk-section-head {
+		position: static;
+		margin: -4px 0 8px;
+	}
+
+	.enk-lines-editor .enk-lines-add,
+	.enk-lines-editor .enk-product-pick {
+		display: block;
+		margin-left: 0;
+	}
+
+	.enk-product-pick select {
+		max-width: none;
+	}
+
+	.enk-jl-head {
+		display: none;
+	}
+
+	.enk-jl-row {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px;
+	}
+
+	.enk-jl-account {
+		grid-column: 1 / -1;
+	}
+
+	.enk-jl-remove {
+		grid-row: 2;
+		grid-column: 3;
+	}
+
+	.enk-rt th,
+	.enk-rt td {
+		padding: 8px;
+	}
+
+	.enk-rt .hide-sm {
+		display: none;
+	}
+
+	.enk-custom-period {
+		gap: 0 8px;
+	}
+
+	.enk-custom-period .enk-field {
+		width: calc(50% - 4px);
+	}
+
+	.enk-custom-period .enk-controls-apply {
+		width: 100%;
+		margin-bottom: 0;
+	}
+
+	.enk-segments {
+		width: 100%;
+	}
+
+	.enk-segment {
+		flex: 1 1 auto;
+	}
+}
+
+/* Utskrift: bare rapporten, uten meny, faner og knapper */
+
+@media print {
+	.body-sidebar,
+	.sticky-top,
+	.navbar,
+	.page-head,
+	.layout-side-section,
+	.enk-quick,
+	.enk-header,
+	.enk-toolbar,
+	.enk-report-controls,
+	.enk-csv,
+	.enk-report-more,
+	.enk-ledger-pick,
+	.enk-subnav {
+		display: none !important;
+	}
+
+	.enk-print-head {
+		display: block;
+		margin-bottom: 16px;
+	}
+
+	.enk-print-head h2 {
+		margin: 0;
+		font-size: 18px;
+	}
+
+	.enk-print-head p {
+		margin: 2px 0 0;
+	}
+
+	.enk-norge-page {
+		max-width: none;
+		padding: 0;
+	}
+
+	.enk-rt-wrap {
+		overflow: visible;
+		border: 0;
+	}
+
+	.enk-rt .hide-sm {
+		display: table-cell;
+	}
+
+	.enk-rt tr {
+		break-inside: avoid;
+	}
+}

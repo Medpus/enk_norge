@@ -2,6 +2,7 @@
 // Menyen selv (workspace_sidebar/enk_norge.json) må ha samme etiketter og vis-verdier som tabellen.
 import { quick_search, route_href, state_block } from "./components.js";
 import { doctype_label, format_money, user_date } from "./format.js";
+import { render_journal_editor } from "./editors/journal.js";
 import { EnkLegacy } from "./legacy/index.js";
 import { render_bank } from "./views/bank.js";
 import { render_company } from "./views/company.js";
@@ -9,9 +10,10 @@ import { render_contacts } from "./views/contacts.js";
 import { render_document } from "./views/document.js";
 import { render_hours } from "./views/hours.js";
 import { render_overview } from "./views/overview.js";
-import { render_products } from "./views/products.js";
-import { render_projects } from "./views/projects.js";
+import { product_search, render_products } from "./views/products.js";
+import { project_search, render_projects } from "./views/projects.js";
 import { render_purchases } from "./views/purchases.js";
+import { render_quotes } from "./views/quotes.js";
 import { render_reports } from "./views/reports.js";
 import { render_sales } from "./views/sales.js";
 import { render_vat } from "./views/vat.js";
@@ -60,7 +62,7 @@ export class EnkApp {
 		this.dashboard_data = null;
 		this.legacy = new EnkLegacy(this);
 		// Kilder til hurtigsøket. Produkter og prosjekter legger seg til her når de finnes.
-		this.search_sources = [this.document_search(), this.contact_search()];
+		this.search_sources = [this.document_search(), this.contact_search(), product_search(this), project_search(this)];
 		this.bind_links();
 		this.load_companies();
 	}
@@ -217,6 +219,16 @@ export class EnkApp {
 			this.add_quick_search();
 			return;
 		}
+		// Tilbud ligger under Salg, og annet bilag har eget skjema. Begge har egne ruter.
+		if (parts[0] === "salg" && parts[1] === "tilbud") {
+			render_quotes(this, parts);
+			this.add_quick_search();
+			return;
+		}
+		if (parts[0] === "bilag-annet" && parts[1]) {
+			render_journal_editor(this, parts);
+			return;
+		}
 		section.render(this, parts);
 		this.add_quick_search();
 	}
@@ -230,6 +242,7 @@ export class EnkApp {
 
 	resolve(parts) {
 		if (parts[0] === "bilag") return section_for_document(parts[1]);
+		if (parts[0] === "bilag-annet") return section_by_key("bank");
 		return SECTIONS.find((section) => section.slug === (parts[0] || "")) || SECTIONS[0];
 	}
 

@@ -1,5 +1,15 @@
 // Felles oppsett for Salg og Kjøp: sidehode, sum øverst, faner med antall, søk og bilagsliste.
 import { document_list, filter_chip, page_header, search_box, stat_row, tabs } from "../components.js";
+import { esc, user_date } from "../format.js";
+
+// Sendt og purret fra e-postloggen, som en liten tekst under statusen på salgsrader.
+function mark_sent(panel, rows) {
+	panel.find(".enk-list-rows > li").each((index, li) => {
+		const row = rows[index];
+		const parts = [row?.reminded_at && __("Purret {0}", [user_date(row.reminded_at.slice(0, 10))]), row?.sent_at && __("Sendt {0}", [user_date(row.sent_at.slice(0, 10))])].filter(Boolean);
+		if (parts.length) $(li).find(".enk-cell-status").append(`<small class="enk-sent">${esc(parts[0])}</small>`);
+	});
+}
 
 // cfg: { kind, title, new_label, on_new, tabs: [{ key, label, status, empty: { title, text } }],
 //        summary(counts) -> stat_row-elementer, search_placeholder, variant, nav (valgfri underfane-rad) }
@@ -13,10 +23,13 @@ export function render_invoice_list(app, cfg) {
 	};
 	const current_tab = () => cfg.tabs.find((tab) => tab.key === state.tab);
 
-	app.body.append(page_header({
+	const header = page_header({
 		title: cfg.title,
 		actions: [{ label: cfg.new_label, primary: true, icon: "add", onclick: cfg.on_new }],
-	}));
+	});
+	// Listene har sitt eget søkefelt. Merket hindrer at hurtigsøket i sidehodet kommer i tillegg.
+	header.find(".enk-header-row").append(`<span class="enk-quick" hidden></span>`);
+	app.body.append(header);
 	if (cfg.nav) app.body.append(cfg.nav);
 	const summary = $(`<div class="enk-summary"></div>`);
 	const tab_bar = tabs({
@@ -75,7 +88,7 @@ export function render_invoice_list(app, cfg) {
 	const reload = () => {
 		panel.attr("aria-labelledby", tab_bar.labelled_by());
 		if (list) list.reload(list_args(), empty_for());
-		else list = document_list({ target: panel, args: list_args(), variant: cfg.variant, empty: empty_for() });
+		else list = document_list({ target: panel, args: list_args(), variant: cfg.variant, empty: empty_for(), on_loaded: (rows) => cfg.kind === "sales" && mark_sent(panel, rows) });
 	};
 	draw_chip();
 	reload();

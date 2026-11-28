@@ -1,24 +1,36 @@
-// Årsoppgjør. Foreløpig side med inngangene til dagens dialoger for årsrapport, utstyr og SAF-T.
-// De fulle skjermbildene bygges i en senere runde.
-import { page_header, section, task_list } from "../components.js";
+// Årsoppgjør: sjekkliste gjennom året, årsrapport, utstyr og saldogrupper, avskrivning og SAF-T.
+// Ruter: arsoppgjor, /rapport, /rapport/ny, /rapport/<år>, /utstyr, /utstyr/ny, /utstyr/<navn>,
+// /avskrivning, /avgang og /saft.
+import { render_depreciation, render_disposal } from "../admin/asset_pages.js";
+import { render_checklist } from "../admin/checklist.js";
+import { render_saft } from "../admin/saft.js";
+import { render_pool_detail, render_pool_form, render_pool_list } from "../admin/tax_pools.js";
+import { render_report_detail, render_report_form, render_report_list } from "../admin/year_report.js";
+import { sub_nav } from "../components.js";
 
-export function render_year_end(app) {
-	const company = app.company();
-	const legacy = app.legacy;
-	app.body.append(
-		page_header({ title: __("Årsoppgjør"), subtitle: __("Årsrapport, utstyr og avskrivning, og eksport til regnskapskontroll.") }),
-		section(__("Årsrapport"), task_list([
-			{ title: __("Lag årsrapport"), text: __("Bygger et kontrollgrunnlag for skattemeldingen fra regnskapet."), onclick: () => legacy.open_year_report_dialog(company) },
-			{ title: __("Årsrapporter"), text: __("Se rapporter du har laget tidligere."), href: "/desk/enk-year-report" },
-		])),
-		section(__("Utstyr og avskrivning"), task_list([
-			{ title: __("Opprett saldogruppe"), text: __("Utstyr du skriver av over flere år."), onclick: () => legacy.open_tax_pool_dialog(company) },
-			{ title: __("Saldogrupper"), text: __("Se saldogruppene for året."), onclick: () => frappe.set_route("List", "ENK Tax Pool", "List", { company, income_year: 2026 }) },
-			{ title: __("Lag avskrivning"), text: __("Lager en postering for årets avskrivning av utstyr."), onclick: () => legacy.open_created_draft(null, "enk_norge.year_end.create_depreciation_journal_entry_draft", { company, income_year: 2026 }) },
-			{ title: __("Salg eller uttak av utstyr"), text: __("Når du har solgt utstyret eller tatt det ut av foretaket."), onclick: () => legacy.open_asset_disposal_dialog(company) },
-		])),
-		section(__("Eksport"), task_list([
-			{ title: __("Eksporter SAF-T"), text: __("Laster ned regnskapet som SAF-T-fil for en periode."), onclick: () => legacy.open_saft_dialog(company) },
-		])),
-	);
+function nav(active) {
+	return sub_nav([
+		{ label: __("Sjekkliste"), route: ["arsoppgjor"], active: active === "sjekkliste" },
+		{ label: __("Årsrapport"), route: ["arsoppgjor", "rapport"], active: active === "rapport" },
+		{ label: __("Utstyr og saldogrupper"), route: ["arsoppgjor", "utstyr"], active: active === "utstyr" },
+		{ label: __("SAF-T"), route: ["arsoppgjor", "saft"], active: active === "saft" },
+	], __("Årsoppgjør"));
+}
+
+export function render_year_end(app, parts) {
+	const [, page, detail] = parts;
+	if (page === "rapport") {
+		if (detail === "ny") return render_report_form(app);
+		if (detail) return render_report_detail(app, detail);
+		return render_report_list(app, nav("rapport"));
+	}
+	if (page === "utstyr") {
+		if (detail === "ny") return render_pool_form(app);
+		if (detail) return render_pool_detail(app, detail);
+		return render_pool_list(app, nav("utstyr"));
+	}
+	if (page === "avskrivning") return render_depreciation(app);
+	if (page === "avgang") return render_disposal(app);
+	if (page === "saft") return render_saft(app, nav("saft"));
+	return render_checklist(app, nav("sjekkliste"));
 }

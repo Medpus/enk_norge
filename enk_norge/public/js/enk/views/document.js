@@ -2,6 +2,9 @@
 // På mobil kommer høyrekolonnen først, med neste steg øverst.
 import { actions } from "../actions.js";
 import { page_header, skeleton_rows, state_block } from "../components.js";
+import { download_invoice_pdf } from "../editors/common.js";
+import { journal_route } from "../editors/journal.js";
+import { open_mail_panel } from "../editors/mail.js";
 import { doctype_label, document_href, esc, format_hours, format_money, status_label, user_date } from "../format.js";
 
 export function render_document(app, [doctype, name]) {
@@ -27,6 +30,7 @@ export function render_document(app, [doctype, name]) {
 }
 
 function draw(app, doc, back) {
+	const guard = app.guard();
 	const is_invoice = ["Sales Invoice", "Purchase Invoice"].includes(doc.doctype);
 	const needs_receipt = doc.doctype === "Purchase Invoice" && doc.docstatus === 0 && !doc.attachments.some((file) => file.is_private);
 	const label = doctype_label(doc.doctype, doc);
@@ -48,11 +52,26 @@ function draw(app, doc, back) {
 	side.append(
 		`<div class="enk-side-status">${status_label(doc.status, doc.payment_method)}</div>`,
 		guidance(doc, needs_receipt),
+		`<div class="enk-journal-missing"></div>`,
 		step_buttons(app, doc, next_steps(doc, needs_receipt), { reload, open_created }),
 		payments_html(doc),
+		mail_log_html(doc),
 		attachments_html(doc, needs_receipt),
 		footer_html(doc),
 	);
+	if (doc.doctype === "Journal Entry" && doc.docstatus === 0 && doc.edit) {
+		frappe.call({
+			method: "enk_norge.journal.other_entry_status",
+			args: { name: doc.name },
+			callback: (response) => {
+				if (!guard()) return;
+				const missing = response.message?.missing || [];
+				if (missing.length) {
+					side.find(".enk-journal-missing").html(`<p class="enk-guidance">${esc(__("Dette mangler før bilaget kan bokføres:"))}</p><ul class="enk-missing">${missing.map((text) => `<li>${esc(text)}</li>`).join("")}</ul>`);
+				}
+			},
+		});
+	}
 	side.find(".enk-upload-input").on("change", (event) => upload(doc, event.target, side, reload));
 	side.find("[data-delete]").on("click", () => frappe.confirm(
 		__("Vil du slette kladden? Den er ikke bokført, så ingenting i regnskapet endres."),
@@ -106,16 +125,19 @@ function guidance(doc, needs_receipt) {
 			? __("Legg ved bilde eller PDF av kvitteringen. Deretter kan du bokføre.")
 			: __("Dette er en kladd. Kontroller opplysningene og bokfør når alt stemmer.");
 		if (doc.doctype === "Sales Invoice") {
-			text += " " + __("Kladden er ikke sendt til kunden. Last ned PDF-en og send den selv etter bokføring.");
-		}
-		if (doc.payment_method === "Private") {
+			text += " " + __("Etter bokføring kan du sende fakturaen på e-post eller laste ned PDF-en.");
+			if (["Bank", "Card", "Vipps"].includes(doc.payment_method)) {
+				const way = { Bank: __("bank"), Card: __("kort"), Vipps: "Vipps" }[doc.payment_method];
+				text += " " + __("Salget er betalt med {0}. Betalingen registreres sammen med fakturaen når du bokfører.", [way]);
+			}
+		} else if (doc.doctype === "Purchase Invoice" && doc.payment_method === "Private") {
 			text += " " + __("Når du bokfører, registreres betalingen med egne penger på kvitteringsdatoen.");
-		} else if (doc.payment_method === "Bank") {
+		} else if (doc.doctype === "Purchase Invoice" && doc.payment_method === "Bank") {
 			text += " " + __("Når du bokfører, registreres betalingen fra foretakskontoen på kvitteringsdatoen.");
 		}
 	} else if (["unpaid", "overdue"].includes(doc.status)) {
 		text = doc.doctype === "Sales Invoice"
-			? __("Fakturaen er bokført. Last ned PDF-en og send den til kunden. Trykk «Merk som betalt» når pengene kommer inn.")
+			? __("Fakturaen er bokført. Send den til kunden på e-post, eller last ned PDF-en. Trykk «Merk som betalt» når pengene kommer inn.")
 			: __("Kjøpet er bokført. Trykk «Merk som betalt» når det er betalt.");
 	}
 	return text ? `<p class="enk-guidance">${esc(text)}</p>` : "";
@@ -128,10 +150,14 @@ function next_steps(doc, needs_receipt) {
 	const open = doc.docstatus === 1 && ["unpaid", "overdue"].includes(doc.status);
 	if (needs_receipt) primary.push({ key: "receipt" });
 	else if (doc.docstatus === 0 && doc.can_submit) primary.push({ key: "submit" });
+	const posted_sale = doc.doctype === "Sales Invoice" && doc.docstatus === 1;
+	if (open && posted_sale && !doc.is_return && !doc.sent_at) primary.push({ key: "send" });
 	if (open) primary.push({ key: (doc.currency || "NOK") === "NOK" ? "mark-paid" : "bank-payment" });
 	if (doc.docstatus === 1 && Number(doc.tax_pool_remaining) > 0) (primary.length ? other : primary).push({ key: "tax-pool" });
-	if (doc.edit) other.push({ key: "edit" });
+	if (doc.edit || doc.hours_edit) other.push({ key: "edit" });
 	if (doc.doctype === "Sales Invoice") other.push({ key: "pdf" });
+	if (posted_sale && !(primary.length && primary[0].key === "send")) other.push({ key: "send" });
+	if (posted_sale && doc.status === "overdue" && !doc.is_return) other.push({ key: "remind" });
 	if (doc.docstatus === 1 && ["Sales Invoice", "Purchase Invoice"].includes(doc.doctype) && !doc.is_return) {
 		if (doc.deferred && doc.doctype === "Sales Invoice") other.push({ key: "next-period" }, { key: "recognize" });
 		other.push({ key: "credit-note" });
@@ -147,6 +173,8 @@ const LABELS = () => ({
 	"tax-pool": __("Legg i saldogruppe"),
 	"edit": __("Rediger kladd"),
 	"pdf": __("Last ned PDF"),
+	"send": __("Send på e-post"),
+	"remind": __("Send purring"),
 	"next-period": __("Lag faktura for neste periode"),
 	"recognize": __("Inntektsfør opptjent del"),
 	"credit-note": __("Lag kreditnota"),
@@ -155,6 +183,8 @@ const LABELS = () => ({
 function step_buttons(app, doc, steps, { reload, open_created }) {
 	const labels = LABELS();
 	if (doc.doctype === "Sales Invoice" && doc.docstatus === 0) labels.pdf = __("Forhåndsvis PDF");
+	if (doc.is_return) labels.send = __("Send kreditnota");
+	else if (doc.sent_at) labels.send = __("Send på nytt");
 	const legacy = app.legacy;
 	const handlers = {
 		"submit": () => frappe.confirm(
@@ -170,16 +200,19 @@ function step_buttons(app, doc, steps, { reload, open_created }) {
 				},
 			}),
 		),
-		"pdf": () => {
-			const params = new URLSearchParams({ doctype: doc.doctype, name: doc.name, format: "ENK Faktura", no_letterhead: "1" });
-			window.open(`/api/method/frappe.utils.print_format.download_pdf?${params}`, "_blank", "noopener");
-		},
+		"pdf": () => download_invoice_pdf(doc),
+		"send": () => open_mail_panel(doc, "invoice", reload),
+		"remind": () => open_mail_panel(doc, "reminder", reload),
 		"bank-payment": () => window.enk_norge_actions.bank_payment(doc, open_created),
 		"mark-paid": () => legacy.open_mark_paid_dialog(doc, reload),
 		"credit-note": () => window.enk_norge_actions.credit_note(doc, open_created),
 		"recognize": () => window.enk_norge_actions.recognize_revenue(doc, open_created),
 		"tax-pool": () => legacy.open_add_to_tax_pool_dialog(doc, reload),
-		"edit": () => (doc.doctype === "Sales Invoice" ? actions.edit_sale(app, doc) : actions.edit_purchase(app, doc)),
+		"edit": () => {
+			if (doc.doctype === "Sales Invoice") actions.edit_sale(app, doc);
+			else if (doc.doctype === "Purchase Invoice") actions.edit_purchase(app, doc);
+			else app.go(journal_route(doc.name));
+		},
 		"next-period": () => frappe.call({
 			method: "enk_norge.documents.create_next_period",
 			args: { name: doc.name },
@@ -190,10 +223,12 @@ function step_buttons(app, doc, steps, { reload, open_created }) {
 	const button = ({ key }, primary) => (key === "receipt"
 		? `<label class="btn ${primary ? "btn-primary" : "btn-default"} enk-upload">${esc(labels[key])}
 			<input type="file" accept="image/*,application/pdf" class="enk-upload-input" aria-label="${esc(__("Velg bilde eller PDF av kvitteringen"))}"></label>`
-		: `<button type="button" class="btn ${primary ? "btn-primary" : "btn-default"}" data-step="${key}">${esc(labels[key])}</button>`);
+		: primary
+			? `<button type="button" class="btn btn-primary" data-step="${key}">${esc(labels[key])}</button>`
+			: `<button type="button" class="enk-action" data-step="${key}"><span>${esc(labels[key])}</span>${frappe.utils.icon("right", "sm")}</button>`);
 	const el = $(`<div class="enk-steps">
 		${steps.primary.map((step) => button(step, true)).join("")}
-		${steps.other.length ? `<div class="enk-steps-other">${steps.other.map((step) => button(step, false)).join("")}</div>` : ""}
+		${steps.other.length ? `<ul class="enk-actionlist" aria-label="${esc(__("Flere handlinger"))}">${steps.other.map((step) => `<li>${button(step, false)}</li>`).join("")}</ul>` : ""}
 	</div>`);
 	el.find("[data-step]").on("click", (event) => handlers[$(event.currentTarget).attr("data-step")]());
 	return el;
@@ -204,6 +239,14 @@ function payments_html(doc) {
 	return `<section class="enk-side-block"><h2>${__("Betalinger")}</h2><ul>${doc.payments.map((payment) => `<li>
 		<a href="${esc(document_href(payment.doctype, payment.name))}" data-enk-document="${esc(JSON.stringify([payment.doctype, payment.name]))}">${payment.doctype === "Journal Entry" ? __("Med egne penger") : doc.doctype === "Sales Invoice" ? __("Innbetalt") : __("Fra bankkontoen")} ${esc(user_date(payment.posting_date))}</a>
 		<span class="enk-muted">${esc(payment.name)}</span></li>`).join("")}</ul></section>`;
+}
+
+function mail_log_html(doc) {
+	if (!(doc.mail_log || []).length) return "";
+	const when = (value) => `${user_date(value.slice(0, 10))} ${value.slice(11, 16)}`;
+	return `<section class="enk-side-block"><h2>${__("Sendt på e-post")}</h2><ul>${doc.mail_log.map((entry) => `<li>
+		${esc(entry.kind === "reminder" ? __("Purring") : doc.is_return ? __("Kreditnota") : __("Faktura"))} ${esc(when(entry.sent_at))}
+		<span class="enk-muted">${esc(entry.recipients || "")}</span></li>`).join("")}</ul></section>`;
 }
 
 function attachments_html(doc, needs_receipt) {

@@ -1,7 +1,7 @@
 // Skjemaprimitiver for fulle sider: felt med etikett, hjelpetekst og feil, dato som tekstfelt,
 // beløpsfelt, valg, Link-felt, linjeredigerer for fakturaer og klebrig bunnlinje.
 import { next_id } from "./components.js";
-import { esc, format_nb_date, format_nok, format_plain, parse_nb_date, two_decimals } from "./format.js";
+import { esc, format_money, format_nb_date, format_plain, num, parse_nb_date, two_decimals } from "./format.js";
 
 // Godta både 1 200,50 og 1200.50. Gir NaN når teksten ikke er et tall, og null når den er tom.
 export function parse_amount(value) {
@@ -17,7 +17,9 @@ export function parse_amount(value) {
 //   Frappes datovelger brukes ikke, den kan låse siden (se CLAUDE.md).
 // - amount: get() gir tall, null når tomt og NaN når teksten ikke er et tall. Verdier fra API-et
 //   er tekst med punktum og gjøres om med Number() i set().
-// - link: Frappes Link-felt. on_new åpner «+ Ny» i listen; uten den skjules valget om å opprette.
+// - link: Frappes Link-felt. on_new(tekst, ferdig) åpner «+ Ny» i listen; uten den skjules valget om å opprette.
+//   filters kan være et objekt eller en funksjon som gir filtre. Linkkontrollen ligger på api.link_control.
+// - show(true/false) skjuler eller viser hele feltet. check_fields() hopper over skjulte felt.
 export function field({ type = "text", name, label, help = "", required = false, value = "", placeholder = "", options = [], doctype = "", filters = null, on_new = null, rows = 3, onchange = null }) {
 	const id = next_id(`enk-f-${name || type}`);
 	const help_id = `${id}-help`;
@@ -43,7 +45,7 @@ export function field({ type = "text", name, label, help = "", required = false,
 	} else if (type === "link") {
 		link_control = frappe.ui.form.make_control({
 			parent: control,
-			df: { fieldtype: "Link", options: doctype, fieldname: name || id, label, only_select: on_new ? 0 : 1, placeholder, get_query: filters ? () => ({ filters }) : undefined },
+			df: { fieldtype: "Link", options: doctype, fieldname: name || id, label, only_select: on_new ? 0 : 1, placeholder, get_query: filters ? () => ({ filters: typeof filters === "function" ? filters() : filters }) : undefined },
 			render_input: true,
 		});
 		if (on_new) link_control.new_doc = () => on_new(link_control.get_label_value?.() || "", (created) => link_control.set_value(created));
@@ -64,6 +66,14 @@ export function field({ type = "text", name, label, help = "", required = false,
 	const api = {
 		el,
 		input,
+		link_control,
+		show(on) {
+			el.prop("hidden", !on);
+			return api;
+		},
+		visible() {
+			return !el.closest("[hidden]").length;
+		},
 		get() {
 			if (type === "check") return input.prop("checked") ? 1 : 0;
 			if (type === "link") return link_control.get_value() || "";
@@ -142,6 +152,135 @@ export function form_section({ title = "", text = "" } = {}) {
 	return { el, body: el.find(".enk-form-grid") };
 }
 
+// Sammenleggbar seksjon for det som sjelden trengs. Gir { el, body, open() }.
+// Felt i en lukket seksjon valideres likevel (check_fields åpner seksjonen ved feil).
+export function advanced({ title, text = "", open = false }) {
+	const el = $(`<details class="enk-advanced">
+		<summary>${esc(title)}</summary>
+		${text ? `<p class="enk-section-text">${esc(text)}</p>` : ""}
+		<div class="enk-form-grid"></div>
+	</details>`);
+	el.prop("open", open);
+	return { el, body: el.find(".enk-form-grid"), open: () => el.prop("open", true) };
+}
+
+// Kontrollerer alle synlige felt, viser feilene ved feltene og flytter fokus til det første.
+export function check_fields(fields) {
+	let first = null;
+	for (const item of fields) {
+		if (!item.visible() || item.valid()) continue;
+		first = first || item;
+	}
+	if (!first) return true;
+	first.el.closest("details").prop("open", true);
+	first.focus();
+	first.el[0].scrollIntoView({ block: "center", behavior: "smooth" });
+	return false;
+}
+
+// Fil som lastes opp privat med en gang den velges. get() gir { name, file_url, file_name } eller null.
+// Bruk set_existing({ file_url, file_name }) for en fil som alt ligger på kladden.
+export function file_picker({ label, help = "", accept = "image/*,application/pdf", required = false }) {
+	const id = next_id("enk-file");
+	const el = $(`<div class="enk-field enk-field-file">
+		<label for="${id}">${esc(label)}${required ? ` <span class="enk-required" aria-hidden="true">*</span>` : ""}</label>
+		<div class="enk-file">
+			<span class="enk-file-name enk-muted">${esc(__("Ingen fil valgt"))}</span>
+			<label class="btn btn-default btn-sm enk-file-pick">${esc(__("Velg fil"))}<input type="file" id="${id}" accept="${esc(accept)}"></label>
+		</div>
+		${help ? `<p class="enk-help">${esc(help)}</p>` : ""}
+		<p class="enk-error" role="alert" hidden></p>
+	</div>`);
+	let file = null;
+	let existing = null;
+	const name = el.find(".enk-file-name");
+	const draw = (text) => name.text(text || __("Ingen fil valgt")).toggleClass("enk-muted", !text);
+	const api = {
+		el,
+		visible: () => !el.closest("[hidden]").length,
+		show(on) {
+			el.prop("hidden", !on);
+			return api;
+		},
+		set_error(text) {
+			el.addClass("has-error");
+			el.find(".enk-error").text(text).prop("hidden", false);
+		},
+		clear_error() {
+			el.removeClass("has-error");
+			el.find(".enk-error").text("").prop("hidden", true);
+		},
+		focus() {
+			el.find("input").trigger("focus");
+		},
+		set_existing(value) {
+			existing = value;
+			file = null;
+			draw(value?.file_name || value?.file_url?.split("/").pop());
+		},
+		valid() {
+			api.clear_error();
+			if (required && !file && !existing) {
+				api.set_error(__("Velg {0}.", [label.toLowerCase()]));
+				return false;
+			}
+			return true;
+		},
+		// Navnet på den private File-posten, også for en fil som alt lå på kladden.
+		async get() {
+			if (file) return file;
+			if (!existing) return null;
+			if (existing.name) return existing;
+			const found = await frappe.db.get_value("File", { file_url: existing.file_url }, ["name", "is_private", "file_name"]);
+			if (!found.message?.name || !found.message.is_private) {
+				api.set_error(__("Last opp filen på nytt som privat fil."));
+				return null;
+			}
+			existing = { name: found.message.name, file_url: existing.file_url, file_name: found.message.file_name };
+			return existing;
+		},
+	};
+	el.find("input").on("change", async (event) => {
+		const picked = event.target.files?.[0];
+		if (!picked) return;
+		api.clear_error();
+		if (picked.size > 10 * 1024 * 1024) {
+			api.set_error(__("Filen er større enn 10 MB. Velg en mindre fil."));
+			return;
+		}
+		draw(__("Laster opp {0}", [picked.name]));
+		try {
+			file = await upload_private(picked);
+			existing = null;
+			draw(file.file_name);
+		} catch (error) {
+			file = null;
+			draw(existing?.file_name);
+			api.set_error(__("Opplastingen feilet. Prøv igjen, eller velg en annen fil."));
+		}
+	});
+	return api;
+}
+
+// Laster en fil opp som privat. Med doctype og docname knyttes den til bilaget.
+export async function upload_private(picked, doctype = "", docname = "") {
+	const form = new FormData();
+	form.append("file", picked, picked.name);
+	form.append("is_private", "1");
+	form.append("folder", "Home/Attachments");
+	if (doctype && docname) {
+		form.append("doctype", doctype);
+		form.append("docname", docname);
+	}
+	const response = await fetch("/api/method/upload_file", {
+		method: "POST",
+		headers: { "X-Frappe-CSRF-Token": frappe.csrf_token, Accept: "application/json" },
+		body: form,
+	});
+	if (!response.ok) throw new Error(response.statusText);
+	return (await response.json()).message;
+}
+
 // Klebrig bunnlinje i skjema. actions: [{ label, primary, onclick }]. Gir { el, set_busy(bool) }.
 export function form_footer({ actions, note = "" }) {
 	const el = $(`<footer class="enk-form-footer"><div class="enk-form-footer-note">${note ? esc(note) : ""}</div><div class="enk-form-footer-actions"></div></footer>`);
@@ -164,20 +303,67 @@ export function form_footer({ actions, note = "" }) {
 // Fakturalinjer. Frappes tabellfelt blir for trangt på mobil, så vi tegner linjene selv.
 // registered: () => boolean, gir om foretaket er MVA-registrert (25 % MVA vises da i summen).
 // on_change: kalles med { net, vat, gross } hver gang noe endres.
+// options.products: () => Promise<[{ name, description, price }]> gir produktlisten til «Legg til fra produkter».
+// options.save_product({ description, unit_price }, ferdig(produkt)) lar brukeren lagre en linje som produkt.
+// set_context({ rate, currency }) bytter MVA-sats (prosent) og valuta i summen.
 export class InvoiceLines {
-	constructor(wrapper, registered, on_change) {
+	constructor(wrapper, registered, on_change, options = {}) {
 		this.wrapper = wrapper;
 		this.registered = registered;
 		this.on_change = on_change;
+		this.options = options;
+		this.rate = null;
+		this.currency = "NOK";
+		this.products = [];
 		this.wrapper.html(`<div class="enk-lines-editor">
 			<div class="enk-lines-head" aria-hidden="true"><span>${__("Beskrivelse")}</span><span>${__("Antall")}</span><span>${__("Pris")}</span><span>${__("Beløp")}</span><span></span></div>
 			<div class="enk-lines-rows"></div>
-			<button type="button" class="btn btn-default btn-sm enk-lines-add">${__("Legg til linje")}</button>
-			<div class="enk-lines-total" aria-live="polite"></div>
+			<div class="enk-lines-actions">
+				<button type="button" class="btn btn-default btn-sm enk-lines-add">${__("Legg til linje")}</button>
+				<div class="dropdown enk-products" hidden>
+					<button type="button" class="btn btn-default btn-sm" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">${__("Legg til fra produkter")} ${frappe.utils.icon("chevron-down", "xs")}</button>
+					<div class="dropdown-menu enk-products-menu" role="menu"></div>
+				</div>
+			</div>
+			<dl class="enk-lines-total" aria-live="polite"></dl>
 		</div>`);
 		this.rows = this.wrapper.find(".enk-lines-rows");
 		this.wrapper.find(".enk-lines-add").on("click", () => this.add(true));
 		this.add(false);
+		if (options.products) this.load_products();
+	}
+
+	async load_products() {
+		try {
+			this.products = (await this.options.products()) || [];
+		} catch (error) {
+			this.products = [];
+		}
+		this.draw_products();
+	}
+
+	draw_products() {
+		const holder = this.wrapper.find(".enk-products");
+		holder.prop("hidden", !this.products.length);
+		const menu = holder.find(".enk-products-menu").empty();
+		this.products.forEach((product, index) => {
+			$(`<button type="button" class="dropdown-item enk-product-item" role="menuitem" data-index="${index}">
+				<span>${esc(product.name)}</span><span class="enk-muted">${esc(format_money(product.price))}</span></button>`).appendTo(menu);
+		});
+		menu.off("click").on("click", ".enk-product-item", (event) => this.use_product(this.products[Number($(event.currentTarget).attr("data-index"))]));
+		this.rows.children().each((_, el) => this.refresh_row($(el)));
+	}
+
+	use_product(product) {
+		let row = this.rows.children().last();
+		if (row.find(".enk-line-desc").val().trim() || row.find(".enk-line-rate").val().trim()) {
+			this.add(false);
+			row = this.rows.children().last();
+		}
+		row.find(".enk-line-desc").val(product.description || product.name).trigger("input");
+		row.find(".enk-line-rate").val(format_plain(num(product.price)));
+		this.update();
+		row.find(".enk-line-qty").trigger("focus").trigger("select");
 	}
 
 	add(focus) {
@@ -187,6 +373,7 @@ export class InvoiceLines {
 			<input class="form-control enk-line-rate" inputmode="decimal" placeholder="0" aria-label="${__("Pris per enhet")}">
 			<span class="enk-line-sum" aria-label="${__("Beløp")}"></span>
 			<button type="button" class="btn btn-xs btn-default enk-line-remove" aria-label="${__("Fjern linjen")}">${frappe.utils.icon("close", "xs")}</button>
+			<div class="enk-line-extra" hidden><button type="button" class="btn btn-link btn-xs enk-line-save-product">${__("Lagre som produkt")}</button></div>
 		</div>`);
 		row.find("input, textarea").on("input", () => this.update());
 		row.find(".enk-line-desc").on("input", (event) => {
@@ -198,9 +385,35 @@ export class InvoiceLines {
 			else row.find("textarea, .enk-line-rate").val("");
 			this.update();
 		});
+		row.find(".enk-line-save-product").on("click", () => {
+			const description = row.find(".enk-line-desc").val().trim();
+			const price = this.parse(row.find(".enk-line-rate").val());
+			this.options.save_product?.({ description, unit_price: price }, (product) => {
+				this.products.push(product);
+				this.draw_products();
+			});
+		});
 		this.rows.append(row);
 		this.update();
 		if (focus) row.find(".enk-line-desc").trigger("focus");
+	}
+
+	// Tilbyr «Lagre som produkt» når linjen har tekst og pris og ikke alt er et produkt.
+	refresh_row(row) {
+		const description = row.find(".enk-line-desc").val().trim();
+		const price = this.parse(row.find(".enk-line-rate").val());
+		const known = this.products.some((product) => (product.description || product.name) === description || product.name === description);
+		row.find(".enk-line-extra").prop("hidden", !(this.options.save_product && description && price > 0 && !known));
+	}
+
+	set_context({ rate = null, currency = "NOK" } = {}) {
+		this.rate = rate;
+		this.currency = currency || "NOK";
+		this.update();
+	}
+
+	vat_percent() {
+		return this.rate !== null ? this.rate : this.registered() ? 25 : 0;
 	}
 
 	parse(value) {
@@ -215,7 +428,7 @@ export class InvoiceLines {
 			const amount = this.parse(row.find(".enk-line-qty").val()) * this.parse(row.find(".enk-line-rate").val());
 			if (Number.isFinite(amount)) net += amount;
 		});
-		const vat = this.registered() ? net * 0.25 : 0;
+		const vat = net * this.vat_percent() / 100;
 		return { net, vat, gross: net + vat };
 	}
 
@@ -223,13 +436,16 @@ export class InvoiceLines {
 		this.rows.children().each((_, el) => {
 			const row = $(el);
 			const amount = this.parse(row.find(".enk-line-qty").val()) * this.parse(row.find(".enk-line-rate").val());
-			row.find(".enk-line-sum").text(Number.isFinite(amount) ? format_nok(amount) : "");
+			row.find(".enk-line-sum").text(Number.isFinite(amount) ? format_money(amount, this.currency) : "");
+			this.refresh_row(row);
 		});
-		const { net, gross } = this.totals();
-		this.wrapper.find(".enk-lines-total").html(this.registered()
-			? `<span>${__("Sum eks. MVA")}</span><strong>${format_nok(net)}</strong><span>${__("Med 25 % MVA")}</span><strong>${format_nok(gross)}</strong>`
-			: `<span>${__("Å betale")}</span><strong>${format_nok(net)}</strong>`);
-		this.on_change?.({ net, vat: gross - net, gross });
+		const { net, vat, gross } = this.totals();
+		const percent = this.vat_percent();
+		const money = (value) => esc(format_money(value, this.currency));
+		this.wrapper.find(".enk-lines-total").html(percent
+			? `<div><dt>${__("Sum eks. MVA")}</dt><dd>${money(net)}</dd></div><div><dt>${__("MVA {0} %", [percent])}</dt><dd>${money(vat)}</dd></div><div class="is-total"><dt>${__("Å betale")}</dt><dd>${money(gross)}</dd></div>`
+			: `<div class="is-total"><dt>${__("Å betale")}</dt><dd>${money(net)}</dd></div>`);
+		this.on_change?.({ net, vat, gross });
 	}
 
 	fill(items = []) {
@@ -237,7 +453,7 @@ export class InvoiceLines {
 		for (const item of items) {
 			this.add(false);
 			const row = this.rows.children().last();
-			row.find(".enk-line-desc").val(item.description || "");
+			row.find(".enk-line-desc").val(item.description || "").trigger("input");
 			row.find(".enk-line-qty").val(format_plain(item.quantity));
 			row.find(".enk-line-rate").val(format_plain(item.unit_price));
 		}

@@ -1,9 +1,18 @@
 // Kjøp: kjøp og utgifter med faner.
 import { actions } from "../actions.js";
 import { format_nok } from "../format.js";
+import { render_purchase_form } from "../editors/purchase.js";
 import { render_invoice_list } from "./invoice_list.js";
 
-export function render_purchases(app) {
+export function render_purchases(app, parts = []) {
+	if (parts[1] === "ny") {
+		render_purchase_form(app);
+		return;
+	}
+	if (parts[1] && parts[2] === "rediger") {
+		render_purchase_form(app, parts[1]);
+		return;
+	}
 	render_invoice_list(app, {
 		kind: "purchases",
 		variant: "purchases",

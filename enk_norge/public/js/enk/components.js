@@ -285,7 +285,7 @@ export function quick_search({ sources, onopen }) {
 	const id = next_id("enk-quick");
 	const el = $(`<div class="enk-quick">
 		<input type="search" class="form-control" role="combobox" aria-expanded="false" aria-controls="${id}" aria-autocomplete="list"
-			autocomplete="off" placeholder="${esc(__("Søk i bilag og kontakter"))}" aria-label="${esc(__("Hurtigsøk"))}">
+			autocomplete="off" placeholder="${esc(__("Søk i bilag, kontakter, produkter og prosjekter"))}" aria-label="${esc(__("Hurtigsøk"))}">
 		<div class="enk-quick-results" id="${id}" role="listbox" hidden></div>
 	</div>`);
 	const input = el.find("input");

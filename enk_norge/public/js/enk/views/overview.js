@@ -1,5 +1,6 @@
 // Oversikt: hva som venter, nøkkeltall, MVA-grensen, graf og kostnader per type.
 import { actions } from "../actions.js";
+import { journal_menu_item } from "../editors/journal.js";
 import { error_state, page_header, section, skeleton_rows, stat_row, task_list } from "../components.js";
 import { esc, format_nok, num, short_nok } from "../format.js";
 
@@ -21,6 +22,8 @@ export function render_overview(app) {
 				{ label: __("Faktura"), onclick: () => actions.new_sale(app) },
 				{ label: __("Kjøp eller utgift"), onclick: () => actions.new_purchase(app) },
 				{ label: __("Timer"), onclick: () => actions.log_hours(app) },
+				{ label: __("Tilbud"), onclick: () => app.go(["salg", "tilbud", "ny"]) },
+				journal_menu_item(app),
 				{ label: __("Kunde"), onclick: () => actions.new_customer(app, () => app.go(["kontakter"])) },
 				{ label: __("Leverandør"), onclick: () => actions.new_supplier(app, () => app.go(["kontakter", { fane: "leverandorer" }])) },
 			],
