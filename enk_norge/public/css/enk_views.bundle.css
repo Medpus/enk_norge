@@ -158,7 +158,7 @@
 }
 
 .enk-month:focus-visible .enk-hit {
-	stroke: var(--primary);
+	stroke: var(--heading-color);
 	stroke-width: 1.5;
 }
 

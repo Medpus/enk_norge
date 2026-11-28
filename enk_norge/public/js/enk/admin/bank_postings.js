@@ -6,10 +6,20 @@ import { document_href, esc, num, user_date } from "../format.js";
 
 const PAGE = 50;
 
-function title(row) {
-	if (row.party) return row.direction === "in" ? __("Innbetaling fra {0}", [row.party]) : __("Utbetaling til {0}", [row.party]);
-	if (row.text) return row.text;
-	return row.doctype === "Payment Entry" ? __("Betaling") : __("Postering");
+// ERPNexts egne merknader er engelsk tekst («Amount NOK 13200.0 received from ...») og vises ikke.
+const ENGLISH_REMARK = /^Amount [A-Z]{3} [\d.,]+ (received from|paid to)/;
+
+// Tittel og dempet referanse. Referansen står bare med når den ikke alt er en del av tittelen.
+function title_parts(row) {
+	const text = ENGLISH_REMARK.test(row.text || "") ? "" : (row.text || "").trim();
+	if (row.party) {
+		const head = row.direction === "in" ? __("Innbetaling fra {0}", [row.party]) : __("Utbetaling til {0}", [row.party]);
+		return { head, note: text };
+	}
+	const reference = (row.reference || "").trim();
+	if (text && reference && text.endsWith(reference)) return { head: text.slice(0, -reference.length).trim() || text, note: reference };
+	if (text) return { head: text, note: "" };
+	return { head: row.doctype === "Payment Entry" ? __("Betaling") : __("Postering"), note: reference };
 }
 
 export function render_postings(ctx, panel) {
@@ -28,12 +38,15 @@ export function render_postings(ctx, panel) {
 				{ label: __("Beløp"), align: "end" },
 				{ label: __("Mot banken") },
 			],
-			rows: rows.map((row) => [
-				{ html: `<a href="${esc(document_href(row.doctype, row.name))}" data-enk-document="${esc(JSON.stringify([row.doctype, row.name]))}" title="${esc(row.name)}">${esc(title(row))}</a>${row.party && row.text ? `<small class="enk-muted"> ${esc(row.text)}</small>` : ""}` },
+			rows: rows.map((row) => {
+				const parts = title_parts(row);
+				return [
+				{ html: `<a href="${esc(document_href(row.doctype, row.name))}" data-enk-document="${esc(JSON.stringify([row.doctype, row.name]))}" title="${esc(row.name)}">${esc(parts.head)}</a>${parts.note ? `<small class="enk-muted">${esc(parts.note)}</small>` : ""}` },
 				user_date(row.date),
 				{ html: `<span class="${num(row.amount) < 0 ? "enk-negative" : ""}">${esc(signed_amount(row.amount))}<span class="enk-sr"> ${esc(row.direction === "out" ? __("ut") : __("inn"))}</span></span>` },
 				{ html: row.reconciled ? `<span class="indicator-pill green enk-status">${esc(__("Avstemt"))}</span>` : `<span class="indicator-pill orange enk-status">${esc(__("Ikke avstemt"))}</span>` },
-			]),
+			];
+			}),
 		}));
 	};
 	const load = async () => {

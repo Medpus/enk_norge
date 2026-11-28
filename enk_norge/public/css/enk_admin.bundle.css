@@ -458,14 +458,14 @@
 }
 
 .enk-step.is-current .enk-step-number {
-	border-color: var(--primary);
-	background: var(--primary);
+	border-color: var(--heading-color);
+	background: var(--heading-color);
 	color: var(--neutral, #fff);
 }
 
 .enk-step.is-complete .enk-step-number {
-	border-color: var(--primary);
-	color: var(--primary);
+	border-color: var(--heading-color);
+	color: var(--heading-color);
 }
 
 @media (max-width: 768px) {
@@ -842,8 +842,17 @@
 }
 
 .enk-postings td:nth-child(2),
-.enk-postings td:nth-child(4) {
+.enk-postings td:nth-child(4),
+.enk-postings .enk-status {
 	white-space: nowrap;
+	overflow-wrap: normal;
+}
+
+@media (min-width: 769px) {
+	.enk-postings td:nth-child(2) {
+		width: 8rem;
+		min-width: 8rem;
+	}
 }
 
 .enk-postings small {

@@ -3,7 +3,7 @@
 import { call } from "./common.js";
 import { error_state, skeleton_rows, state_block } from "../components.js";
 import { parse_amount } from "../forms.js";
-import { document_href, esc, format_nok, num, user_date } from "../format.js";
+import { display_number, document_href, esc, format_nok, num, user_date } from "../format.js";
 
 const API = "enk_norge.bank_reconcile.";
 const PAGE = 50;
@@ -15,7 +15,13 @@ const CONFIDENCE = () => ({
 
 export function signed_amount(amount) {
 	const value = num(amount);
-	return `${value < 0 ? "−" : "+"}${Math.abs(value).toLocaleString("nb-NO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kr`;
+	return `${value < 0 ? "−" : "+"}${format_nok(Math.abs(value))}`;
+}
+
+// Forslagets tittel med kort bilagsnummer. Rå serienavn (ACC-PINV-...) vises ikke.
+export function suggestion_title(item) {
+	if (item.kind === "invoice") return `${voucher_label(item.doctype)} ${display_number(item.name, item.bill_no)}, ${item.party}`;
+	return [voucher_label(item.doctype), item.party || item.text].filter(Boolean).join(", ");
 }
 
 function amount_html(line) {
@@ -127,7 +133,7 @@ function open_row(ctx, line) {
 	const heading = (text) => menu.push({ heading: text });
 	if (line.suggestions.length > 1) {
 		heading(__("Andre forslag"));
-		for (const item of line.suggestions.slice(1)) menu.push({ label: item.title, onclick: () => confirm_suggestion(item) });
+		for (const item of line.suggestions.slice(1)) menu.push({ label: suggestion_title(item), onclick: () => confirm_suggestion(item) });
 	}
 	if (top?.kind === "invoice") {
 		menu.push({ label: __("Bekreft med gebyr"), onclick: () => fee_dialog(top) });
@@ -148,9 +154,9 @@ function open_row(ctx, line) {
 
 	const confirm_suggestion = (item) => {
 		if (item.kind === "payment") {
-			run("link_existing", { doctype: item.doctype, name: item.name }, __("Koblet til {0}.", [esc(item.title)]));
+			run("link_existing", { doctype: item.doctype, name: item.name }, __("Koblet til {0}.", [esc(suggestion_title(item))]));
 		} else {
-			run("confirm_match", { doctype: item.doctype, name: item.name, fee: "0" }, __("Betaling bokført for {0}.", [esc(item.title)]));
+			run("confirm_match", { doctype: item.doctype, name: item.name, fee: "0" }, __("Betaling bokført for {0}.", [esc(suggestion_title(item))]));
 		}
 	};
 	const fee_dialog = (item) => {
@@ -166,7 +172,7 @@ function open_row(ctx, line) {
 					frappe.show_alert({ message: __("Skriv gebyret som et tall, for eksempel 25,00."), indicator: "red" });
 					return false;
 				}
-				run("confirm_match", { doctype: item.doctype, name: item.name, fee: fee.toFixed(2) }, __("Betaling med gebyr bokført for {0}.", [esc(item.title)]));
+				run("confirm_match", { doctype: item.doctype, name: item.name, fee: fee.toFixed(2) }, __("Betaling med gebyr bokført for {0}.", [esc(suggestion_title(item))]));
 			},
 		});
 	};
@@ -206,8 +212,8 @@ function open_row(ctx, line) {
 	if (top) {
 		const [label, color] = CONFIDENCE()[top.confidence] || CONFIDENCE().low;
 		const what = top.kind === "invoice" && top.partial
-			? __("{0}. Delbetaling {1} av {2}", [top.title, format_nok(num(top.amount)), format_nok(num(top.outstanding))])
-			: top.title;
+			? __("{0}. Delbetaling {1} av {2}", [suggestion_title(top), format_nok(num(top.amount)), format_nok(num(top.outstanding))])
+			: suggestion_title(top);
 		suggest.append($(`<div class="enk-recon-pick">
 			<p class="enk-recon-title"><span class="enk-recon-label">${esc(__("Forslag"))}</span> ${document_link(top.doctype, top.name, what)} <span class="indicator-pill ${color} enk-status">${esc(label)}</span></p>
 			<p class="enk-recon-why">${esc(top.reasons.join(". "))}.</p>

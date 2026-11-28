@@ -225,9 +225,11 @@
 	margin-top: 6px;
 }
 
+/* Desks --primary er nesten svart i mørkt tema, så valgt tilstand bruker overskriftsfargen. */
 .enk-due-buttons .btn[aria-pressed="true"] {
-	border-color: var(--primary);
-	color: var(--primary);
+	border-color: var(--heading-color);
+	background: var(--subtle-fg, var(--control-bg));
+	color: var(--heading-color);
 }
 
 /* Sammenleggbar seksjon */
@@ -267,7 +269,7 @@
 }
 
 .enk-advanced > summary:focus-visible {
-	outline: 2px solid var(--primary);
+	outline: 2px solid var(--heading-color);
 	outline-offset: 2px;
 }
 
@@ -411,11 +413,11 @@
 
 .enk-dropzone:hover,
 .enk-dropzone.is-over {
-	border-color: var(--primary);
+	border-color: var(--heading-color);
 }
 
 .enk-dropzone:focus-within {
-	outline: 2px solid var(--primary);
+	outline: 2px solid var(--heading-color);
 	outline-offset: 2px;
 }
 
@@ -1010,7 +1012,7 @@
 .enk-line-extra .btn-link {
 	padding: 0;
 	background: none;
-	color: var(--primary);
+	color: var(--heading-color);
 	font-size: var(--text-sm, 12px);
 }
 

@@ -17,7 +17,7 @@
 .enk-norge-page a:focus-visible,
 .enk-norge-page button:focus-visible,
 .enk-norge-page [tabindex]:focus-visible {
-	outline: 2px solid var(--primary);
+	outline: 2px solid var(--heading-color);
 	outline-offset: 2px;
 }
 
@@ -161,7 +161,7 @@
 }
 
 .enk-tab[aria-selected="true"] {
-	border-bottom-color: var(--primary);
+	border-bottom-color: var(--heading-color);
 	color: var(--heading-color);
 }
 
@@ -637,7 +637,7 @@
 }
 
 .enk-upload:focus-within {
-	outline: 2px solid var(--primary);
+	outline: 2px solid var(--heading-color);
 	outline-offset: 2px;
 }
 
@@ -890,6 +890,11 @@
 }
 
 @media (max-width: 768px) {
+	/* Desks eget søk ligger i topplinjen på mobil. Et ekstra forstørrelsesglass i sidehodet blir bare et dobbelt. */
+	.enk-quick {
+		display: none;
+	}
+
 	/* Ikon i sidehodet. Feltet åpnes over sidehodet, så det aldri ligger mellom tittel og innhold. */
 	.enk-quick {
 		position: static;
