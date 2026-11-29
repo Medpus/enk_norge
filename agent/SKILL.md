@@ -12,6 +12,8 @@ Frappe-metoder eller direkte skriving til doctyper.
 
 Miljøvariabler: `ENK_URL`, `ENK_API_KEY`, `ENK_API_SECRET`. Valgfritt: `ENK_COMPANY` (standard foretak,
 settes inn når kallet mangler `company`) og `ENK_HOST_HEADER` (når sitet nås via intern URL).
+En installasjon kan legge en wrapper ved siden av skriptet som laster nøkkelen fra en privat fil og
+kaller `enk.mjs`. Finnes den, bruk den i stedet for `node enk.mjs`. Les aldri ut eller vis nøkkelen.
 
 ```bash
 node enk.mjs call <metode> '<json>'        # eller @fil.json. Svaret skrives som JSON til stdout
