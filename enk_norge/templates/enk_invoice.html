@@ -4,12 +4,10 @@
 {% set seller = issuer.company_name or doc.company %}
 {% set seller_email = issuer.email or frappe.db.get_value('Company', doc.company, 'email') %}
 {# Valutakoden skrives ut, ikke «kr», så det er tydelig at beløpene er i NOK. #}
-{% macro hrs(value) %}{{ frappe.utils.fmt_money(value, precision=(0 if value == (value | int) else 2)) }}{% endmacro %}
 {% macro money(value) %}{{ doc.currency }} {{ frappe.utils.fmt_money(value, precision=2) }}{% endmacro %}
 {% set org = enk_format_number(issuer.organization_number, 'org') %}
 {% set account = enk_format_number(issuer.bank_account, 'account') %}
 {% set lines_text = doc.items | map(attribute='description') | join('\n') %}
-{% set timelist = enk_invoice_timesheet(doc) %}
 {% set show_delivery = doc.enk_delivery_description and doc.enk_delivery_description.strip() != lines_text.strip() %}
 <style>
   /* Plass nederst på hver side til betalingsinformasjon og foretaksopplysninger i bunnteksten. */
@@ -51,12 +49,6 @@
   .enk-invoice .terms { margin-top: 14px; font-size: 8.5pt; line-height: 1.5; }
   .enk-invoice .company { margin-top: 18px; margin-bottom: 10mm; font-size: 8.5pt; line-height: 1.5; }
   .enk-invoice .company td { padding-right: 16px !important; }
-  .enk-invoice.tl-page { page-break-before: always; }
-  .enk-invoice .tl-title { font-size: 16pt; font-weight: 700; line-height: 1.1; }
-  .enk-invoice .tl-sub { margin-top: 4px; }
-  .enk-invoice .tl-sum td { padding: 8px 8px 0 0 !important; font-weight: 700; border-top: 1.5px solid #1f2328; }
-  .enk-invoice .tl-sum td.num { padding-right: 0 !important; }
-  .enk-invoice .tl-rates { margin-top: 24px; width: 60%; margin-left: auto; page-break-inside: avoid; }
 </style>
 <div class="enk-invoice">
   <table class="top">
@@ -127,58 +119,6 @@
   {% if doc.enk_tax_treatment == 'Export services' %}<p class="note">Fjernleverbar tjeneste til mottaker utenfor merverdiavgiftsområdet. Fritatt etter merverdiavgiftsloven § 6-22.</p>{% endif %}
   {% if doc.enk_tax_treatment == 'Exempt' %}<p class="note">Unntatt fra MVA: {{ doc.enk_tax_reason | e }}</p>{% endif %}
 </div>
-
-{% if timelist %}
-<div class="enk-invoice tl-page">
-  <div class="tl-title">Timeliste</div>
-  <div class="tl-sub muted">Gjelder {{ 'kreditnota' if doc.is_return else 'faktura' }} {{ doc.name | e }} til {{ buyer.name | e }}</div>
-  <table class="lines">
-    <thead>
-      <tr>
-        <th>Dato</th>
-        <th>Beskrivelse</th>
-        {% if timelist.show_project %}<th>Prosjekt</th>{% endif %}
-        <th class="num">Timer</th>
-        <th class="num">Timepris</th>
-        <th class="num">Beløp</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for row in timelist.rows %}
-      <tr>
-        <td style="white-space: nowrap;">{{ frappe.utils.formatdate(row.date, 'dd.MM.yyyy') }}</td>
-        <td class="desc">{{ row.description | striptags | e }}</td>
-        {% if timelist.show_project %}<td>{{ row.project | e }}</td>{% endif %}
-        <td class="num">{{ hrs(row.hours) }}</td>
-        <td class="num">{{ frappe.utils.fmt_money(row.rate, precision=2) }}</td>
-        <td class="num">{{ frappe.utils.fmt_money(row.amount, precision=2) }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-    <tfoot>
-      <tr class="tl-sum">
-        <td colspan="{{ 3 if timelist.show_project else 2 }}">Sum</td>
-        <td class="num">{{ hrs(timelist.hours) }}</td>
-        <td></td>
-        <td class="num">{{ money(timelist.amount) }}</td>
-      </tr>
-    </tfoot>
-  </table>
-  {% if timelist.rates | length > 1 %}
-  <table class="lines tl-rates">
-    <thead>
-      <tr><th>Per timepris</th><th class="num">Timer</th><th class="num">Beløp</th></tr>
-    </thead>
-    <tbody>
-      {% for rate in timelist.rates %}
-      <tr><td>kr {{ frappe.utils.fmt_money(rate.rate, precision=2) }} per time</td><td class="num">{{ hrs(rate.hours) }}</td><td class="num">{{ frappe.utils.fmt_money(rate.amount, precision=2) }}</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% endif %}
-  <p class="note muted">Beløpene er oppgitt uten merverdiavgift.</p>
-</div>
-{% endif %}
 
 {# Bunnteksten gjentas nederst på hver side når fakturaen blir lang. #}
 <div id="footer-html">

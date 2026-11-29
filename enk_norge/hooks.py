@@ -283,7 +283,7 @@ for report in ('ENK Year Report', 'ENK VAT Return'):
 
 setup_wizard_requires = 'assets/enk_norge/js/enk_setup.js'
 
-jinja = {'methods': ['enk_norge.printing.enk_invoice_issuer', 'enk_norge.printing.enk_invoice_buyer', 'enk_norge.printing.enk_invoice_timesheet', 'enk_norge.printing.enk_format_number']}
+jinja = {'methods': ['enk_norge.printing.enk_invoice_issuer', 'enk_norge.printing.enk_invoice_buyer', 'enk_norge.printing.enk_format_number']}
 
 app_include_js = ['/assets/enk_norge/js/enk_actions.js']
 
@@ -306,7 +306,10 @@ doc_events['Process Deferred Accounting'] = {
 }
 
 
-doc_events['Sales Invoice']['on_submit'] = 'enk_norge.deferrals.sync_credit_reversal'
+doc_events['Sales Invoice']['on_submit'] = [
+	'enk_norge.deferrals.sync_credit_reversal',
+	'enk_norge.printing.attach_timesheet_on_submit',
+]
 doc_events['Sales Invoice']['before_cancel'] = [
 	'enk_norge.validation.validate_transaction',
 	'enk_norge.deferrals.sync_credit_reversal',

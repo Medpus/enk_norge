@@ -300,45 +300,99 @@ class HoursTest(unittest.TestCase):
 		self.assertEqual({row["state"] for row in self.listed()}, {"billed"})
 		self.assertNotIn("hours_edit", documents.get_document("Sales Invoice", draft["name"]))
 
-	def test_pdf_html_has_timelist_that_matches_hour_lines(self):
+	def timesheet_invoice(self):
 		customer = self.customer()
 		self.log(customer, "2026-09-01", "2", rate="1000", description="Analyse")
 		self.log(customer, "2026-09-02", "1.5", rate="1000", description="Utvikling")
 		self.log(customer, "2026-09-03", "4", rate="800", description="Rådgivning")
 		timesheet = self.listed()[0]["timesheet"]
-		draft = self.invoice(timesheet, extra_lines=self.extras())
+		return self.invoice(timesheet, extra_lines=self.extras())
+
+	def test_invoice_html_has_no_timelist_and_timesheet_html_matches_hour_lines(self):
+		from enk_norge.printing import enk_invoice_timesheet, timesheet_html
+
+		draft = self.timesheet_invoice()
 		for stage in ("draft", "posted"):
 			if stage == "posted":
 				documents.submit_document("Sales Invoice", draft["name"])
 			html = self.html(draft["name"])
-			self.assertEqual(html.count("tl-page"), 2, stage)  # stilregel og elementet
-			timelist = html.split('<div class="enk-invoice tl-page">')[1].split('id="footer-html"')[0]
-			for text in ("Timeliste", "Analyse", "Utvikling", "Rådgivning", "01.09.2026", "03.09.2026", "Per timepris"):
-				self.assertIn(text, timelist, stage)
-			# Ekstralinjene hører ikke hjemme på timelisten, men står på selve fakturaen.
-			self.assertNotIn("Reise til kunde", timelist)
-			self.assertIn("Reise til kunde", html.split('<div class="enk-invoice tl-page">')[0])
-		from enk_norge.printing import enk_invoice_timesheet
-
+			self.assertNotIn("tl-", html, stage)
+			self.assertNotIn("Timeliste", html, stage)
+			self.assertIn("Reise til kunde", html, stage)
+			sheet = timesheet_html(frappe.get_doc("Sales Invoice", draft["name"]))
+			for text in (
+				"Timeliste", "Vedlegg til faktura " + draft["name"], "Analyse", "Utvikling", "Rådgivning",
+				"01.09.2026", "03.09.2026", "Sum timer", "Timepris",
+			):
+				self.assertIn(text, sheet, stage)
+			self.assertNotIn("Reise til kunde", sheet, stage)
+			self.assertRegex(sheet, r"Sum timer</td>\s*<td class=\"num\">7[.,]5", stage)
+			# Ingen beløp, MVA eller betalingsinfo, og ingen eksterne ressurser.
+			for text in ("Beløp", "MVA", "NOK", "kr ", "Betaling", "Kontonummer", "http", "<link"):
+				self.assertNotIn(text, sheet, stage)
 		invoice = frappe.get_doc("Sales Invoice", draft["name"])
 		data = enk_invoice_timesheet(invoice)
 		hour_lines = [row for row in invoice.items if not row.enk_extra_line]
 		self.assertEqual(data.hours, sum(row.qty for row in hour_lines))
-		self.assertEqual(data.hours, 7.5)
 		self.assertEqual(data.amount, sum(row.amount for row in hour_lines))
-		self.assertEqual(data.amount, 2 * 1000 + 1.5 * 1000 + 4 * 800)
 		self.assertEqual([(row.rate, row.hours, row.amount) for row in data.rates], [(800, 4, 3200), (1000, 3.5, 3500)])
 		self.assertEqual(len(data.rows), 3)
 		self.assertEqual(data.rows[0].date.isoformat(), "2026-09-01")
-		# Kreditnota viser ikke timelisten.
-		credit = create_credit_note("Sales Invoice", draft["name"], "2026-10-01")
-		self.assertIsNone(enk_invoice_timesheet(frappe.get_doc("Sales Invoice", credit["name"])))
-		self.assertNotIn("tl-page", self.html(credit["name"]).replace(".enk-invoice.tl-page", ""))
 
-	def test_invoice_without_hours_has_no_timelist(self):
+	def test_timesheet_html_hides_rate_column_with_single_rate(self):
+		from enk_norge.printing import timesheet_html
+
+		customer = self.customer()
+		self.log(customer, "2026-09-01", "2")
+		draft = self.invoice(self.listed()[0]["timesheet"])
+		sheet = timesheet_html(frappe.get_doc("Sales Invoice", draft["name"]))
+		self.assertNotIn("Timepris", sheet)
+		self.assertNotIn("Prosjekt", sheet)
+
+	def test_posting_attaches_exactly_one_private_timesheet_pdf(self):
+		from enk_norge.printing import attach_timesheet, download_timesheet, timesheet_pdf
+
+		draft = self.timesheet_invoice()
+		self.assertTrue(timesheet_pdf(frappe.get_doc("Sales Invoice", draft["name"])).startswith(b"%PDF"))
+		documents.submit_document("Sales Invoice", draft["name"])
+		invoice = frappe.get_doc("Sales Invoice", draft["name"])
+		filters = {"attached_to_doctype": "Sales Invoice", "attached_to_name": invoice.name, "file_name": ["like", "Timeliste-%"]}
+		files = frappe.get_all("File", filters=filters, fields=["file_name", "is_private"])
+		self.assertEqual(len(files), 1)
+		self.assertEqual(files[0].is_private, 1)
+		self.assertRegex(files[0].file_name, r"^Timeliste-.*\.pdf$")
+		# Ny kjøring lager ikke en kopi.
+		self.assertIsNone(attach_timesheet(invoice))
+		self.assertEqual(len(frappe.get_all("File", filters=filters)), 1)
+		download_timesheet(invoice.name)
+		self.assertEqual(frappe.local.response.filename, f"Timeliste-{invoice.name}.pdf")
+		self.assertTrue(frappe.local.response.filecontent.startswith(b"%PDF"))
+
+	def test_mail_defaults_lists_both_files(self):
+		from enk_norge import mailing
+
+		draft = self.timesheet_invoice()
+		documents.submit_document("Sales Invoice", draft["name"])
+		result = mailing.mail_defaults("Sales Invoice", draft["name"])
+		self.assertEqual(result["filename"], f"{draft['name']}.pdf og Timeliste-{draft['name']}.pdf")
+		self.assertEqual(result["attachments"], [f"{draft['name']}.pdf", f"Timeliste-{draft['name']}.pdf"])
+
+	def test_credit_note_and_invoice_without_hours_have_no_timesheet(self):
+		from enk_norge import mailing
 		from enk_norge.api import create_sale
-		from enk_norge.printing import enk_invoice_timesheet
+		from enk_norge.printing import download_timesheet, enk_invoice_timesheet, timesheet_pdf
 
+		draft = self.timesheet_invoice()
+		documents.submit_document("Sales Invoice", draft["name"])
+		credit = create_credit_note("Sales Invoice", draft["name"], "2026-10-01")
+		credit_doc = frappe.get_doc("Sales Invoice", credit["name"])
+		self.assertIsNone(enk_invoice_timesheet(credit_doc))
+		self.assertIsNone(timesheet_pdf(credit_doc))
+		self.assertNotIn("attachments", mailing.mail_defaults("Sales Invoice", credit["name"]))
+		with self.assertRaises(frappe.ValidationError):
+			download_timesheet(credit["name"])
+		documents.submit_document("Sales Invoice", credit["name"])
+		self.assertFalse(frappe.db.exists("File", {"attached_to_name": credit["name"], "file_name": ["like", "Timeliste-%"]}))
 		customer = self.customer()
 		sale = create_sale(
 			dict(
@@ -355,6 +409,8 @@ class HoursTest(unittest.TestCase):
 		)
 		invoice = frappe.get_doc(sale["doctype"], sale["name"])
 		self.assertIsNone(enk_invoice_timesheet(invoice))
-		html = self.html(invoice.name)
-		self.assertNotIn('class="enk-invoice tl-page"', html)
-		self.assertNotIn("Timeliste", html)
+		self.assertIsNone(timesheet_pdf(invoice))
+		self.assertNotIn("Timeliste", self.html(invoice.name))
+		self.assertNotIn("attachments", mailing.mail_defaults("Sales Invoice", invoice.name))
+		with self.assertRaises(frappe.ValidationError):
+			download_timesheet(invoice.name)

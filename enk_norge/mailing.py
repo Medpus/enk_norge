@@ -10,7 +10,14 @@ from email.utils import formataddr
 import frappe
 from frappe.utils import escape_html, flt, formatdate, get_datetime, getdate, today, validate_email_address
 
-from enk_norge.printing import ENK_PRINT_FORMAT, ENK_QUOTE_FORMAT, enk_document_pdf
+from enk_norge.printing import (
+	ENK_PRINT_FORMAT,
+	ENK_QUOTE_FORMAT,
+	enk_document_pdf,
+	enk_invoice_timesheet,
+	timesheet_attachment,
+	timesheet_filename,
+)
 from enk_norge.setup import get_settings
 
 NO_ACCOUNT_MESSAGE = (
@@ -172,12 +179,13 @@ def mail_defaults(doctype, name, kind=None):
 	if kind not in KINDS or KINDS[kind][0] != doctype:
 		frappe.throw("Typen e-post passer ikke til dokumentet.")
 	doc, _ = _load(kind, name)
-	return dict(
-		_defaults(kind, doc),
-		kind=kind,
-		filename=f"{doc.name}.pdf".replace(" ", "-").replace("/", "-"),
-		**mail_ready(),
-	)
+	filename = f"{doc.name}.pdf".replace(" ", "-").replace("/", "-")
+	extra = {}
+	if kind == "invoice" and enk_invoice_timesheet(doc):
+		sheet = timesheet_filename(doc)
+		extra["attachments"] = [filename, sheet]
+		filename = f"{filename} og {sheet}"
+	return dict(_defaults(kind, doc), kind=kind, filename=filename, **extra, **mail_ready())
 
 
 def _log(doc, kind, recipients, subject, message, sender):
@@ -218,6 +226,8 @@ def _send(kind, name, recipients, subject, message):
 	attachments = [
 		dict(fname=f"{doc.name}.pdf".replace(" ", "-").replace("/", "-"), fcontent=enk_document_pdf(doc, print_format))
 	]
+	if kind == "invoice" and (sheet := timesheet_attachment(doc)):
+		attachments.append(dict(fname=sheet[0], fcontent=sheet[1]))
 	_deliver(
 		recipients,
 		subject,

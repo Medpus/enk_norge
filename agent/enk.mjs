@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // ENK-klient for agenter: kaller bare ENK-metodene i Frappe via REST med tokenautentisering.
-// Bruk: node enk.mjs call <metode> [json | @fil.json] | upload <fil> [doctype navn] | methods
+// Bruk: node enk.mjs call <metode> [json | @fil.json] | upload <fil> [doctype navn] | pdf <doctype> <navn> [utfil]
+//       | timeliste <faktura> [utfil] | download <file_url> [utfil] | methods
 // Miljø: ENK_URL, ENK_API_KEY, ENK_API_SECRET, valgfritt ENK_HOST_HEADER og ENK_COMPANY.
 
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import http from "node:http";
 import https from "node:https";
@@ -39,6 +40,13 @@ const METHODS = [
 	["enk_norge.documents.mark_paid", "doctype, name, posting_date, amount=None, method=Bank, fee=0, reference=None", "POST"],
 	["enk_norge.documents.delete_draft", "doctype, name", "POST"],
 	["enk_norge.documents.create_next_period", "name", "POST"],
+	["enk_norge.deferrals.create_revenue_recognition_draft", "company, invoice_name, through_date", "POST"],
+	["enk_norge.settlement.create_settlement", "data", "POST"],
+	["enk_norge.vat.build_vat_return", "company, period_end, report_type=Ordinary", "POST"],
+	["enk_norge.vat.get_vat_return", "company, period_end, report_type=Ordinary", "GET"],
+	["enk_norge.vat.create_reverse_charge_draft", "company, period_end, report_type=Ordinary", "POST"],
+	["enk_norge.vat.mark_vat_return_manually_filed", "company, period_end, private_receipt_file, report_type=Ordinary", "POST"],
+	["enk_norge.printing.download_timesheet", "name", "GET"],
 	["enk_norge.hours.open_hours", "company", "POST"],
 	["enk_norge.hours.list_hours", "company, state=None, customer=None, from_date=None, to_date=None, project=None", "POST"],
 	["enk_norge.hours.log_hours", "data", "POST"],
@@ -122,7 +130,8 @@ async function send(url, { method = "POST", headers = {}, body }) {
 	headers = { Authorization: cfg.auth, Accept: "application/json", ...headers };
 	if (!cfg.host) {
 		const res = await fetch(url, { method, headers, body });
-		return { status: res.status, text: await res.text() };
+		const buffer = Buffer.from(await res.arrayBuffer());
+		return { status: res.status, buffer, text: buffer.toString("utf8"), headers: Object.fromEntries(res.headers) };
 	}
 	if (body instanceof FormData) {
 		const packed = new Response(body);
@@ -136,7 +145,10 @@ async function send(url, { method = "POST", headers = {}, body }) {
 		const req = lib.request(target, { method, headers }, (res) => {
 			const chunks = [];
 			res.on("data", (c) => chunks.push(c));
-			res.on("end", () => resolve({ status: res.statusCode, text: Buffer.concat(chunks).toString("utf8") }));
+			res.on("end", () => {
+				const buffer = Buffer.concat(chunks);
+				resolve({ status: res.statusCode, buffer, text: buffer.toString("utf8"), headers: res.headers });
+			});
 		});
 		req.on("error", reject);
 		if (body) req.write(body);
@@ -246,6 +258,42 @@ async function upload(file, doctype, name) {
 	process.stdout.write(JSON.stringify(JSON.parse(res.text).message ?? null, null, 2) + "\n");
 }
 
+// Binære nedlastinger skrives til fil. Utdata er JSON med sti og størrelse.
+async function save(url, out, fallback) {
+	const res = await send(url, { method: "GET" });
+	if (res.status >= 400) fail(errorText(res.status, res.text));
+	const type = res.headers?.["content-type"] || "";
+	if (/json|html/.test(type) || (!type && /^\s*[{<]/.test(res.text.slice(0, 20)) && !res.text.startsWith("%PDF"))) {
+		fail(`Uventet svar i stedet for fil (HTTP ${res.status}): ${errorText(res.status, res.text).slice(0, 300)}`);
+	}
+	const path = out || fallback;
+	writeFileSync(path, res.buffer);
+	process.stdout.write(JSON.stringify({ path, bytes: res.buffer.length }) + "\n");
+}
+
+const PRINT_FORMATS = { "Sales Invoice": "ENK Faktura", Quotation: "ENK Tilbud" };
+const safeName = (name) => String(name).replace(/[^\w.-]+/g, "-");
+
+async function pdf(doctype, name, out) {
+	if (!PRINT_FORMATS[doctype] || !name) fail(`Bruk: node enk.mjs pdf <${Object.keys(PRINT_FORMATS).join("|")}> <navn> [utfil]`);
+	const q = new URLSearchParams({ doctype, name, format: PRINT_FORMATS[doctype], no_letterhead: "1" });
+	await save(`${config().base}/api/method/frappe.utils.print_format.download_pdf?${q}`, out, `${safeName(name)}.pdf`);
+}
+
+async function timesheet(name, out) {
+	if (!name) fail("Bruk: node enk.mjs timeliste <fakturanavn> [utfil]");
+	const q = new URLSearchParams({ name });
+	await save(`${config().base}/api/method/enk_norge.printing.download_timesheet?${q}`, out, `Timeliste-${safeName(name)}.pdf`);
+}
+
+// Henter et vedlegg (file_url fra get_document eller upload). Bare filstier på sitet.
+async function download(fileUrl, out) {
+	if (!fileUrl || !/^\/(private\/)?files\/[^?#]+$/.test(fileUrl) || fileUrl.includes("..")) {
+		fail("Bruk: node enk.mjs download </private/files/...|/files/...> [utfil]");
+	}
+	await save(`${config().base}${encodeURI(decodeURI(fileUrl))}`, out, safeName(decodeURIComponent(fileUrl.split("/").pop())));
+}
+
 function methods() {
 	for (const [name, params, verb] of METHODS) console.log(`${name}(${params})${verb === "GET" ? "  [bare GET]" : ""}`);
 }
@@ -254,8 +302,11 @@ const [cmd, ...rest] = process.argv.slice(2);
 try {
 	if (cmd === "call") await call(rest[0], rest[1]);
 	else if (cmd === "upload") await upload(rest[0], rest[1], rest[2]);
+	else if (cmd === "pdf") await pdf(rest[0], rest[1], rest[2]);
+	else if (cmd === "timeliste") await timesheet(rest[0], rest[1]);
+	else if (cmd === "download") await download(rest[0], rest[1]);
 	else if (cmd === "methods") methods();
-	else fail("Bruk: node enk.mjs call <metode> [json | @fil.json] | upload <fil> [<doctype> <navn>] | methods");
+	else fail("Bruk: node enk.mjs call <metode> [json | @fil.json] | upload <fil> [<doctype> <navn>] | pdf <doctype> <navn> [utfil] | timeliste <faktura> [utfil] | download <file_url> [utfil] | methods");
 } catch (e) {
 	fail(`Nettverksfeil: ${e.cause?.code || e.cause?.errors?.[0]?.code || e.message}`);
 }

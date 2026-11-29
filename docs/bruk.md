@@ -199,9 +199,13 @@ Under «Produkter og andre linjer» kan du legge til produkter og fritekstlinjer
 De har samme MVA som timene, og de står igjen når du endrer timene. Du kan også endre dem når du
 redigerer kladden.
 
-PDF-en til en timefaktura får en ekstra side, «Timeliste», med dato, beskrivelse, prosjekt,
-timer, timepris og beløp, og sum per timepris når prisene er ulike. Produkter og fritekstlinjer
-står bare på selve fakturaen. Kreditnotaer får ingen timeliste.
+Fakturaen er en vanlig faktura uten timeliste. Timene står i et eget vedlegg, «Timeliste»,
+en enkel PDF med foretak, kunde, fakturanummer, periode og en tabell med dato, beskrivelse,
+prosjekt (når noen timer har det), timer og timepris (når fakturaen har flere priser), med sum
+timer. Listen har ingen beløp, MVA-tekst eller betalingsinformasjon. Den lagres som privat
+vedlegg `Timeliste-<fakturanummer>.pdf` på fakturaen når du bokfører, og følger med som
+vedlegg nummer to når du sender fakturaen på e-post. Du kan også laste den ned fra kladden.
+Produkter og fritekstlinjer står bare på selve fakturaen. Kreditnotaer får ingen timeliste.
 
 ## Abonnement
 

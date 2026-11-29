@@ -163,7 +163,9 @@ tjenester.
 `agent/enk.mjs` og `agent/SKILL.md` lar en ekstern LLM-agent bruke ENK-metodene over REST med
 API-nøkkel. Skriptet slipper bare gjennom `enk_norge.*` og opplasting av bilag. Det er et mykt
 vern: brukeren har eierrollene og kan nå mer via Frappes generelle API. Nye eller endrede
-hvitelistede metoder må inn i tabellen i `enk.mjs` og beskrives i `SKILL.md`.
+hvitelistede metoder må inn i tabellen i `enk.mjs` og beskrives i `SKILL.md`. Noen moduler
+(`vat`, `deferrals`, `settlement`, `year_end`) hvitelister via `_wl(...)` nederst i fila, ikke med
+dekoratør; søk etter begge når tabellen oppdateres.
 
 ## Konvensjoner
 
