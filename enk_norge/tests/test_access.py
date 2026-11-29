@@ -119,6 +119,21 @@ class AccessTest(unittest.TestCase):
 		purchase.submit()
 		credit = create_credit_note("Purchase Invoice", purchase.name, "2026-09-18")
 		self.assertEqual(credit["doctype"], "Purchase Invoice")
+		note = frappe.get_doc("Purchase Invoice", credit["name"])
+		self.attach(note)
+		note.submit()
+		self.assertEqual(str(note.bill_date), "2026-09-18")
+
+	def test_draft_with_attachment_can_be_deleted(self):
+		from enk_norge.documents import delete_draft
+
+		purchase = self.purchase()
+		self.attach(purchase)
+		delete_draft("Purchase Invoice", purchase.name)
+		self.assertFalse(frappe.db.exists("Purchase Invoice", purchase.name))
+		self.assertFalse(
+			frappe.db.exists("File", {"attached_to_doctype": "Purchase Invoice", "attached_to_name": purchase.name})
+		)
 
 	def test_native_asset_sale_and_perpetual_inventory_are_not_available_to_enk(self):
 		from enk_norge.validation import validate_company_perpetual_inventory

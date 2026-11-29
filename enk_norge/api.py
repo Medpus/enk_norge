@@ -655,6 +655,8 @@ def create_credit_note(doctype, name, posting_date, private_source_file=""):
 	if doctype == "Purchase Invoice":
 		doc.enk_vat_basis = -abs(original.enk_vat_basis)
 		doc.enk_deductible_fraction = original.enk_deductible_fraction
+		# Bokføring krever bilagsdato, og returdokumentet fra ERPNext har den ikke.
+		doc.bill_date = doc.bill_date or date
 	else:
 		doc.naming_series = original.naming_series
 	doc.insert()

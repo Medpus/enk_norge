@@ -218,8 +218,11 @@ def protect_file(doc, method=None):
 		in ("Sales Invoice", "Purchase Invoice", "Journal Entry", "Payment Entry", "ENK Bank Import")
 		and doc.attached_to_name
 	):
-		parent = frappe.get_doc(doc.attached_to_doctype, doc.attached_to_name)
-		if parent.docstatus != 0 and frappe.db.exists("ENK Settings", parent.company):
+		# Frappe sletter vedleggene etter selve kladden, så forelderen kan være borte her.
+		parent = frappe.db.get_value(
+			doc.attached_to_doctype, doc.attached_to_name, ["docstatus", "company"], as_dict=True
+		)
+		if parent and parent.docstatus != 0 and frappe.db.exists("ENK Settings", parent.company):
 			frappe.throw("Bilag til et bokført dokument skal bevares. Legg til en rettelse som nytt vedlegg.")
 
 

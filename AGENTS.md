@@ -155,6 +155,16 @@ tjenester.
   `enk_pdf_asset_origin` for interne statiske ressurser. Se deploy-veiledningen. Ikke sett
   offentlig `host_name` til en intern URL.
 
+- Frappe sletter vedleggene etter selve dokumentet. En `on_trash`-hook på File kan derfor ikke
+  laste forelderen med `frappe.get_doc`; les den med `frappe.db.get_value` og tål at den er borte.
+
+## Agenter
+
+`agent/enk.mjs` og `agent/SKILL.md` lar en ekstern LLM-agent bruke ENK-metodene over REST med
+API-nøkkel. Skriptet slipper bare gjennom `enk_norge.*` og opplasting av bilag. Det er et mykt
+vern: brukeren har eierrollene og kan nå mer via Frappes generelle API. Nye eller endrede
+hvitelistede metoder må inn i tabellen i `enk.mjs` og beskrives i `SKILL.md`.
+
 ## Konvensjoner
 
 - **Norsk** i dokumentasjon, commit-meldinger og kommentarer. Kode, DocType-navn og felt på
