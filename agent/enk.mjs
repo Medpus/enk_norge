@@ -288,10 +288,17 @@ async function timesheet(name, out) {
 
 // Henter et vedlegg (file_url fra get_document eller upload). Bare filstier på sitet.
 async function download(fileUrl, out) {
-	if (!fileUrl || !/^\/(private\/)?files\/[^?#]+$/.test(fileUrl) || fileUrl.includes("..")) {
+	let path = "";
+	try {
+		path = decodeURIComponent(fileUrl || "");
+	} catch {}
+	// Dekod først og sjekk etterpå, så kodede ../ ikke slipper gjennom.
+	if (!/^\/(private\/)?files\/[^?#\\%]+$/.test(path) || path.split("/").includes("..")) {
 		fail("Bruk: node enk.mjs download </private/files/...|/files/...> [utfil]");
 	}
-	await save(`${config().base}${encodeURI(decodeURI(fileUrl))}`, out, safeName(decodeURIComponent(fileUrl.split("/").pop())));
+	const url = new URL(encodeURI(path), config().base);
+	if (!/^\/(private\/)?files\//.test(url.pathname)) fail("Avvist: filstien peker utenfor filområdet.");
+	await save(url.href, out, safeName(path.split("/").pop()));
 }
 
 function methods() {

@@ -299,21 +299,19 @@ def attach_timesheet_on_submit(doc, method=None):
 
 
 def timesheet_attachment(doc):
-	"""`(filnavn, innhold)` til e-post: den lagrede filen om den finnes, ellers en nylaget PDF. None uten timer."""
-	if not enk_invoice_timesheet(doc):
-		return None
-	if name := _stored_timesheet(doc):
-		content = frappe.get_doc("File", name).get_content()
-	else:
-		content = timesheet_pdf(doc)
-	return timesheet_filename(doc), content
+	"""`(filnavn, innhold)` til e-post, eller None uten timer.
+
+	Lages alltid på nytt fra timene. Et vedlegg med samme navn kan være lastet opp av en bruker.
+	"""
+	content = timesheet_pdf(doc)
+	return (timesheet_filename(doc), content) if content else None
 
 
 @frappe.whitelist()
 def download_timesheet(name: str):
 	"""Timelisten som PDF-nedlasting, også for kladder."""
 	doc = frappe.get_doc("Sales Invoice", name)
-	doc.check_permission("read")
+	validate_print_permission(doc)
 	content = timesheet_pdf(doc)
 	if not content:
 		frappe.throw("Fakturaen har ingen timer, så det finnes ingen timeliste.")
