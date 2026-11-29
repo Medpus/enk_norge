@@ -52,7 +52,7 @@
   .enk-invoice .company { margin-top: 18px; margin-bottom: 10mm; font-size: 8.5pt; line-height: 1.5; }
   .enk-invoice .company td { padding-right: 16px !important; }
   .enk-invoice.tl-page { page-break-before: always; }
-  .enk-invoice .tl-title { font-size: 16pt; font-weight: 700; line-height: 1.1; }
+  .enk-invoice .tl-title { margin: 0; font-size: 16pt; font-weight: 700; line-height: 1.1; }
   .enk-invoice .tl-sub { margin-top: 4px; }
   .enk-invoice .tl-sum td { padding: 8px 8px 0 0 !important; font-weight: 700; border-top: 1.5px solid #1f2328; border-bottom: 0; }
   .enk-invoice .tl-sum td.num { padding-right: 0 !important; }
@@ -130,7 +130,8 @@
 {% if timelist %}
 {% set show_rate = timelist.rates | length > 1 %}
 <div class="enk-invoice tl-page">
-  <div class="tl-title">Timeliste</div>
+  {# Overskriften er h1 fordi bunnteksten bruker den til å kjenne igjen timelistesidene. #}
+  <h1 class="tl-title">Timeliste</h1>
   <div class="tl-sub muted">Gjelder faktura {{ doc.name | e }}, {{ frappe.utils.formatdate(timelist.rows[0].date, 'dd.MM.yyyy') }}–{{ frappe.utils.formatdate(timelist.rows[-1].date, 'dd.MM.yyyy') }}</div>
   <table class="lines">
     <thead>
@@ -167,6 +168,19 @@
 {# Bunnteksten gjentas nederst på hver side når fakturaen blir lang. #}
 <div id="footer-html">
   <div class="enk-invoice">
+    <script>
+      // wkhtmltopdf gir bunnteksten gjeldende h1 som «section». Timelistesidene trenger ikke betalingsinformasjon.
+      window.addEventListener("load", function () {
+        var parts = window.location.search.substring(1).split("&");
+        for (var i = 0; i < parts.length; i++) {
+          var pair = parts[i].split("=");
+          if (pair[0] === "section" && decodeURIComponent(pair[1] || "") === "Timeliste") {
+            var footer = document.querySelector(".enk-invoice");
+            if (footer) footer.style.visibility = "hidden";
+          }
+        }
+      });
+    </script>
     {% if not doc.is_return %}
     <div class="pay">
       <h2>Betalingsinformasjon</h2>

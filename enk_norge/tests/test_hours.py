@@ -351,6 +351,28 @@ class HoursTest(unittest.TestCase):
 		self.assertNotIn("Timepris", sheet)
 		self.assertNotIn("Prosjekt", sheet)
 
+	def test_timelist_page_shows_project_name_not_id(self):
+		from enk_norge.projects import create_project
+
+		customer = self.customer()
+		project = create_project(dict(company=self.company, project_name="Fiktiv portal", customer=customer["customer"]))
+		project = project.get("name") if isinstance(project, dict) else project
+		hours.log_hours(
+			dict(
+				company=self.company,
+				customer=customer["customer"],
+				rate="1000",
+				date="2026-09-01",
+				hours="2",
+				description="Analyse",
+				project=project,
+			)
+		)
+		draft = self.invoice(self.listed()[0]["timesheet"])
+		sheet = self.timelist_page(self.html(draft["name"]))
+		self.assertIn("Fiktiv portal", sheet)
+		self.assertNotIn(project, sheet)
+
 	def test_posting_and_mail_have_no_separate_timesheet_file(self):
 		from enk_norge import mailing
 
@@ -372,7 +394,7 @@ class HoursTest(unittest.TestCase):
 		self.assertIsNone(enk_invoice_timesheet(frappe.get_doc("Sales Invoice", credit["name"])))
 		html = self.html(credit["name"])
 		self.assertNotIn('class="enk-invoice tl-page"', html)
-		self.assertNotIn("Timeliste", html)
+		self.assertNotIn("tl-page\">", html)
 		customer = self.customer()
 		sale = create_sale(
 			dict(
@@ -391,4 +413,4 @@ class HoursTest(unittest.TestCase):
 		self.assertIsNone(enk_invoice_timesheet(invoice))
 		html = self.html(invoice.name)
 		self.assertNotIn('class="enk-invoice tl-page"', html)
-		self.assertNotIn("Timeliste", html)
+		self.assertNotIn("tl-page\">", html)

@@ -195,6 +195,11 @@ def enk_invoice_timesheet(doc):
 	rows.sort(key=lambda log: log.from_time)
 	if not rows:
 		return None
+	# Kunden kjenner prosjektet på navnet, ikke på ERPNext-ID-en.
+	projects = {
+		name: frappe.db.get_value("Project", name, "project_name") or name
+		for name in {log.project for log in rows if log.project}
+	}
 	by_rate = {}
 	for log in rows:
 		by_rate[flt(log.billing_rate)] = by_rate.get(flt(log.billing_rate), 0) + flt(log.billing_hours)
@@ -203,7 +208,7 @@ def enk_invoice_timesheet(doc):
 			frappe._dict(
 				date=getdate(log.from_time),
 				description=log.description or "",
-				project=log.project or "",
+				project=projects.get(log.project, ""),
 				hours=flt(log.billing_hours),
 				rate=flt(log.billing_rate),
 				amount=flt(log.billing_amount),
