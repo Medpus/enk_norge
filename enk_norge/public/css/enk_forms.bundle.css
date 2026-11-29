@@ -789,6 +789,31 @@
 	line-height: 1.4;
 }
 
+/* Vedlegg: samme rader som handlingene, med nedlastingsikon til høyre. */
+.enk-side-block .enk-filelist {
+	margin: 0 0 12px;
+	padding: 0;
+}
+
+.enk-file,
+.enk-file:hover {
+	text-decoration: none;
+}
+
+.enk-file .enk-action-text > span {
+	overflow-wrap: anywhere;
+}
+
+.enk-file-get {
+	display: inline-flex;
+	flex: none;
+	color: var(--text-muted);
+}
+
+.enk-file:hover .enk-file-get {
+	color: var(--text-color);
+}
+
 .enk-missing {
 	margin: 0 0 12px;
 	padding-left: 18px;

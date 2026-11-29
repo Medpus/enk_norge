@@ -276,14 +276,20 @@ function mail_log_html(doc) {
 }
 
 function attachments_html(doc, needs_receipt) {
-	// Timelisten finnes ikke som fil før bokføring, men vises her så kladden ikke ser tom ut.
-	const preview = doc.timesheet_preview
-		? `<li><a href="/api/method/enk_norge.printing.download_timesheet?name=${encodeURIComponent(doc.name)}" target="_blank" rel="noopener">${esc(doc.timesheet_preview)}</a> <span class="enk-muted">${__("legges ved når fakturaen bokføres")}</span></li>`
-		: "";
-	const files = doc.attachments.map((file) => `<li><a href="${esc(encodeURI(file.file_url))}" target="_blank" rel="noopener">${esc(file.file_name || file.file_url)}</a>${file.is_private ? "" : ` <span class="enk-muted">${__("(offentlig fil)")}</span>`}</li>`).join("");
+	// Vedleggene er nedlastingsrader i samme stil som handlingene. Timelisten finnes ikke som fil før
+	// bokføring, men vises på kladden så den kan kontrolleres.
+	const row = (href, name, hint) => `<li><a class="enk-action enk-file" href="${esc(href)}" download="${esc(name)}">
+		<span class="enk-action-text"><span>${esc(name)}</span>${hint ? `<small>${esc(hint)}</small>` : ""}</span>
+		<span class="enk-file-get">${frappe.utils.icon("download", "sm")}<span class="sr-only">${__("Last ned")}</span></span></a></li>`;
+	const rows = [
+		...(doc.timesheet_preview
+			? [row(`/api/method/enk_norge.printing.download_timesheet?name=${encodeURIComponent(doc.name)}`, doc.timesheet_preview, __("Legges ved når fakturaen bokføres"))]
+			: []),
+		...doc.attachments.map((file) => row(encodeURI(file.file_url), file.file_name || file.file_url.split("/").pop(), file.is_private ? "" : __("Offentlig fil"))),
+	];
 	return `<section class="enk-side-block"><h2>${__("Vedlegg")}</h2>
-		${preview || files
-			? `<ul>${preview}${files}</ul>`
+		${rows.length
+			? `<ul class="enk-actionlist enk-filelist" aria-label="${esc(__("Vedlegg"))}">${rows.join("")}</ul>`
 			: `<p class="enk-muted">${doc.doctype === "Purchase Invoice" ? __("Legg ved kvitteringen eller fakturaen fra leverandøren.") : __("Ingen vedlegg.")}</p>`}
 		${needs_receipt ? "" : `<label class="btn btn-default btn-sm enk-upload">${doc.doctype === "Purchase Invoice" ? __("Legg ved flere filer") : __("Legg ved fil")}
 			<input type="file" accept="image/*,application/pdf" class="enk-upload-input" aria-label="${esc(__("Velg fil"))}"></label>`}
