@@ -309,6 +309,7 @@ export function form_footer({ actions, note = "" }) {
 // on_change: kalles med { net, vat, gross } hver gang noe endres.
 // options.products: () => Promise<[{ name, description, price }]> gir produktlisten til «Legg til fra produkter».
 // options.save_product({ description, unit_price }, ferdig(produkt)) lar brukeren lagre en linje som produkt.
+// options.optional: tomme linjer er lov, og values() gir da en tom liste.
 // set_context({ rate, currency }) bytter MVA-sats (prosent) og valuta i summen.
 export class InvoiceLines {
 	constructor(wrapper, registered, on_change, options = {}) {
@@ -479,7 +480,7 @@ export class InvoiceLines {
 			else if (!two_decimals(quantity) || !two_decimals(rate)) error = __("Antall og pris kan ha høyst to desimaler.");
 			items.push({ description, quantity: quantity.toFixed(2), unit_price: rate.toFixed(2) });
 		});
-		if (!error && !items.length) error = __("Legg inn minst én linje.");
+		if (!error && !items.length && !this.options.optional) error = __("Legg inn minst én linje.");
 		if (error) {
 			frappe.msgprint(error);
 			return null;

@@ -195,6 +195,14 @@ du kan fakturere dem på nytt eller føre nye timer.
 kladd. Har timene samme pris, blir det én linje med timepris. Har de ulike priser, får
 fakturaen en linje per pris. Kontroller kladden og bokfør fra bilaget.
 
+Under «Produkter og andre linjer» kan du legge til produkter og fritekstlinjer på samme faktura.
+De har samme MVA som timene, og de står igjen når du endrer timene. Du kan også endre dem når du
+redigerer kladden.
+
+PDF-en til en timefaktura får en ekstra side, «Timeliste», med dato, beskrivelse, prosjekt,
+timer, timepris og beløp, og sum per timepris når prisene er ulike. Produkter og fritekstlinjer
+står bare på selve fakturaen. Kreditnotaer får ingen timeliste.
+
 ## Abonnement
 
 Kryss av for «Abonnement eller forskudd for en periode» når du lager fakturaen. Oppgi

@@ -187,10 +187,49 @@ def _hour_items(timesheet, template):
 			item.update(qty=hours, rate=price)
 		else:
 			# ERPNext tillater ikke samme vare på flere linjer, så ulike priser blir fritekstlinjer.
-			label = f"Konsulenttimer, kr {price:g} per time"
+			# Norsk tallformat som resten av fakturaen: kr 1.100 eller kr 1.100,50.
+			whole = f"{price:,.0f}" if price == int(price) else f"{price:,.2f}"
+			label = f"Konsulenttimer, kr {whole.replace(',', ' ').replace('.', ',').replace(' ', '.')} per time"
 			item = dict(item_name=label, description=label, qty=hours, rate=price, uom=template.uom)
 		items.append(item)
 	return items
+
+
+def _extra_items(data, draft=None):
+	"""Produkt- og fritekstlinjer som kommer i tillegg til timene.
+
+	Linjene merkes med `enk_extra_line`, så de kan skilles fra timelinjene (som også kan være
+	fritekst) og overleve en ny fylling av kladden. Mangler `extra_lines` i `data`, beholdes
+	linjene som allerede står på kladden.
+	"""
+	if "extra_lines" in data:
+		rows = data.get("extra_lines")
+		if isinstance(rows, str):
+			rows = frappe.parse_json(rows)
+		if not rows:
+			return []
+		from enk_norge.api import _sale_lines
+
+		lines = _sale_lines(frappe._dict(items=rows))
+	elif draft is not None:
+		lines = [
+			dict(description=row.description or row.item_name, qty=row.qty, rate=row.rate)
+			for row in draft.items
+			if row.get("enk_extra_line")
+		]
+	else:
+		return []
+	return [
+		dict(
+			item_name=line["description"][:140],
+			description=line["description"],
+			qty=float(line["qty"]),
+			rate=float(line["rate"]),
+			uom="Nos",
+			enk_extra_line=1,
+		)
+		for line in lines
+	]
 
 
 def _apply_project(invoice, timesheet):
@@ -300,6 +339,7 @@ def create_timesheet_invoice_draft(data):
 	settings = get_settings(timesheet.company)
 	event_id = _free_timesheet_event(timesheet.company, timesheet.name)
 	payload = dict(data) | {"event_id": event_id, "source_rate": str(timesheet.total_billable_amount or 0)}
+	extras = _extra_items(data)
 	fingerprint = _fingerprint(payload)
 	if existing := _existing(timesheet.company, event_id, fingerprint):
 		return existing
@@ -310,7 +350,9 @@ def create_timesheet_invoice_draft(data):
 	if len(invoice.items) != 1 or not invoice.timesheets:
 		frappe.throw("Timesheet mangler fakturerbare timer eller krever en støttet vare.")
 	items = _hour_items(timesheet, invoice.items[0])
-	if data.get("unit_price") not in (None, "") and float(_money(data.unit_price, "Timesheet-pris")) != items[0].rate:
+	hour_rate = items[0]["rate"]
+	items += extras
+	if data.get("unit_price") not in (None, "") and float(_money(data.unit_price, "Timesheet-pris")) != hour_rate:
 		frappe.throw("Endre prisen på Timesheet før fakturautkastet opprettes. Faktura og timegrunnlag må ha samme sats.")
 	treatment = _apply_enk_invoice_fields(invoice, data, settings, event_id, fingerprint, items)
 	_apply_project(invoice, timesheet)
@@ -346,11 +388,14 @@ def refill_timesheet_invoice_draft(draft, data):
 		"Sales Invoice", {"company": draft.company, "enk_external_id": event_id, "name": ["!=", draft.name]}
 	):
 		frappe.throw("Timesheet er allerede brukt på en annen faktura.")
+	extras = _extra_items(data, draft)
 	payload = dict(data) | {"event_id": event_id, "source_rate": str(timesheet.total_billable_amount or 0)}
+	if extras:
+		payload["extra_lines"] = [[row["description"], row["qty"], row["rate"]] for row in extras]
 	fresh = make_sales_invoice(timesheet.name, data.get("item_code"), data.get("customer"), currency="NOK")
 	if len(fresh.items) != 1 or not fresh.timesheets:
 		frappe.throw("Timesheet mangler fakturerbare timer.")
-	items = _hour_items(timesheet, fresh.items[0])
+	items = _hour_items(timesheet, fresh.items[0]) + extras
 	treatment = _apply_enk_invoice_fields(draft, data, settings, event_id, _fingerprint(payload), items)
 	_apply_project(draft, timesheet)
 	for item in draft.items:

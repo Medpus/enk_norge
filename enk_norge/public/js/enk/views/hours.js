@@ -1,7 +1,7 @@
 // Timer: hurtigføring øverst, faner for ufakturert, på fakturakladd og fakturert, gruppert per kunde.
 import { document_href, esc, format_hours, format_money, num, status_label, user_date } from "../format.js";
 import { error_state, filter_chip, page_header, skeleton_rows, state_block, tabs } from "../components.js";
-import { advanced, check_fields, field, form_section } from "../forms.js";
+import { advanced, check_fields, field, form_section, InvoiceLines } from "../forms.js";
 import { due_buttons, has_projects, tax_fields, today } from "../editors/common.js";
 import { log_row } from "../editors/hours_invoice.js";
 import { open_panel } from "../editors/panel.js";
@@ -284,6 +284,7 @@ async function invoice_panel(app, company, first, hours, amount, done) {
 	open_panel({
 		title: __("Fakturer timer for {0}", [first.customer_name]),
 		submit_label: __("Lag fakturakladd"),
+		size: "large",
 		build(body) {
 			const text = field({ type: "textarea", name: "delivery_description", label: __("Tekst på fakturaen"), required: true, rows: 2, value: __("Konsulenttimer") });
 			const posting = field({ type: "date", name: "posting_date", label: __("Fakturadato"), required: true, value: today() });
@@ -299,10 +300,22 @@ async function invoice_panel(app, company, first, hours, amount, done) {
 			const top = form_section();
 			text.el.addClass("is-wide");
 			top.body.append(`<p class="enk-section-text is-wide">${esc(__("{0} timer, {1} uten MVA. Du kontrollerer og bokfører fakturaen etterpå.", [format_hours(hours), format_money(amount)]))}</p>`, text.el, posting.el, due.el);
-			body.append(top.el, more.el);
+			// Valgfrie produkter og fritekstlinjer i tillegg til timene.
+			const extra_box = $(`<div class="is-wide"></div>`);
+			const extra = form_section({ title: __("Produkter og andre linjer") });
+			extra.body.append(`<p class="enk-section-text is-wide">${esc(__("Valgfritt. Kommer i tillegg til timene, med samme MVA."))}</p>`, extra_box);
+			const extra_lines = new InvoiceLines(extra_box, () => registered, null, {
+				optional: true,
+				products: () => frappe.call({ method: "enk_norge.products.list_products", args: { company } }).then((response) => response.message),
+			});
+			extra_lines.wrapper.find(".enk-lines-total").remove();
+			body.append(top.el, extra.el, more.el);
+			let extras = [];
 			return {
 				check() {
 					if (!check_fields([text, posting, due, tax.treatment, tax.reason])) return false;
+					extras = extra_lines.values();
+					if (!extras) return false;
 					if (due.get() < posting.get()) {
 						due.set_error(__("Forfallsdatoen kan ikke være før fakturadatoen."));
 						return false;
@@ -321,6 +334,7 @@ async function invoice_panel(app, company, first, hours, amount, done) {
 								due_date: due.get(),
 								tax_treatment: tax.treatment.get(),
 								tax_reason: tax.treatment.get() === "Exempt" ? tax.reason.get() : "",
+								extra_lines: extras,
 							},
 						},
 						freeze: true,

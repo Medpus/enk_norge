@@ -118,6 +118,17 @@ def after_migrate():
 		),
 	]
 	)
+	fields["Sales Invoice Item"] = [
+		dict(
+			fieldname="enk_extra_line",
+			label="Tilleggslinje på timefaktura",
+			fieldtype="Check",
+			hidden=1,
+			no_copy=1,
+			print_hide=1,
+			read_only=1,
+		)
+	]
 	fields["Purchase Invoice"].extend(
 		[
 			dict(

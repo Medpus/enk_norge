@@ -423,6 +423,11 @@ def _update_invoice(draft, data):
 	# Stabil sortering: rekkefølgen innen dagen beholdes, nye timer havner sist.
 	order = sorted(range(len(cleaned)), key=lambda i: cleaned[i]["date"])
 	cleaned = [cleaned[i] for i in order]
+	if "extra_lines" in data:
+		# Ugyldige ekstralinjer skal stoppes før den gamle timesheeten kanselleres.
+		from enk_norge.billing import _extra_items
+
+		_extra_items(data)
 	old.cancel()
 	new = frappe.get_doc(
 		dict(
@@ -449,6 +454,9 @@ def _update_invoice(draft, data):
 		tax_reason=(data.get("tax_reason") or None) if "tax_reason" in data else draft.enk_tax_reason,
 		customer_reference=data.get("customer_reference") if "customer_reference" in data else draft.get("po_no"),
 	)
+	# Uten extra_lines beholdes produkt- og fritekstlinjene som står på kladden.
+	if "extra_lines" in data:
+		billing["extra_lines"] = data.get("extra_lines")
 	refill_timesheet_invoice_draft(draft, billing)
 	return new, {log["row"]: new.time_logs[index].name for index, log in enumerate(cleaned) if log["row"]}
 
@@ -551,6 +559,11 @@ def hours_edit_values(doc):
 		tax_reason=doc.enk_tax_reason,
 		customer_reference=doc.get("po_no"),
 		logs=_draft_logs(timesheet),
+		extra_lines=[
+			dict(description=row.description or row.item_name, quantity=str(flt(row.qty)), unit_price=str(flt(row.rate)))
+			for row in doc.items
+			if row.get("enk_extra_line")
+		],
 	)
 
 
@@ -586,5 +599,6 @@ def invoice_hours(data):
 			due_date=data.due_date,
 			tax_treatment=data.get("tax_treatment"),
 			tax_reason=data.get("tax_reason"),
+			**({"extra_lines": data.extra_lines} if data.get("extra_lines") else {}),
 		)
 	)

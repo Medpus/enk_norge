@@ -5,6 +5,7 @@ import frappe
 from bs4 import BeautifulSoup
 from frappe.model.document import Document
 from frappe.translate import print_language
+from frappe.utils import flt, getdate
 from frappe.utils.pdf import get_pdf
 from frappe.www.printview import validate_print_permission
 
@@ -170,6 +171,51 @@ def enk_invoice_buyer(doc):
 	if address.country and address.country != "Norway":
 		lines.append(address.country)
 	return frappe._dict(name=doc.customer_name, lines=[line for line in lines if line], tax_id=doc.get("tax_id"))
+
+
+def enk_invoice_timesheet(doc):
+	"""Timeliste til fakturavedlegget, eller None når fakturaen ikke er laget fra timer.
+
+	Radene leses fra timesheet-dokumentene som fakturaen peker på (Sales Invoice Timesheet.timesheet_detail).
+	Kreditnotaer får ingen timeliste: de krediterer fakturaen og har ikke egne timer.
+	"""
+	doc.check_permission("read")
+	if doc.get("is_return") or not doc.get("timesheets"):
+		return None
+	details = {}
+	for link in doc.timesheets:
+		details.setdefault(link.time_sheet, []).append(link.get("timesheet_detail"))
+	rows = []
+	for name, wanted in details.items():
+		sheet = frappe.get_doc("Timesheet", name)
+		for log in sheet.time_logs:
+			unlinked = not any(wanted) and log.is_billable and log.sales_invoice in (None, "", doc.name)
+			if log.name in wanted or unlinked:
+				rows.append(log)
+	rows.sort(key=lambda log: log.from_time)
+	if not rows:
+		return None
+	by_rate = {}
+	for log in rows:
+		by_rate[flt(log.billing_rate)] = by_rate.get(flt(log.billing_rate), 0) + flt(log.billing_hours)
+	return frappe._dict(
+		rows=[
+			frappe._dict(
+				date=getdate(log.from_time),
+				description=log.description or "",
+				project=log.project or "",
+				hours=flt(log.billing_hours),
+				rate=flt(log.billing_rate),
+				amount=flt(log.billing_amount),
+			)
+			for log in rows
+		],
+		show_project=any(log.project for log in rows),
+		hours=sum(by_rate.values()),
+		# Samme utregning som fakturalinjene: summerte timer per pris ganger prisen.
+		rates=[frappe._dict(rate=rate, hours=hours, amount=flt(rate * hours, 2)) for rate, hours in sorted(by_rate.items())],
+		amount=sum(flt(rate * hours, 2) for rate, hours in by_rate.items()),
+	)
 
 
 def enk_format_number(value, kind):

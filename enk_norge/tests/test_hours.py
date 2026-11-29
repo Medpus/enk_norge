@@ -6,6 +6,7 @@ import frappe
 
 from enk_norge import documents, hours
 from enk_norge.api import create_credit_note
+from enk_norge.printing import ENK_PRINT_FORMAT
 from enk_norge.tests.test_simple_flows import SimpleFlowsTest
 
 
@@ -238,3 +239,122 @@ class HoursTest(unittest.TestCase):
 		self.assertEqual(rates, {customer["customer"]: "1000.0", other["customer"]: "700.0"})
 		with self.assertRaises(frappe.ValidationError):
 			hours.list_hours(self.company, state="ukjent")
+
+	def extras(self):
+		return [
+			dict(description="Reise til kunde", quantity="1", unit_price="450.00"),
+			dict(description="Lisens\nårlig", quantity="2", unit_price="300.00"),
+		]
+
+	def html(self, name):
+		return frappe.get_print("Sales Invoice", name, ENK_PRINT_FORMAT, as_pdf=False)
+
+	def test_hours_invoice_with_extra_lines_survives_edits_and_posts(self):
+		customer = self.customer()
+		self.log(customer, "2026-09-01", "2", description="Analyse")
+		self.log(customer, "2026-09-02", "3", description="Utvikling")
+		timesheet = self.listed()[0]["timesheet"]
+		draft = self.invoice(timesheet, extra_lines=self.extras())
+		invoice = frappe.get_doc("Sales Invoice", draft["name"])
+		self.assertEqual(invoice.grand_total, 5 * 1000 + 450 + 600)
+		self.assertEqual([bool(row.enk_extra_line) for row in invoice.items], [False, True, True])
+		self.assertEqual({row.income_account for row in invoice.items}, {invoice.items[0].income_account})
+		edit = documents.get_document("Sales Invoice", draft["name"])["hours_edit"]
+		self.assertEqual([row["description"] for row in edit["extra_lines"]], ["Reise til kunde", "Lisens\nårlig"])
+		self.assertEqual(edit["extra_lines"][1]["quantity"], "2.0")
+		# Timene endres uten extra_lines: ekstralinjene beholdes og nummeret er det samme.
+		result = hours.update_hours_invoice(
+			draft["name"], dict(logs=[dict(log, rate="1200") for log in edit["logs"]])
+		)
+		invoice = frappe.get_doc("Sales Invoice", draft["name"])
+		self.assertEqual(result["name"], draft["name"])
+		self.assertEqual(invoice.grand_total, 5 * 1200 + 450 + 600)
+		self.assertEqual([bool(row.enk_extra_line) for row in invoice.items], [False, True, True])
+		# Én enkelttime endres via timesiden: også da beholdes ekstralinjene.
+		rows = {row["description"]: row for row in self.listed()}
+		hours.update_hours(
+			dict(timesheet=rows["Analyse"]["timesheet"], row=rows["Analyse"]["row"], date="2026-09-01", hours="2", rate="1000", description="Analyse")
+		)
+		self.assertEqual(frappe.get_doc("Sales Invoice", draft["name"]).grand_total, 2 * 1000 + 3 * 1200 + 1050)
+		# Eksplisitt ny liste erstatter ekstralinjene, og en tom liste fjerner dem.
+		edit = documents.get_document("Sales Invoice", draft["name"])["hours_edit"]
+		hours.update_hours_invoice(
+			draft["name"], dict(logs=edit["logs"], extra_lines=[dict(description="Kurs", quantity="1", unit_price="999")])
+		)
+		invoice = frappe.get_doc("Sales Invoice", draft["name"])
+		self.assertEqual([row.description for row in invoice.items if row.enk_extra_line], ["Kurs"])
+		edit = documents.get_document("Sales Invoice", draft["name"])["hours_edit"]
+		hours.update_hours_invoice(draft["name"], dict(logs=edit["logs"], extra_lines=[dict(description="Kurs", quantity="1", unit_price="999"), *self.extras()]))
+		edit = documents.get_document("Sales Invoice", draft["name"])["hours_edit"]
+		with self.assertRaises(frappe.ValidationError):
+			hours.update_hours_invoice(draft["name"], dict(logs=edit["logs"], extra_lines=[dict(description="", quantity="1", unit_price="5")]))
+		invoice = frappe.get_doc("Sales Invoice", draft["name"])
+		self.assertEqual(sum(1 for row in invoice.items if row.enk_extra_line), 3)
+		# Bokfør: hovedboken stemmer, og MVA-/inntektsbehandlingen er lik for alle linjer.
+		documents.submit_document("Sales Invoice", draft["name"])
+		invoice = frappe.get_doc("Sales Invoice", draft["name"])
+		gl = frappe.get_all("GL Entry", filters={"voucher_no": draft["name"], "is_cancelled": 0}, fields=["account", "debit", "credit"])
+		self.assertEqual(sum(row.debit for row in gl), sum(row.credit for row in gl))
+		self.assertEqual(sum(row.debit for row in gl if row.account == invoice.debit_to), invoice.grand_total)
+		self.assertEqual(sum(row.credit for row in gl if row.account == invoice.items[0].income_account), invoice.net_total)
+		self.assertEqual({row["state"] for row in self.listed()}, {"billed"})
+		self.assertNotIn("hours_edit", documents.get_document("Sales Invoice", draft["name"]))
+
+	def test_pdf_html_has_timelist_that_matches_hour_lines(self):
+		customer = self.customer()
+		self.log(customer, "2026-09-01", "2", rate="1000", description="Analyse")
+		self.log(customer, "2026-09-02", "1.5", rate="1000", description="Utvikling")
+		self.log(customer, "2026-09-03", "4", rate="800", description="Rådgivning")
+		timesheet = self.listed()[0]["timesheet"]
+		draft = self.invoice(timesheet, extra_lines=self.extras())
+		for stage in ("draft", "posted"):
+			if stage == "posted":
+				documents.submit_document("Sales Invoice", draft["name"])
+			html = self.html(draft["name"])
+			self.assertEqual(html.count("tl-page"), 2, stage)  # stilregel og elementet
+			timelist = html.split('<div class="enk-invoice tl-page">')[1].split('id="footer-html"')[0]
+			for text in ("Timeliste", "Analyse", "Utvikling", "Rådgivning", "01.09.2026", "03.09.2026", "Per timepris"):
+				self.assertIn(text, timelist, stage)
+			# Ekstralinjene hører ikke hjemme på timelisten, men står på selve fakturaen.
+			self.assertNotIn("Reise til kunde", timelist)
+			self.assertIn("Reise til kunde", html.split('<div class="enk-invoice tl-page">')[0])
+		from enk_norge.printing import enk_invoice_timesheet
+
+		invoice = frappe.get_doc("Sales Invoice", draft["name"])
+		data = enk_invoice_timesheet(invoice)
+		hour_lines = [row for row in invoice.items if not row.enk_extra_line]
+		self.assertEqual(data.hours, sum(row.qty for row in hour_lines))
+		self.assertEqual(data.hours, 7.5)
+		self.assertEqual(data.amount, sum(row.amount for row in hour_lines))
+		self.assertEqual(data.amount, 2 * 1000 + 1.5 * 1000 + 4 * 800)
+		self.assertEqual([(row.rate, row.hours, row.amount) for row in data.rates], [(800, 4, 3200), (1000, 3.5, 3500)])
+		self.assertEqual(len(data.rows), 3)
+		self.assertEqual(data.rows[0].date.isoformat(), "2026-09-01")
+		# Kreditnota viser ikke timelisten.
+		credit = create_credit_note("Sales Invoice", draft["name"], "2026-10-01")
+		self.assertIsNone(enk_invoice_timesheet(frappe.get_doc("Sales Invoice", credit["name"])))
+		self.assertNotIn("tl-page", self.html(credit["name"]).replace(".enk-invoice.tl-page", ""))
+
+	def test_invoice_without_hours_has_no_timelist(self):
+		from enk_norge.api import create_sale
+		from enk_norge.printing import enk_invoice_timesheet
+
+		customer = self.customer()
+		sale = create_sale(
+			dict(
+				company=self.company,
+				customer=customer["customer"],
+				customer_address=customer["customer_address"],
+				description="Fast tjeneste",
+				quantity="1",
+				unit_price="1000",
+				posting_date="2026-09-30",
+				delivery_date="2026-09-30",
+				due_date="2099-10-14",
+			)
+		)
+		invoice = frappe.get_doc(sale["doctype"], sale["name"])
+		self.assertIsNone(enk_invoice_timesheet(invoice))
+		html = self.html(invoice.name)
+		self.assertNotIn('class="enk-invoice tl-page"', html)
+		self.assertNotIn("Timeliste", html)

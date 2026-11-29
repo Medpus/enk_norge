@@ -1,6 +1,6 @@
 // Redigering av en fakturakladd laget fra timer. Kaller hours.update_hours_invoice, og kladden beholder nummeret.
 // log_row() er også radredigereren på timesiden.
-import { advanced, check_fields, field, form_section } from "../forms.js";
+import { advanced, check_fields, field, form_section, InvoiceLines } from "../forms.js";
 import { esc, format_money, num } from "../format.js";
 import { due_buttons, footer, form_page, has_projects, tax_fields } from "./common.js";
 
@@ -80,11 +80,12 @@ export async function render_hours_invoice_form(app, doc, back) {
 
 	const bar = footer(app, { cancel_route: back.route, save_label: __("Lagre endringer"), onsave: () => save() });
 	const rows = [];
+	let extra_net = 0;
 	const list = $(`<div class="enk-log-rows"></div>`);
 	const total = $(`<dl class="enk-lines-total" aria-live="polite"></dl>`);
 	const retotal = () => {
 		const hours = rows.reduce((sum, row) => sum + row.hours(), 0);
-		const net = rows.reduce((sum, row) => sum + row.amount(), 0);
+		const net = rows.reduce((sum, row) => sum + row.amount(), 0) + extra_net;
 		const percent = tax.treatment.get() === "" ? (registered ? 25 : 0) : { "Domestic 15": 15, "Domestic 12": 12 }[tax.treatment.get()] || 0;
 		total.html(`<div><dt>${__("Timer")}</dt><dd>${esc(hours.toLocaleString("nb-NO", { maximumFractionDigits: 2 }))}</dd></div>
 			<div><dt>${percent ? __("Sum eks. MVA") : __("Å betale")}</dt><dd>${esc(format_money(net))}</dd></div>
@@ -113,7 +114,6 @@ export async function render_hours_invoice_form(app, doc, back) {
 		`<div class="enk-log-head" aria-hidden="true"><span>${__("Dato")}</span><span>${__("Beskrivelse")}</span><span>${__("Timer")}</span><span>${__("Timepris")}</span><span>${__("Beløp")}</span><span></span></div>`,
 		list,
 		$(`<button type="button" class="btn btn-default btn-sm enk-lines-add">${__("Legg til time")}</button>`).on("click", () => add({}, true)),
-		total,
 	));
 
 	const tax = tax_fields(registered, data);
@@ -123,8 +123,22 @@ export async function render_hours_invoice_form(app, doc, back) {
 	const reference = field({ name: "customer_reference", label: __("Kundens referanse"), value: data.customer_reference || "", help: __("Bestillingsnummer eller kontaktperson hos kunden, hvis de har bedt om det.") });
 	tax_section.body.append(tax.treatment.el, tax.reason.el, reference.el);
 
+	// Produkter og fritekstlinjer kommer i tillegg til timene og står igjen når timene endres.
+	const extra_box = $(`<div class="is-wide"></div>`);
+	const extra_section = form_section({ title: __("Produkter og andre linjer") });
+	extra_section.body.append(`<p class="enk-section-text is-wide">${esc(__("Valgfritt. Linjene kommer i tillegg til timene, med samme MVA."))}</p>`, extra_box, $(`<div class="is-wide"></div>`).append(total));
+	const extras = new InvoiceLines(extra_box, () => registered, ({ net }) => {
+		extra_net = Number.isFinite(net) ? net : 0;
+		retotal();
+	}, {
+		optional: true,
+		products: () => frappe.call({ method: "enk_norge.products.list_products", args: { company: doc.company } }).then((response) => response.message),
+	});
+	extras.wrapper.find(".enk-lines-total").remove();
+	if (data.extra_lines?.length) extras.fill(data.extra_lines);
+
 	for (const log of data.logs) add(log);
-	root.append(who.el, dates.el, logs_section.el, tax_section.el, bar.el);
+	root.append(who.el, dates.el, logs_section.el, extra_section.el, tax_section.el, bar.el);
 	app.add_quick_search();
 
 	async function save() {
@@ -136,6 +150,8 @@ export async function render_hours_invoice_form(app, doc, back) {
 			return;
 		}
 		if (!rows.length || !rows.every((row) => row.check())) return;
+		const extra_lines = extras.values();
+		if (!extra_lines) return;
 		busy = true;
 		bar.set_busy(true);
 		try {
@@ -151,6 +167,7 @@ export async function render_hours_invoice_form(app, doc, back) {
 						tax_reason: tax.treatment.get() === "Exempt" ? tax.reason.get() : "",
 						customer_reference: reference.get(),
 						logs: rows.map((row) => ({ row: row.row, ...row.values() })),
+						extra_lines,
 					},
 				},
 				freeze: true,
