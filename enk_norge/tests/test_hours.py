@@ -354,7 +354,10 @@ class HoursTest(unittest.TestCase):
 
 		draft = self.timesheet_invoice()
 		self.assertTrue(timesheet_pdf(frappe.get_doc("Sales Invoice", draft["name"])).startswith(b"%PDF"))
-		documents.submit_document("Sales Invoice", draft["name"])
+		summary = documents.get_document("Sales Invoice", draft["name"])
+		self.assertEqual(summary["timesheet_preview"], f"Timeliste-{draft['name']}.pdf")
+		posted = documents.submit_document("Sales Invoice", draft["name"])
+		self.assertNotIn("timesheet_preview", posted)
 		invoice = frappe.get_doc("Sales Invoice", draft["name"])
 		filters = {"attached_to_doctype": "Sales Invoice", "attached_to_name": invoice.name, "file_name": ["like", "Timeliste-%"]}
 		files = frappe.get_all("File", filters=filters, fields=["file_name", "is_private"])

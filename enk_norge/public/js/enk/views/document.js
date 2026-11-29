@@ -276,9 +276,14 @@ function mail_log_html(doc) {
 }
 
 function attachments_html(doc, needs_receipt) {
+	// Timelisten finnes ikke som fil før bokføring, men vises her så kladden ikke ser tom ut.
+	const preview = doc.timesheet_preview
+		? `<li><a href="/api/method/enk_norge.printing.download_timesheet?name=${encodeURIComponent(doc.name)}" target="_blank" rel="noopener">${esc(doc.timesheet_preview)}</a> <span class="enk-muted">${__("legges ved når fakturaen bokføres")}</span></li>`
+		: "";
+	const files = doc.attachments.map((file) => `<li><a href="${esc(encodeURI(file.file_url))}" target="_blank" rel="noopener">${esc(file.file_name || file.file_url)}</a>${file.is_private ? "" : ` <span class="enk-muted">${__("(offentlig fil)")}</span>`}</li>`).join("");
 	return `<section class="enk-side-block"><h2>${__("Vedlegg")}</h2>
-		${doc.attachments.length
-			? `<ul>${doc.attachments.map((file) => `<li><a href="${esc(encodeURI(file.file_url))}" target="_blank" rel="noopener">${esc(file.file_name || file.file_url)}</a>${file.is_private ? "" : ` <span class="enk-muted">${__("(offentlig fil)")}</span>`}</li>`).join("")}</ul>`
+		${preview || files
+			? `<ul>${preview}${files}</ul>`
 			: `<p class="enk-muted">${doc.doctype === "Purchase Invoice" ? __("Legg ved kvitteringen eller fakturaen fra leverandøren.") : __("Ingen vedlegg.")}</p>`}
 		${needs_receipt ? "" : `<label class="btn btn-default btn-sm enk-upload">${doc.doctype === "Purchase Invoice" ? __("Legg ved flere filer") : __("Legg ved fil")}
 			<input type="file" accept="image/*,application/pdf" class="enk-upload-input" aria-label="${esc(__("Velg fil"))}"></label>`}
