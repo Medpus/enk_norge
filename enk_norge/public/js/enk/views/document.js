@@ -276,15 +276,11 @@ function mail_log_html(doc) {
 }
 
 function attachments_html(doc, needs_receipt) {
-	// Vedleggene er nedlastingsrader i samme stil som handlingene. Timelisten finnes ikke som fil før
-	// bokføring, men vises på kladden så den kan kontrolleres.
+	// Vedleggene er nedlastingsrader i samme stil som handlingene.
 	const row = (href, name, hint) => `<li><a class="enk-action enk-file" href="${esc(href)}" download="${esc(name)}">
 		<span class="enk-action-text"><span>${esc(name)}</span>${hint ? `<small>${esc(hint)}</small>` : ""}</span>
 		<span class="enk-file-get">${frappe.utils.icon("download", "sm")}<span class="sr-only">${__("Last ned")}</span></span></a></li>`;
 	const rows = [
-		...(doc.timesheet_preview
-			? [row(`/api/method/enk_norge.printing.download_timesheet?name=${encodeURIComponent(doc.name)}`, doc.timesheet_preview, __("Legges ved når fakturaen bokføres"))]
-			: []),
 		...doc.attachments.map((file) => row(encodeURI(file.file_url), file.file_name || file.file_url.split("/").pop(), file.is_private ? "" : __("Offentlig fil"))),
 	];
 	return `<section class="enk-side-block"><h2>${__("Vedlegg")}</h2>

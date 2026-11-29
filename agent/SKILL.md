@@ -20,7 +20,6 @@ node enk.mjs call <metode> '<json>'        # eller @fil.json. Svaret skrives som
 node enk.mjs upload <fil> "<doctype>" <navn>   # privat vedlegg. Skriver fil-JSON
 node enk.mjs upload <fil>                  # privat fil uten tilknytning (bankfil, kildefil, kvittering for innlevering)
 node enk.mjs pdf "Sales Invoice" <navn> [utfil]   # faktura-PDF, også "Quotation" for tilbud
-node enk.mjs timeliste <faktura> [utfil]   # timelisten til en timefaktura, også for kladd
 node enk.mjs download <file_url> [utfil]   # hent et vedlegg, file_url fra get_document
 node enk.mjs methods                       # alle tillatte metoder med parametre
 ```
@@ -167,9 +166,8 @@ Meldingen sendes inn av brukeren i Altinn. Etterpå: last opp kvitteringen uten 
 
 ## Dokumenter og PDF
 
-`pdf` gir fakturaen eller tilbudet slik kunden ser det. En timefaktura har i tillegg timelisten som eget vedlegg.
-Den legges ved fakturaen i ERP-et ved bokføring og følger med i e-posten. `timeliste` henter den, også før
-bokføring. Andre vedlegg (kvitteringer, bilag) står i `attachments` fra `get_document` og hentes med `download`.
+`pdf` gir fakturaen eller tilbudet slik kunden ser det. For en timefaktura er timelisten side 2 i faktura-PDF-en,
+så den følger med både i nedlastingen og i e-posten. Andre vedlegg (kvitteringer, bilag) står i `attachments` fra `get_document` og hentes med `download`.
 
 ## Rapporter og oversikt
 

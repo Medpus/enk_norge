@@ -11,4 +11,3 @@ enk_norge.patches.use_plain_invoice_numbers
 enk_norge.patches.use_norwegian_date_format
 enk_norge.patches.disable_invoice_rounding
 enk_norge.patches.give_enk_owners_project_and_item_roles
-enk_norge.patches.attach_timesheets_to_posted_invoices

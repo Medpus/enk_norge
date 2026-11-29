@@ -386,11 +386,6 @@ def _summary(doc):
 		from enk_norge.mailing import mail_log
 
 		result["project"] = doc.get("project")
-		# Timelisten legges ved først ved bokføring. Kladden viser den som forhåndsvisning.
-		if doc.docstatus == 0 and not doc.get("is_return") and doc.get("timesheets"):
-			from enk_norge.printing import timesheet_filename
-
-			result["timesheet_preview"] = timesheet_filename(doc)
 		result["mail_log"] = mail_log(doc.doctype, doc.name)
 		sent = next((row for row in result["mail_log"] if row["kind"] != "reminder"), None)
 		reminded = next((row for row in result["mail_log"] if row["kind"] == "reminder"), None)
