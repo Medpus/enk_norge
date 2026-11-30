@@ -383,9 +383,11 @@ def _summary(doc):
 	if doc.doctype in ("Sales Invoice", "Purchase Invoice"):
 		result["payment_method"] = doc.get("enk_payment_method") or ""
 	if doc.doctype == "Sales Invoice":
-		from enk_norge.mailing import mail_log
+		from enk_norge.mailing import mail_log, mail_ready
 
 		result["project"] = doc.get("project")
+		# Uten utgående e-postkonto blir PDF-nedlasting hovedhandlingen i stedet for e-post.
+		result["can_send"] = mail_ready()["can_send"]
 		result["mail_log"] = mail_log(doc.doctype, doc.name)
 		sent = next((row for row in result["mail_log"] if row["kind"] != "reminder"), None)
 		reminded = next((row for row in result["mail_log"] if row["kind"] == "reminder"), None)

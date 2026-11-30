@@ -109,7 +109,7 @@ export function field({ type = "text", name, label, help = "", required = false,
 			const current = api.get();
 			const empty = type === "link" ? !current : String(input.val() ?? "").trim() === "";
 			if (required && type !== "check" && empty) {
-				api.set_error(__("Fyll ut {0}.", [label.toLowerCase()]));
+				api.set_error(__("Dette feltet må fylles ut."));
 				return false;
 			}
 			if (type === "date" && current === null) {
@@ -123,6 +123,13 @@ export function field({ type = "text", name, label, help = "", required = false,
 			return true;
 		},
 		focus() {
+			// Fokus fra koden skal ikke åpne forslagslisten, den dekker feilmeldingene.
+			// Frappe åpner den først når søket er ferdig, så vi lukker den første gang den åpnes.
+			if (link_control?.awesomplete) {
+				const close = () => link_control.awesomplete.close();
+				input.one("awesomplete-open", close);
+				setTimeout(() => input.off("awesomplete-open", close), 2000);
+			}
 			input.trigger("focus");
 			return api;
 		},

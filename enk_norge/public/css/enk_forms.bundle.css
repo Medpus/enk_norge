@@ -1058,3 +1058,49 @@
 	font-size: 16px;
 	font-weight: 600;
 }
+
+/* Rommet over den klebrige bunnlinjen: en nedtrekksliste i siste felt skal ikke havne under den. */
+.enk-form-page > :has(+ .enk-form-footer) {
+	padding-bottom: 140px;
+}
+
+/* Mobil: felt og knapper i ENK-siden og i panelene er minst 44 px, og 16 px skrift hindrer iOS-zoom ved fokus. */
+@media (max-width: 768px) {
+	:is(.enk-norge-page, .enk-panel-dialog) :is(input.form-control, select.form-control) {
+		min-height: 44px;
+		font-size: 16px;
+	}
+
+	:is(.enk-norge-page, .enk-panel-dialog) :is(textarea.form-control, .enk-line-desc.form-control) {
+		font-size: 16px;
+	}
+
+	:is(.enk-norge-page, .enk-panel-dialog) .btn {
+		min-height: 44px;
+	}
+
+	.enk-quick-toggle {
+		min-width: 44px;
+		min-height: 44px;
+	}
+
+	.enk-line {
+		grid-template-columns: repeat(3, minmax(0, 1fr)) 44px;
+	}
+
+	.enk-h-actions {
+		gap: 12px;
+	}
+
+	.enk-receipt-frame img {
+		max-height: 160px;
+	}
+
+	.enk-receipt-frame object {
+		height: 160px;
+	}
+
+	.enk-panel-dialog .modal-title {
+		line-height: 1.3;
+	}
+}

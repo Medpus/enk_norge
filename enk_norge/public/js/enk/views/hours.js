@@ -217,7 +217,8 @@ function quick_entry(app, company, state, saved) {
 	const fill_rate = () => {
 		const known = rates[customer.get()];
 		if (known && (auto_rate || !rate.get())) {
-			rate.set(Number(known));
+			// Samme visning som beløpene ellers på siden (1.300,00), parse_amount tåler den.
+			rate.input.val(format_number(Number(known), null, 2));
 			auto_rate = true;
 		}
 	};
@@ -229,7 +230,7 @@ function quick_entry(app, company, state, saved) {
 	const submit = $(`<button type="button" class="btn btn-primary">${__("Før timer")}</button>`);
 	const el = $(`<form class="enk-surface enk-quick-entry" aria-label="${esc(__("Før timer"))}" novalidate></form>`);
 	el.append(date.el, customer.el, description.el, hours.el, rate.el, project.el, $(`<div class="enk-quick-submit"></div>`).append(submit));
-	hours.input.attr("placeholder", "1,5");
+	hours.input.attr("placeholder", __("f.eks. 1,5"));
 	const save = async () => {
 		if (busy) return;
 		if (!check_fields([date, customer, description, hours, rate, project])) return;
@@ -245,12 +246,13 @@ function quick_entry(app, company, state, saved) {
 		}
 		busy = true;
 		submit.prop("disabled", true);
+		const entered = hours.get();
 		try {
 			const response = await frappe.call({
 				method: "enk_norge.hours.log_hours",
 				args: { data: { company, customer: customer.get(), date: date.get(), hours: hours.get(), rate: rate.get(), description: description.get(), project: project.get() || undefined } },
 			});
-			frappe.show_alert({ message: __("Lagret. {0} timer venter på fakturering hos {1}.", [format_hours(response.message.hours), frappe.utils.escape_html(response.message.customer_name)]), indicator: "green" });
+			frappe.show_alert({ message: __("{0} t lagret. Totalt {1} t ufakturert for {2}.", [format_hours(entered), format_hours(response.message.hours), frappe.utils.escape_html(response.message.customer_name)]), indicator: "green" });
 			hours.set("");
 			description.set("");
 			await saved();

@@ -150,11 +150,11 @@ function next_steps(doc, needs_receipt) {
 	if (needs_receipt) primary.push({ key: "receipt" });
 	else if (doc.docstatus === 0 && doc.can_submit) primary.push({ key: "submit" });
 	const posted_sale = doc.doctype === "Sales Invoice" && doc.docstatus === 1;
-	if (open && posted_sale && !doc.is_return && !doc.sent_at) primary.push({ key: "send" });
+	if (open && posted_sale && !doc.is_return && !doc.sent_at) primary.push({ key: doc.can_send === false ? "pdf" : "send" });
 	if (open) primary.push({ key: (doc.currency || "NOK") === "NOK" ? "mark-paid" : "bank-payment" });
 	if (doc.docstatus === 1 && Number(doc.tax_pool_remaining) > 0) (primary.length ? other : primary).push({ key: "tax-pool" });
 	if (doc.edit || doc.hours_edit) other.push({ key: "edit" });
-	if (doc.doctype === "Sales Invoice") other.push({ key: "pdf" });
+	if (doc.doctype === "Sales Invoice" && !(primary.length && primary[0].key === "pdf")) other.push({ key: "pdf" });
 	if (posted_sale && !(primary.length && primary[0].key === "send")) other.push({ key: "send" });
 	if (posted_sale && doc.status === "overdue" && !doc.is_return) other.push({ key: "remind" });
 	if (doc.docstatus === 1 && ["Sales Invoice", "Purchase Invoice"].includes(doc.doctype) && !doc.is_return) {
@@ -185,6 +185,22 @@ const HINTS = () => ({
 	"recognize": __("Forskuddet regnes som inntekt etter hvert som du leverer. Dette lager et bilag for det som er levert så langt."),
 });
 
+// Bekreftelse med handlingsnavn på primærknappen i stedet for Frappes «Ja/Nei».
+function confirm_dialog({ title, html, primary, onconfirm }) {
+	const dialog = new frappe.ui.Dialog({
+		title,
+		fields: [{ fieldtype: "HTML", fieldname: "body", options: `<p>${html}</p>` }],
+		primary_action_label: primary,
+		primary_action: () => {
+			dialog.hide();
+			onconfirm();
+		},
+		secondary_action_label: __("Avbryt"),
+		secondary_action: () => dialog.hide(),
+	});
+	dialog.show();
+}
+
 function step_buttons(app, doc, steps, { reload, open_created }) {
 	const labels = LABELS();
 	if (doc.doctype === "Sales Invoice" && doc.docstatus === 0) labels.pdf = __("Forhåndsvis PDF");
@@ -212,20 +228,24 @@ function step_buttons(app, doc, steps, { reload, open_created }) {
 			}
 			const text = messages.join("<br>") || __("Bokføringen feilet. Prøv igjen.");
 			if (doc.doctype === "Sales Invoice" && !vat_pending && text.includes("MVA-registrering følges opp")) {
-				frappe.confirm(
-					`${text}<br><br>${__("Vil du bokføre salget uten MVA og følge opp registreringen?")}`,
-					() => submit(true),
-				);
+				confirm_dialog({
+					title: __("Bokfør uten MVA"),
+					html: `${text}<br><br>${__("Vil du bokføre salget uten MVA og følge opp registreringen?")}`,
+					primary: __("Bokfør uten MVA"),
+					onconfirm: () => submit(true),
+				});
 			} else {
 				frappe.msgprint({ title: __("Kan ikke bokføre"), message: text, indicator: "red" });
 			}
 		},
 	});
 	const handlers = {
-		"submit": () => frappe.confirm(
-			__("Når bilaget er bokført, kan det ikke endres eller slettes. Feil rettes med kreditnota. Vil du bokføre nå?"),
-			() => submit(false),
-		),
+		"submit": () => confirm_dialog({
+			title: __("Bokfør"),
+			html: esc(__("Bokfører {0} for {1}. Når bilaget er bokført, kan det ikke endres eller slettes. Feil rettes med kreditnota.", [format_money(doc.grand_total, doc.currency), doc.party || display_number(doc.name, doc.bill_no)])),
+			primary: __("Bokfør"),
+			onconfirm: () => submit(false),
+		}),
 		"pdf": () => download_invoice_pdf(doc),
 		"send": () => open_mail_panel(doc, "invoice", reload),
 		"remind": () => open_mail_panel(doc, "reminder", reload),

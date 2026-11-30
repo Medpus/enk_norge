@@ -4,7 +4,7 @@ import re
 from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
-from frappe.utils import cint, getdate
+from frappe.utils import cint, fmt_money, formatdate, getdate
 
 
 def validate_setup_values(data):
@@ -414,8 +414,10 @@ def _validate_vat_threshold(doc, settings):
 	crossings = vat_registration_threshold_crossings(events)
 	if crossings and not doc.enk_vat_registration_pending:
 		first = crossings[0]
+		date_text = formatdate(first.occurred_on, "dd.MM.yyyy")
+		basis_text = fmt_money(first.registration_basis, precision=2)
 		frappe.throw(
-			f"Salgsgrunnlaget passerer 50 000 kroner {first.occurred_on}: {first.registration_basis} NOK over tolv måneder. "
+			f"Salgsgrunnlaget passerer 50 000 kroner {date_text}: {basis_text} NOK over tolv måneder. "
 			"Avklar registrering og alle berørte salg fra grensepasseringen. Hvis du utsteder uten MVA mens registreringen behandles, "
 			"bekreft «MVA-registrering følges opp» og korriger hele det berørte salget når registreringen gjelder."
 		)

@@ -32,6 +32,7 @@ export function open_panel({ title, submit_label, build, secondary_label = __("A
 		}
 	});
 	dialog.show();
-	dialog.$wrapper.one("shown.bs.modal", () => body.find("input, textarea, select").filter(":visible").first().trigger("focus"));
+	// På berøringsskjerm åpner autofokus tastaturet over skjemaet.
+	if (!window.matchMedia("(pointer: coarse)").matches) dialog.$wrapper.one("shown.bs.modal", () => body.find("input, textarea, select").filter(":visible").first().trigger("focus"));
 	return dialog;
 }

@@ -159,7 +159,7 @@ class VatWorkflowTest(VatWorkflowBase):
 		backdated = self.sale(
 			unit_price="6000", posting_date="2026-05-15", delivery_date="2026-05-15", due_date="2026-06-15"
 		)
-		with self.assertRaisesRegex(frappe.ValidationError, "2026-06-20"):
+		with self.assertRaisesRegex(frappe.ValidationError, r"20\.06\.2026"):
 			backdated.submit()
 		backdated.reload()
 		backdated.enk_vat_registration_pending = 1

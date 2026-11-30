@@ -14,8 +14,8 @@ from enk_norge.printing import ENK_PRINT_FORMAT, ENK_QUOTE_FORMAT, enk_document_
 from enk_norge.setup import get_settings
 
 NO_ACCOUNT_MESSAGE = (
-	"Det er ikke satt opp noen utgående e-postkonto, så e-post kan ikke sendes herfra. "
-	"Legg inn en e-postkonto med «Standard utgående» i ERPNext, eller last ned PDF-en og send den selv."
+	"E-post krever en utgående e-postkonto på sitet, og det er ikke satt opp noen. "
+	"Last ned PDF-en og send den selv, eller be administratoren legge inn en konto som «Standard utgående»."
 )
 KINDS = {
 	"invoice": ("Sales Invoice", ENK_PRINT_FORMAT),
