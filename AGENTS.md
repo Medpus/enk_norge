@@ -155,6 +155,11 @@ tjenester.
   `enk_pdf_asset_origin` for interne statiske ressurser. Se deploy-veiledningen. Ikke sett
   offentlig `host_name` til en intern URL.
 
+- En regel med selektoren `.print-format` i en utskriftsmal leses av Frappe som PDF-marg, men
+  gjelder også som vanlig CSS på elementet. En stor `margin-bottom` gir da en tom side til slutt
+  når siste side er nesten full. Malene nuller den med `div.print-format`, som Frappe ikke leser.
+  Marger gjelder hele PDF-en, så timelisten rendres som egen del (`printing._render_pdf`).
+
 - Frappe sletter vedleggene etter selve dokumentet. En `on_trash`-hook på File kan derfor ikke
   laste forelderen med `frappe.get_doc`; les den med `frappe.db.get_value` og tål at den er borte.
 

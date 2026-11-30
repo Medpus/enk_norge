@@ -343,6 +343,41 @@ class HoursTest(unittest.TestCase):
 		self.assertEqual(data.rows[0].date.isoformat(), "2026-09-01")
 		self.assertTrue(frappe.get_print("Sales Invoice", draft["name"], ENK_PRINT_FORMAT, as_pdf=True).startswith(b"%PDF"))
 
+	def pdf_pages(self, invoice):
+		from io import BytesIO
+
+		from pypdf import PdfReader
+
+		from enk_norge.printing import enk_document_pdf
+
+		pdf = enk_document_pdf(invoice, ENK_PRINT_FORMAT)
+		return [page.extract_text() for page in PdfReader(BytesIO(pdf)).pages]
+
+	def test_invoice_pdf_has_timelist_pages_without_payment_footer(self):
+		draft = self.timesheet_invoice()
+		documents.submit_document("Sales Invoice", draft["name"])
+		pages = self.pdf_pages(frappe.get_doc("Sales Invoice", draft["name"]))
+		self.assertEqual(len(pages), 2)
+		self.assertIn("Kontonummer", pages[0])
+		self.assertNotIn("Timeliste", pages[0])
+		self.assertIn("Timeliste", pages[1])
+		self.assertNotIn("Kontonummer", pages[1])
+
+	def test_long_invoice_pdf_has_no_blank_trailing_page(self):
+		# Margen til bunnteksten traff også selve innholdet og ga en tom side når siste side var nesten full.
+		# Flere lengder prøves, så minst én treffer det vinduet. En side er rundt 24 linjer.
+		draft = self.timesheet_invoice()
+		for extra in range(20, 45, 5):
+			invoice = frappe.get_doc("Sales Invoice", draft["name"])
+			line = invoice.items[0]
+			for index in range(extra):
+				invoice.append("items", line.as_dict() | dict(name=None, idx=None, description=f"Ekstra linje {index}"))
+			for number, text in enumerate(self.pdf_pages(invoice), 1):
+				text = text.lower()
+				self.assertTrue(
+					"beskrivelse" in text or "å betale" in text, f"{extra} ekstra linjer: side {number} har bare bunntekst"
+				)
+
 	def test_timelist_page_hides_rate_and_project_columns_with_single_rate(self):
 		customer = self.customer()
 		self.log(customer, "2026-09-01", "2")

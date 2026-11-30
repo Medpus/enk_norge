@@ -6,8 +6,9 @@ from bs4 import BeautifulSoup
 from frappe.model.document import Document
 from frappe.translate import print_language
 from frappe.utils import flt, getdate
-from frappe.utils.pdf import get_pdf
+from frappe.utils.pdf import get_file_data_from_writer, get_pdf
 from frappe.www.printview import validate_print_permission
+from pypdf import PdfWriter
 
 _CSS_ASSET_URL = re.compile(r"url\(\s*(?P<quote>['\"]?)(?P<url>/assets/[^\s)'\"]+)(?P=quote)\s*\)", re.IGNORECASE)
 
@@ -89,27 +90,48 @@ def _native_download_pdf(*args, **kwargs):
 	return native_download_pdf(*args, **kwargs)
 
 
-def _render_pdf_with_origin(doc, print_format, origin, language=None, letterhead=None, no_letterhead=0):
-	with print_language(language):
-		html = frappe.get_print(
-			doc.doctype,
-			doc.name,
-			print_format,
-			doc=doc,
-			as_pdf=False,
-			letterhead=letterhead,
-			no_letterhead=no_letterhead,
-			pdf_generator="wkhtmltopdf",
-		)
-		return get_pdf(rewrite_pdf_asset_urls(html, origin), _pdf_network_options(origin))
+def _render_html(doc, print_format, part, language=None, letterhead=None, no_letterhead=0):
+	doc.flags.enk_print_part = part
+	try:
+		with print_language(language):
+			return frappe.get_print(
+				doc.doctype,
+				doc.name,
+				print_format,
+				doc=doc,
+				as_pdf=False,
+				letterhead=letterhead,
+				no_letterhead=no_letterhead,
+				pdf_generator="wkhtmltopdf",
+			)
+	finally:
+		doc.flags.enk_print_part = None
+
+
+def _render_pdf(doc, print_format, origin, language=None, letterhead=None, no_letterhead=0):
+	"""Fakturaen og timelisten rendres hver for seg og settes sammen til én PDF.
+
+	wkhtmltopdf har samme bunnmarg på alle sider. Timelistesidene trenger ikke plass til
+	betalingsinformasjonen, så de får sin egen, smale marg.
+	"""
+	parts = [None]
+	if print_format == ENK_PRINT_FORMAT and enk_invoice_timesheet(doc):
+		parts = ["invoice", "timesheet"]
+	writer = PdfWriter()
+	for part in parts:
+		html = _render_html(doc, print_format, part, language, letterhead, no_letterhead)
+		options = {}
+		if origin:
+			html = rewrite_pdf_asset_urls(html, origin)
+			options = _pdf_network_options(origin)
+		get_pdf(html, options, output=writer)
+	return get_file_data_from_writer(writer)
 
 
 def enk_document_pdf(doc, print_format):
 	"""PDF som bytes, med samme ressursoppsett som nedlastingen. Brukes ved e-post av faktura og tilbud."""
 	validate_print_permission(doc)
-	if origin := _pdf_asset_origin():
-		return _render_pdf_with_origin(doc, print_format, origin)
-	return frappe.get_print(doc.doctype, doc.name, print_format, doc=doc, as_pdf=True)
+	return _render_pdf(doc, print_format, _pdf_asset_origin())
 
 
 @frappe.whitelist(allow_guest=True)
@@ -124,7 +146,7 @@ def download_pdf(
 	letterhead: str | None = None,
 	pdf_generator: str | None = None,
 ):
-	"""ENK-fakturaer og -tilbud kan hente statiske ressurser fra en intern, serverkonfigurert origin under PDF-rendering."""
+	"""ENK-fakturaer og -tilbud rendres av appen. Statiske ressurser kan hentes fra en intern, serverkonfigurert origin."""
 	if (
 		(doctype, format) not in (("Sales Invoice", ENK_PRINT_FORMAT), ("Quotation", ENK_QUOTE_FORMAT))
 		or pdf_generator == "chrome"
@@ -138,12 +160,7 @@ def download_pdf(
 		return _native_download_pdf(
 			doctype, name, format, doc, no_letterhead, language, letterhead, pdf_generator
 		)
-	origin = _pdf_asset_origin()
-	if not origin:
-		return _native_download_pdf(
-			doctype, name, format, doc, no_letterhead, language, letterhead, pdf_generator
-		)
-	pdf_file = _render_pdf_with_origin(doc, format, origin, language, letterhead, no_letterhead)
+	pdf_file = _render_pdf(doc, format, _pdf_asset_origin(), language, letterhead, no_letterhead)
 	frappe.local.response.filename = "{name}.pdf".format(name=name.replace(" ", "-").replace("/", "-"))
 	frappe.local.response.filecontent = pdf_file
 	frappe.local.response.type = "pdf"
@@ -217,6 +234,8 @@ def enk_invoice_timesheet(doc):
 		],
 		show_project=any(log.project for log in rows),
 		hours=sum(by_rate.values()),
+		# Samme antall desimaler i hele timekolonnen.
+		hours_precision=2 if any(flt(log.billing_hours) % 1 for log in rows) else 0,
 		# Samme utregning som fakturalinjene: summerte timer per pris ganger prisen.
 		rates=[frappe._dict(rate=rate, hours=hours, amount=flt(rate * hours, 2)) for rate, hours in sorted(by_rate.items())],
 		amount=sum(flt(rate * hours, 2) for rate, hours in by_rate.items()),

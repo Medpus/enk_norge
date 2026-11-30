@@ -199,7 +199,9 @@ Under «Produkter og andre linjer» kan du legge til produkter og fritekstlinjer
 De har samme MVA som timene, og de står igjen når du endrer timene. Du kan også endre dem når du
 redigerer kladden.
 
-Faktura-PDF-en til en timefaktura har timelisten som side 2. Siden har tittelen «Timeliste»,
+Faktura-PDF-en til en timefaktura har timelisten på egne sider etter fakturaen. Timelistesidene
+har ikke betalingsinformasjonen nederst, så en lang timeliste får plass på færre sider. Siden har
+tittelen «Timeliste»,
 en linje med fakturanummer og periode, og en tabell med dato, beskrivelse, prosjekt (når noen
 timer har det) og timer, med sum timer. Timepris vises bare når fakturaen har flere priser.
 Listen har ingen beløp. Siden følger med i nedlastingen og i e-posten, og vises også på

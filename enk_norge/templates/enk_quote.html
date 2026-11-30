@@ -11,6 +11,9 @@
 <style>
   /* Plass nederst på hver side til foretaksopplysningene i bunnteksten. */
   .print-format { margin-bottom: 30mm; }
+  /* Regelen over leses av Frappe som PDF-marg, men treffer også selve elementet og gir en tom
+     side til slutt når siste side er nesten full. div.print-format nuller den uten å endre PDF-margen. */
+  div.print-format { margin-bottom: 0; }
   .enk-quote { font-size: 10pt; line-height: 1.4; color: #1f2328; }
   .enk-quote table { width: 100%; border-collapse: collapse; }
   /* Frappes utskriftsstil legger luft i alle tabellceller. Malen styrer avstanden selv. */

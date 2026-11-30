@@ -4,16 +4,24 @@
 {% set seller = issuer.company_name or doc.company %}
 {% set seller_email = issuer.email or frappe.db.get_value('Company', doc.company, 'email') %}
 {# Valutakoden skrives ut, ikke «kr», så det er tydelig at beløpene er i NOK. #}
-{% macro hrs(value) %}{{ frappe.utils.fmt_money(value, precision=(0 if value == (value | int) else 2)) }}{% endmacro %}
+{# Timelisten og fakturaen rendres som hver sin del av PDF-en (se printing._render_pdf). Uten del vises begge. #}
+{% set part = doc.flags.enk_print_part %}
+{# Antall har samme antall desimaler på alle linjer: to når én linje har desimaler. #}
+{% set ns = namespace(qty_precision=0) %}
+{% for item in doc.items %}{% if (item.qty | abs) != ((item.qty | abs) | int) %}{% set ns.qty_precision = 2 %}{% endif %}{% endfor %}
 {% macro money(value) %}{{ doc.currency }} {{ frappe.utils.fmt_money(value, precision=2) }}{% endmacro %}
 {% set org = enk_format_number(issuer.organization_number, 'org') %}
 {% set account = enk_format_number(issuer.bank_account, 'account') %}
 {% set lines_text = doc.items | map(attribute='description') | join('\n') %}
-{% set timelist = enk_invoice_timesheet(doc) %}
+{% set timelist = enk_invoice_timesheet(doc) if part != 'invoice' else None %}
 {% set show_delivery = doc.enk_delivery_description and doc.enk_delivery_description.strip() != lines_text.strip() %}
 <style>
-  /* Plass nederst på hver side til betalingsinformasjon og foretaksopplysninger i bunnteksten. */
-  .print-format { margin-bottom: 74mm; }
+  /* Plass nederst på hver side til betalingsinformasjon og foretaksopplysninger i bunnteksten.
+     Timelistedelen har ingen bunntekst. */
+  .print-format { margin-bottom: {{ '15mm' if part == 'timesheet' else '74mm' }}; }
+  /* Regelen over leses av Frappe som PDF-marg, men treffer også selve elementet og gir en tom
+     side til slutt når siste side er nesten full. div.print-format nuller den uten å endre PDF-margen. */
+  div.print-format { margin-bottom: 0; }
   .enk-invoice { font-size: 10pt; line-height: 1.4; color: #1f2328; }
   .enk-invoice table { width: 100%; border-collapse: collapse; }
   /* Frappes utskriftsstil legger luft i alle tabellceller. Malen styrer avstanden selv. */
@@ -51,12 +59,13 @@
   .enk-invoice .terms { margin-top: 14px; font-size: 8.5pt; line-height: 1.5; }
   .enk-invoice .company { margin-top: 18px; margin-bottom: 10mm; font-size: 8.5pt; line-height: 1.5; }
   .enk-invoice .company td { padding-right: 16px !important; }
-  .enk-invoice.tl-page { page-break-before: always; }
+  {% if part != 'timesheet' %}.enk-invoice.tl-page { page-break-before: always; }{% endif %}
   .enk-invoice .tl-title { margin: 0; font-size: 16pt; font-weight: 700; line-height: 1.1; }
   .enk-invoice .tl-sub { margin-top: 4px; }
   .enk-invoice .tl-sum td { padding: 8px 8px 0 0 !important; font-weight: 700; border-top: 1.5px solid #1f2328; border-bottom: 0; }
   .enk-invoice .tl-sum td.num { padding-right: 0 !important; }
 </style>
+{% if part != 'timesheet' %}
 <div class="enk-invoice">
   <table class="top">
     <tr>
@@ -103,7 +112,7 @@
       <tr>
         <td class="desc">{{ (item.description or item.item_name) | striptags | e }}{% if item.service_start_date and item.service_end_date %}
 <span class="muted">Periode {{ frappe.utils.formatdate(item.service_start_date, 'dd.MM.yyyy') }} til {{ frappe.utils.formatdate(item.service_end_date, 'dd.MM.yyyy') }}</span>{% endif %}</td>
-        <td class="num">{{ frappe.utils.fmt_money(item.qty | abs, precision=(0 if (item.qty | abs) == ((item.qty | abs) | int) else 2)) }}</td>
+        <td class="num">{{ frappe.utils.fmt_money(item.qty | abs, precision=ns.qty_precision) }}</td>
         <td class="num">{{ frappe.utils.fmt_money(item.rate, precision=2) }}</td>
         {% if doc.taxes %}<td class="num">{{ doc.taxes[0].rate | int }} %</td>{% endif %}
         <td class="num">{{ frappe.utils.fmt_money(item.amount, precision=2) }}</td>
@@ -126,11 +135,11 @@
   {% if doc.enk_tax_treatment == 'Export services' %}<p class="note">Fjernleverbar tjeneste til mottaker utenfor merverdiavgiftsområdet. Fritatt etter merverdiavgiftsloven § 6-22.</p>{% endif %}
   {% if doc.enk_tax_treatment == 'Exempt' %}<p class="note">Unntatt fra MVA: {{ doc.enk_tax_reason | e }}</p>{% endif %}
 </div>
+{% endif %}
 
 {% if timelist %}
 {% set show_rate = timelist.rates | length > 1 %}
 <div class="enk-invoice tl-page">
-  {# Overskriften er h1 fordi bunnteksten bruker den til å kjenne igjen timelistesidene. #}
   <h1 class="tl-title">Timeliste</h1>
   <div class="tl-sub muted">Gjelder faktura {{ doc.name | e }}, {{ frappe.utils.formatdate(timelist.rows[0].date, 'dd.MM.yyyy') }}–{{ frappe.utils.formatdate(timelist.rows[-1].date, 'dd.MM.yyyy') }}</div>
   <table class="lines">
@@ -149,7 +158,7 @@
         <td style="white-space: nowrap;">{{ frappe.utils.formatdate(row.date, 'dd.MM.yyyy') }}</td>
         <td class="desc">{{ row.description | striptags | e }}</td>
         {% if timelist.show_project %}<td>{{ row.project | e }}</td>{% endif %}
-        <td class="num">{{ hrs(row.hours) }}</td>
+        <td class="num">{{ frappe.utils.fmt_money(row.hours, precision=timelist.hours_precision) }}</td>
         {% if show_rate %}<td class="num">{{ frappe.utils.fmt_money(row.rate, precision=2) }}</td>{% endif %}
       </tr>
       {% endfor %}
@@ -157,7 +166,7 @@
     <tfoot>
       <tr class="tl-sum">
         <td colspan="{{ 3 if timelist.show_project else 2 }}">Sum timer</td>
-        <td class="num">{{ hrs(timelist.hours) }}</td>
+        <td class="num">{{ frappe.utils.fmt_money(timelist.hours, precision=timelist.hours_precision) }}</td>
         {% if show_rate %}<td></td>{% endif %}
       </tr>
     </tfoot>
@@ -165,22 +174,10 @@
 </div>
 {% endif %}
 
+{% if part != 'timesheet' %}
 {# Bunnteksten gjentas nederst på hver side når fakturaen blir lang. #}
 <div id="footer-html">
   <div class="enk-invoice">
-    <script>
-      // wkhtmltopdf gir bunnteksten gjeldende h1 som «section». Timelistesidene trenger ikke betalingsinformasjon.
-      window.addEventListener("load", function () {
-        var parts = window.location.search.substring(1).split("&");
-        for (var i = 0; i < parts.length; i++) {
-          var pair = parts[i].split("=");
-          if (pair[0] === "section" && decodeURIComponent(pair[1] || "") === "Timeliste") {
-            var footer = document.querySelector(".enk-invoice");
-            if (footer) footer.style.visibility = "hidden";
-          }
-        }
-      });
-    </script>
     {% if not doc.is_return %}
     <div class="pay">
       <h2>Betalingsinformasjon</h2>
@@ -204,3 +201,4 @@
     </table>
   </div>
 </div>
+{% endif %}
