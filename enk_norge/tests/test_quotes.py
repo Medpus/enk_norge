@@ -1,6 +1,7 @@
 """Tilbud og produkter."""
 
 import unittest
+from unittest.mock import patch
 from uuid import uuid4
 
 import frappe
@@ -69,7 +70,9 @@ class QuotesTest(unittest.TestCase):
 		self.settings.vat_registered = 1
 		self.settings.vat_registration_date = "2026-01-01"
 		self.settings.save()
-		quote = quotes.get_quote(self.quote())
+		frappe.get_system_settings("rounding_method")
+		with patch.object(frappe.local.system_settings, "rounding_method", "Banker's Rounding"):
+			quote = quotes.get_quote(self.quote())
 		self.assertEqual(quote["tax_total"], "875.12")
 		self.assertEqual(quote["grand_total"], "4375.62")
 		self.assertEqual(quote["tax_treatment"], "Domestic 25")

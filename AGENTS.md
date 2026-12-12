@@ -48,12 +48,14 @@ kontrollkommandoene.
 
 Produksjonsdatabaser røres aldri fra dev-miljøet.
 
+Kjør `bash scripts/verify.sh` fra arbeidskopien for regnskapstestene og Playwright på et
+disponibelt testsite. Se [lokal verifisering](docs/utvikling.md#lokal-verifisering).
+
 ## Arbeidsflyten
 
 ```
-les instruks og sjekk status  →  rediger i bench/apps/enk_norge  →  test på dev.localhost
-   →  bench migrate i dev  →  commit + push til main  →  CI bygger image
-      →  bevisst deploy til produksjon
+les instruks og sjekk status  →  rediger i egen arbeidskopi  →  bash scripts/verify.sh
+   →  commit + push til aktiv gren  →  CI sjekker grenen
 ```
 
 `bench migrate` i dev **før** deploy er ikke valgfritt. Det er der en ERPNext-oppgradering som
@@ -88,7 +90,8 @@ ikke en samtale.
 
 ## Deploy
 
-CI bygger `ghcr.io/<eier>/erpnext-enk:v16-<sha>` ved push til `main`. Utrulling er et bevisst
+CI bygger `ghcr.io/<eier>/erpnext-enk:v16-<sha>` ved push til `main`. Før deploy migreres det
+vanlige dev-sitet som beskrevet i utviklingsveiledningen. Utrulling er et bevisst
 steg: backup, bytt image, installer manglende apper, `bench migrate`, verifiser. Se
 [deploy-veiledningen](docs/deploy.md).
 

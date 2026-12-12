@@ -1,6 +1,8 @@
 """Fakturautkast fra ERPNexts egne time- og abonnementsdokumenter."""
 
 import unittest
+from datetime import datetime
+from unittest.mock import patch
 from uuid import uuid4
 
 import frappe
@@ -230,7 +232,8 @@ class BillingWorkflowTest(unittest.TestCase):
 			}
 		).insert()
 
-	def test_subscription_starting_today_waits_for_controlled_enk_draft(self):
+	@patch("frappe.utils.data.now_datetime", return_value=datetime(2026, 10, 1, 12))
+	def test_subscription_starting_today_waits_for_controlled_enk_draft(self, _now):
 		from enk_norge.billing import create_subscription_invoice_draft
 
 		subscription = self._subscription(today())
@@ -271,7 +274,8 @@ class BillingWorkflowTest(unittest.TestCase):
 		self.assertEqual(invoice.subscription, subscription.name)
 		self.assertEqual(invoice.docstatus, 0)
 
-	def test_subscription_draft_has_period_event_and_blocks_native_auto_submit(self):
+	@patch("frappe.utils.data.now_datetime", return_value=datetime(2026, 10, 15, 12))
+	def test_subscription_draft_has_period_event_and_blocks_native_auto_submit(self, _now):
 		from enk_norge.billing import create_subscription_invoice_draft
 
 		subscription = self._subscription(end_date="2026-12-01")

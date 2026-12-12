@@ -78,22 +78,45 @@ endringer automatisk.
 `bench start` har en filovervåker, så endringer i Python og JS slår inn uten omstart. Nye
 DocTypes krever `developer_mode` (allerede satt) for å bli skrevet til disk i appen.
 
-## Kontroll og testing
+## Lokal verifisering
 
 ```bash
-bash scripts/dev.sh bench --site dev.localhost list-apps
-bash scripts/dev.sh bench version
-bash scripts/dev.sh migrate
+bash scripts/verify.sh
 ```
 
-De rene beregningstestene trenger ikke Frappe og er de samme som CI kjører. De trenger appens
-avhengigheter, for eksempel i en venv med `pip install .`:
+Kjør fra arbeidskopien du skal levere. Du trenger Compose, Node.js 22.12 eller nyere, Gitleaks
+og systembibliotekene Chromium bruker. Første oppsett kan ta flere minutter.
+
+Kommandoen sjekker staged endringer med Gitleaks og starter en ny Frappe-bench med egne
+containere, database og ledige porter på localhost. Den bygger ENK fra arbeidskopien og
+migrerer `test.localhost`. Førstegangsoppsettet legger inn ERPNexts enheter og oppretter en
+fiktiv eier og kunde. Deretter kjører nettlesertesten og den eksisterende regnskapsrunneren,
+med webserveren oppe slik at PDF-testene kan hente lokale ressurser. Compose-prosjektet,
+databasen og benchen fjernes ved avslutning.
+
+Playwright logger inn som eieren og åpner Salg og Ny faktura i Chromium på desktop og emulert
+mobil. Den velger kunden, bruker Tab mellom fakturalinjefeltene og prøver å lagre med
+forfallsdato før fakturadato. Den sjekker feilmeldingen og fokus, retter datoen, lagrer og
+kontrollerer at fakturakladden viser kunden, linjen og beløpet. Testen samler JavaScript-,
+konsoll- og nettverksfeil og kjører axe-core på fakturainnholdet i bilagsvisningen.
+Den stopper ved kladd.
+
+Kommandoen skriver ut mappen `/tmp/enk-browser-…` med skjermbilder av datofeilen og kladden,
+og `trace.zip` hvis Playwright feiler. Se bildene og åpne sporet med
+`npx @playwright/test@1.66.0 show-trace /sti/til/trace.zip`. Testdata og innlogging gjelder
+bare den disponible benchen.
+
+CI kjører verifiseringen ved push til grenen, samt Gitleaks mot Git-historikken. Imagebygging
+kjører på `main`. Før commit kan du kjøre den samme sjekken av Git-indeksen separat:
 
 ```bash
-python -m unittest enk_norge.tests.test_norway_rules enk_norge.tests.test_saft \
-  enk_norge.tests.test_posting_contract enk_norge.tests.test_year_end enk_norge.tests.test_vat \
-  enk_norge.tests.test_deferrals enk_norge.tests.test_settlement
+gitleaks git --staged --redact=100 --no-banner
 ```
+
+De rene Python-testene kan kjøres uten Frappe med `bash scripts/verify.sh --python` i et
+Python 3.14-miljø med appen installert (`pip install .`).
+
+## Avgrenset regnskapstest i dev
 
 Regnskapstestene bruker egne fiktive foretak og tilbakefører databasetransaksjonene.
 Den samlede runneren nekter å kjøre på andre sites enn `test.localhost`. Opprett det

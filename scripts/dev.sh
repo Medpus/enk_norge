@@ -19,11 +19,7 @@ WORK="${ENK_DEV_DIR:-$HOME/frappe-dev}"
 SITE="${ENK_DEV_SITE:-dev.localhost}"
 [ -f "$WORK/compose.yml" ] || { echo "Fant ikke $WORK/compose.yml — kjør ${SCRIPT_DIR}/dev-setup.sh først." >&2; exit 1; }
 
-if command -v docker >/dev/null && docker info >/dev/null 2>&1; then DC="docker compose"
-elif podman compose version >/dev/null 2>&1; then DC="podman compose"
-else DC="podman-compose"; fi
-
-dc()    { $DC -f "$WORK/compose.yml" "$@"; }
+source "$SCRIPT_DIR/dev-compose.sh"
 inbench() { dc exec -T -w /workspace/development/frappe-bench frappe bash -lc "$1"; }
 inbench_tty() { dc exec -w /workspace/development/frappe-bench frappe bash -lc "$1"; }
 web_port() { dc port frappe 8000 | tail -1 | awk -F: '{print $NF}'; }
