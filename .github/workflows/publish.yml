@@ -112,7 +112,7 @@ jobs:
 
   build:
     if: github.ref == 'refs/heads/main'
-    needs: pure-tests
+    needs: [pure-tests, browser]
     runs-on: ubuntu-latest
     permissions:
       contents: read
