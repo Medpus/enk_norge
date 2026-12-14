@@ -403,7 +403,7 @@ Appen sender ingenting til det offentlige og har ingen bankkobling.
   lagrer kvitteringen.
 - MVA-melding leveres i Altinn. Appen beregner beløpene og lagrer kvitteringen.
 - Bankutskriften lastes ned som CSV fra nettbanken og importeres.
-- EHF-faktura støttes ikke. Fakturaer sendes som PDF på e-post eller lastes ned.
+- EHF kan kontrolleres, men ikke sendes ennå. Fakturaer sendes som PDF på e-post eller lastes ned.
 - Kjøregodtgjørelse og reiseregning har ingen egen flyt.
 
 Regler og rapportgrunnlag er foreløpig knyttet til inntektsåret 2026. Åpne begrensninger og

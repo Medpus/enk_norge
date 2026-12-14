@@ -116,6 +116,9 @@ gitleaks git --staged --redact=100 --no-banner
 De rene Python-testene kan kjøres uten Frappe med `bash scripts/verify.sh --python` i et
 Python 3.14-miljø med appen installert (`pip install .`).
 
+`test_ehf` validerer mot de offisielle Peppol-reglene og trenger nettverk første gang. Se
+[EHF](ehf.md).
+
 ## Avgrenset regnskapstest i dev
 
 Regnskapstestene bruker egne fiktive foretak og tilbakefører databasetransaksjonene.

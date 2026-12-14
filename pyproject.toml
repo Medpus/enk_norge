@@ -9,6 +9,7 @@ readme = "README.md"
 dynamic = ["version"]
 dependencies = [
     "lxml>=5.4,<7",
+    "saxonche>=13.1,<14",
 ]
 
 [build-system]

@@ -7,7 +7,7 @@ cd "$ROOT"
 case "${1:-}" in
   --python)
     python -m unittest -v \
-      enk_norge.tests.test_norway_rules enk_norge.tests.test_saft \
+      enk_norge.tests.test_norway_rules enk_norge.tests.test_ehf enk_norge.tests.test_saft \
       enk_norge.tests.test_posting_contract enk_norge.tests.test_year_end \
       enk_norge.tests.test_vat enk_norge.tests.test_deferrals enk_norge.tests.test_settlement
     exit

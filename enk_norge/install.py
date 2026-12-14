@@ -9,6 +9,9 @@ def after_migrate():
 
 	# Samme vedvarende nøkkel som Frappe bruker; må følge med ved gjenoppretting.
 	get_encryption_key()
+	from enk_norge.einvoice import prepare_rules
+
+	prepare_rules()
 	if not frappe.db.exists("Address Template", "Norway"):
 		frappe.get_doc(
 			dict(

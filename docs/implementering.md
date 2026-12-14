@@ -129,7 +129,8 @@ testforetak eller bilag i produksjon; eieren fullfører oppsettet selv etter
 
 - Skattemelding og MVA-melding leveres manuelt. Appen gir grunnlag og lagrer kvittering;
   den har ingen verifisert direkteinnsending til Skatteetaten.
-- Bankkobling og EHF krever egne integrasjoner. Faktura sendes som PDF på e-post, ikke som EHF. Bankimporten bruker et eget dokumentert
+- Bankkobling krever egen integrasjon. EHF bygges og valideres mot de offisielle reglene, men
+  sending gjennom et aksesspunkt er ikke laget ennå. Se [EHF](ehf.md). Bankimporten bruker et eget dokumentert
   CSV-format, ikke en norsk banks eksportformat. Import fra bankenes egne
   eksportformater er ikke laget. Bankavstemming skjer i ENK-flaten mot importert CSV, og
   forslagene til treff er ikke prøvd mot virkelige bankfiler.

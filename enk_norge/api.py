@@ -659,6 +659,8 @@ def create_credit_note(doctype, name, posting_date, private_source_file=""):
 		doc.bill_date = doc.bill_date or date
 	else:
 		doc.naming_series = original.naming_series
+		# Kundens referanse er påkrevd i EHF og gjelder også kreditnotaen.
+		doc.po_no = original.po_no
 	doc.insert()
 	result = dict(doctype=doc.doctype, name=doc.name)
 	if doctype == "Sales Invoice" and any(item.enable_deferred_revenue for item in original.items):

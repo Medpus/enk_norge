@@ -12,6 +12,8 @@ def run(modules=None):
 		raise RuntimeError("Regnskapstestene er begrenset til test.localhost.")
 	modules = modules or [
 		"test_norway_rules",
+		"test_ehf",
+		"test_einvoice",
 		"test_saft",
 		"test_posting_contract",
 		"test_workflows",
