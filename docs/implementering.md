@@ -17,7 +17,7 @@ Ingen filer i ERPNext eller Frappe endres.
 | Arbeidsflyt | Implementasjon og kontroll |
 |---|---|
 | Oppstart | Veiviser med foretak, adresse, bank, registreringsstatus og regnskapshistorikk. Foretaksdata er konfigurasjon. Eieren får rollene som trengs for kunder og leverandører. |
-| Arbeidsflate | ENK-siden er eneste flate for daglig bruk. Den er en Frappe-bundle med sidemeny og tolv seksjoner: Oversikt, Salg, Kjøp, Timer, Produkter, Prosjekter, Kontakter, Bank, Rapporter, MVA, Årsoppgjør og Foretak. Seksjonene har egne adresser, lister med faner og antall, hurtigsøk og hele sider for registrering. Bilagsvisningen har bokføring, vedlegg, PDF, betaling, kreditnota og ett tydelig neste steg. Sidemenyen viser bare ENK-sidene, og ERPNexts lagerveileder og versjonsvarsler er slått av. |
+| Arbeidsflate | ENK-siden er eneste flate for daglig bruk. Den er en Frappe-bundle med egen ramme, sidemeny på PC og fanelinje på mobil, lyst og mørkt tema og tolv seksjoner: Hjem, Salg, Kjøp, Timer, Produkter, Prosjekter, Kontakter, Bank, Rapporter, MVA, Årsoppgjør og Foretak. Seksjonene har egne adresser, lister med faner og antall, hurtigsøk og hele sider for registrering. Bilagsvisningen har bokføring, vedlegg, PDF, betaling, kreditnota og ett tydelig neste steg. Sidemenyen viser bare ENK-sidene, og ERPNexts lagerveileder og versjonsvarsler er slått av. |
 | Tilbud | Tilbud i ERPNext Quotation med status utkast, sendt, akseptert, avslått og utløpt, PDF, e-post og omgjøring til fakturakladd. |
 | Produkter og prosjekter | Produkter som ikke-lagervarer fyller ut tilbudslinjer. Prosjekter knytter timer og fakturaer til en jobb og viser fakturert og ufakturert beløp. |
 | E-post og purring | Faktura, kreditnota, tilbud og purring sendes med PDF fra bilaget, med forhåndsutfylt tekst og logg. Krever standard utgående e-postkonto. Uten konto tilbyr flaten nedlasting av PDF. Purring uten gebyr. |
@@ -67,7 +67,7 @@ foretaksopplysninger fast nederst, også over flere sider. En faktura på 40 lin
 med bunnteksten på hver. Kladder for salg og kjøp kan redigeres og beholder nummeret, og
 redigert forfallsdato lagres. Kortkjøp betales i samme steg som bokføringen, både med egne
 penger og fra foretakskontoen. Datoer vises og skrives som dd.mm.åååå, og beløp rundes ikke
-av til hele kroner. Oversikten viser inntekter og kostnader per måned, kostnader per type,
+av til hele kroner. Hjem viser inntekter og kostnader per måned, kostnader per type,
 klikkbare tall, MVA-grensen siste 12 måneder og forfalte fakturaer. Kunder, leverandører og
 foretakets kontaktinformasjon kan rettes.
 
@@ -79,6 +79,14 @@ pikslers bredde. Skjermbilder av oversikt, salg og bilag er også tatt i mørkt 
 omfattet horisontal scroll på mobil og konsollfeil. Ny, redigert og kreditert timefaktura,
 kontantsalg, tilbud omgjort til faktura og bankavstemming har egne integrasjonstester som
 eierbruker. Rettighetene for e-post og for endring av tilbudsstatus er testet.
+
+Det egne skallet med lyst og mørkt tema ble prøvd 2026-12-14 på et eget dev-site med Frappe
+v16.34.0 og ERPNext v16.35.0, samme versjoner som imaget, og fiktive bilag som eierbruker. Alle
+seksjonene, underfanene, skjemaene, bilagsvisningen, dialogene, oppstartsflyten og
+innloggingssiden er åpnet på 1400 og 390 pikslers bredde i begge temaer. Kontrollen omfattet
+konsollfeil og at skallet og sidetittelen står på hver rute. `tests/browser/shell.spec.mjs`
+åpner alle seksjonene via menyen på PC og mobil, prøver Ny-arket med Escape og fokus, og kjører
+axe i lyst og mørkt tema.
 
 Ekte e-postsending er ikke prøvd. Testene erstatter selve utsendingen og e-postkontoen med
 mocks, så oppsett av en utgående e-postkonto, SMTP, levering og avvisning hos en mottaker er

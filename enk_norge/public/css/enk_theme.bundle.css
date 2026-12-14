@@ -1,0 +1,817 @@
+/* Tema for ENK-flaten: Figtree, fargene for lyst og mørkt tema, og Desks egne variabler
+   pekt om til dem. Klassen enk-shell settes på body mens ENK-siden er åpen, så også dialoger
+   og varsler fra Desk får ENK-fargene. Mørkt tema følger Desks data-theme på <html>. */
+
+@font-face {
+	font-family: "Figtree Variable";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 300 900;
+	src: url("/assets/enk_norge/fonts/figtree-latin-ext-wght-normal.woff2") format("woff2-variations");
+	unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+	font-family: "Figtree Variable";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 300 900;
+	src: url("/assets/enk_norge/fonts/figtree-latin-wght-normal.woff2") format("woff2-variations");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+body.enk-shell {
+	--enk-font: "Figtree Variable", Figtree, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	--enk-bg: #f6f3ec;
+	--enk-surface: #ffffff;
+	--enk-surface-2: #fbfaf6;
+	--enk-fill: #f1eee6;
+	--enk-fill-strong: #e8e3d8;
+	--enk-line: #e6e1d6;
+	--enk-line-soft: #efebe2;
+	--enk-ink: #1c2420;
+	--enk-muted: #59625d;
+	--enk-accent: #1f6b4f;
+	--enk-accent-hover: #174f3b;
+	--enk-on-accent: #ffffff;
+	--enk-accent-tint: #dceee4;
+	--enk-accent-ink: #174f3b;
+	--enk-focus: #1f6b4f;
+	--enk-hero: #1f6b4f;
+	--enk-hero-ink: #ffffff;
+	--enk-hero-muted: #cfe8db;
+	--enk-hero-inner: #185a42;
+	--enk-hero-track: #2e7a5d;
+	--enk-sun: #f4bf4f;
+	--enk-sun-tint: #fcefcb;
+	--enk-sun-ink: #6b4600;
+	--enk-blue-tint: #e3ecfa;
+	--enk-blue-ink: #2756a8;
+	--enk-danger: #b42318;
+	--enk-danger-tint: #fbe3e0;
+	--enk-danger-ink: #8c1c13;
+	--enk-income: #1f6b4f;
+	--enk-expense: #e0783a;
+	--enk-pop: 0 12px 32px rgba(28, 36, 32, 0.16);
+	--enk-radius-card: 20px;
+	--enk-radius-control: 14px;
+	--enk-rail: 248px;
+	--enk-tabbar: 76px;
+	--enk-search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2359625d' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+}
+
+html[data-theme="dark"] body.enk-shell {
+	--enk-bg: #111412;
+	--enk-surface: #1a1e1c;
+	--enk-surface-2: #212623;
+	--enk-fill: #262b28;
+	--enk-fill-strong: #303632;
+	--enk-line: #2f3532;
+	--enk-line-soft: #272c29;
+	--enk-ink: #eceeea;
+	--enk-muted: #a2aaa5;
+	--enk-accent: #5cc495;
+	--enk-accent-hover: #74d2a8;
+	--enk-on-accent: #0c1a13;
+	--enk-accent-tint: #1d3529;
+	--enk-accent-ink: #8eddb8;
+	--enk-focus: #74d2a8;
+	--enk-hero: #1d3b2e;
+	--enk-hero-ink: #f1f7f3;
+	--enk-hero-muted: #a9cdbb;
+	--enk-hero-inner: #173126;
+	--enk-hero-track: #2a5240;
+	--enk-sun: #f4bf4f;
+	--enk-sun-tint: #3a3018;
+	--enk-sun-ink: #f5d27e;
+	--enk-blue-tint: #1d2a40;
+	--enk-blue-ink: #9dbdf5;
+	--enk-danger: #ff8a7f;
+	--enk-danger-tint: #3b1f1c;
+	--enk-danger-ink: #ffb0a8;
+	--enk-income: #5cc495;
+	--enk-expense: #f0a36b;
+	--enk-pop: 0 12px 32px rgba(0, 0, 0, 0.5);
+	--enk-search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a2aaa5' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+	color-scheme: dark;
+}
+
+/* Desks egne variabler pekes om, så Desk-kontroller, dialoger og ENK-CSS som bruker dem
+   får samme farger og former. */
+body.enk-shell {
+	--bg-color: var(--enk-bg);
+	--fg-color: var(--enk-surface);
+	--card-bg: var(--enk-surface);
+	--modal-bg: var(--enk-surface);
+	--popover-bg: var(--enk-surface);
+	--toast-bg: var(--enk-surface);
+	--subtle-fg: var(--enk-fill);
+	--subtle-accent: var(--enk-surface-2);
+	--fg-hover-color: var(--enk-fill);
+	--highlight-color: var(--enk-surface-2);
+	--control-bg: var(--enk-surface);
+	--control-bg-on-gray: var(--enk-fill);
+	--disabled-control-bg: var(--enk-fill);
+	--input-disabled-bg: var(--enk-fill);
+	--awesomplete-hover-bg: var(--enk-fill);
+	--border-color: var(--enk-line);
+	--dark-border-color: var(--enk-line);
+	--table-border-color: var(--enk-line-soft);
+	--heading-color: var(--enk-ink);
+	--text-color: var(--enk-ink);
+	--text-muted: var(--enk-muted);
+	--text-light: var(--enk-muted);
+	--disabled-text-color: var(--enk-muted);
+	--primary: var(--enk-accent);
+	--primary-color: var(--enk-accent);
+	--btn-primary: var(--enk-accent);
+	--border-primary: var(--enk-accent);
+	--btn-default-bg: var(--enk-fill);
+	--btn-default-hover-bg: var(--enk-fill-strong);
+	--btn-ghost-hover-bg: var(--enk-fill);
+	--sidebar-select-color: var(--enk-accent-tint);
+	--red-600: var(--enk-danger);
+	--red-500: var(--enk-danger);
+	--green-600: var(--enk-accent);
+	--alert-bg-danger: var(--enk-danger-tint);
+	--alert-text-danger: var(--enk-danger-ink);
+	--alert-bg-warning: var(--enk-sun-tint);
+	--alert-text-warning: var(--enk-sun-ink);
+	--alert-bg-success: var(--enk-accent-tint);
+	--alert-text-success: var(--enk-accent-ink);
+	--alert-bg-info: var(--enk-blue-tint);
+	--alert-text-info: var(--enk-blue-ink);
+	--font-stack: var(--enk-font);
+	--border-radius: 12px;
+	--border-radius-sm: 12px;
+	--border-radius-md: var(--enk-radius-card);
+	--border-radius-lg: 24px;
+	--input-height: 44px;
+	--btn-height: 40px;
+	--checkbox-size: 18px;
+	letter-spacing: 0;
+	background: var(--enk-bg);
+	color: var(--enk-ink);
+	font-family: var(--enk-font);
+}
+
+/* Skallet. Desks sidemeny, sidehode og mobilmeny skjules mens ENK-siden er åpen. */
+
+body.enk-shell .body-sidebar-container,
+body.enk-shell .main-section > header,
+body.enk-shell #desk-dock,
+body.enk-shell .desk-mobile-nav,
+body.enk-shell #page-enk-norge > .page-head {
+	display: none !important;
+}
+
+body.enk-shell .main-section {
+	background: var(--enk-bg);
+	padding-bottom: 0;
+}
+
+body.enk-shell #page-enk-norge .page-body,
+body.enk-shell #page-enk-norge .layout-main-section-wrapper {
+	background: transparent;
+	max-width: none;
+}
+
+.enk-shell-frame {
+	display: none;
+}
+
+body.enk-shell .enk-shell-frame {
+	display: block;
+}
+
+.enk-rail {
+	position: fixed;
+	z-index: 1020;
+	inset: 0 auto 0 0;
+	width: var(--enk-rail);
+	box-sizing: border-box;
+	padding: 20px 14px 16px;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	overflow-y: auto;
+	background: var(--enk-bg);
+	border-right: 1px solid var(--enk-line);
+}
+
+.enk-brand {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 0 4px;
+	min-width: 0;
+}
+
+.enk-brand-mark {
+	flex: none;
+	width: 38px;
+	height: 38px;
+	border-radius: 12px;
+	display: grid;
+	place-items: center;
+	background: var(--enk-accent);
+	color: var(--enk-on-accent);
+	font-weight: 800;
+	font-size: 14px;
+}
+
+.enk-brand-text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.enk-brand-name {
+	font-weight: 800;
+	font-size: 15px;
+	line-height: 1.25;
+	overflow-wrap: anywhere;
+}
+
+.enk-brand-note {
+	font-size: 12px;
+	color: var(--enk-muted);
+}
+
+.enk-new-button {
+	width: 100%;
+	height: 44px;
+	border: 0;
+	border-radius: var(--enk-radius-control);
+	background: var(--enk-accent);
+	color: var(--enk-on-accent);
+	font: 800 15px var(--enk-font);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+}
+
+.enk-new-button:hover {
+	background: var(--enk-accent-hover);
+}
+
+.enk-new-button .icon,
+.enk-bar-new .icon {
+	stroke: currentColor;
+	--icon-stroke: currentColor;
+}
+
+.enk-nav {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.enk-nav-heading {
+	padding: 4px 12px;
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--enk-muted);
+}
+
+a.enk-nav-item {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 40px;
+	padding: 0 12px;
+	border-radius: 12px;
+	color: var(--enk-ink);
+	font-size: 15px;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+a.enk-nav-item:hover {
+	background: var(--enk-fill);
+	color: var(--enk-ink);
+	text-decoration: none;
+}
+
+a.enk-nav-item[aria-current="page"] {
+	background: var(--enk-accent-tint);
+	color: var(--enk-accent-ink);
+	font-weight: 800;
+}
+
+.enk-nav-icon {
+	display: inline-flex;
+	color: var(--enk-muted);
+}
+
+a.enk-nav-item[aria-current="page"] .enk-nav-icon {
+	color: var(--enk-accent-ink);
+}
+
+.enk-shell-frame .icon {
+	margin: 0;
+	flex: none;
+}
+
+.enk-nav-icon .icon,
+.enk-bar-item .icon,
+.enk-shell-sheet .icon {
+	--icon-stroke: currentColor;
+}
+
+.enk-rail-foot {
+	margin-top: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.enk-theme {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 2px;
+	padding: 3px;
+	border-radius: 12px;
+	background: var(--enk-fill-strong);
+}
+
+.enk-theme button {
+	min-height: 32px;
+	border: 0;
+	border-radius: 10px;
+	background: transparent;
+	color: var(--enk-muted);
+	font: 600 12px var(--enk-font);
+	padding: 0 4px;
+}
+
+.enk-theme button[aria-pressed="true"] {
+	background: var(--enk-surface);
+	color: var(--enk-ink);
+	font-weight: 800;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.enk-logout {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 40px;
+	padding: 0 12px;
+	border: 0;
+	border-radius: 12px;
+	background: transparent;
+	color: var(--enk-muted);
+	font: 600 14px var(--enk-font);
+}
+
+.enk-logout:hover {
+	background: var(--enk-fill);
+	color: var(--enk-ink);
+}
+
+.enk-shell-frame :focus-visible {
+	outline: 3px solid var(--enk-focus);
+	outline-offset: 2px;
+}
+
+/* Faner nederst på mobil */
+
+.enk-tabbar {
+	display: none;
+}
+
+/* Ark: Ny og Mer. Nederst på mobil, ved sidemenyen på PC. */
+
+.enk-shell-sheet-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: 1030;
+	background: rgba(12, 18, 15, 0.18);
+}
+
+.enk-shell-sheet {
+	position: fixed;
+	z-index: 1040;
+	top: 72px;
+	left: calc(var(--enk-rail) - 6px);
+	width: 400px;
+	max-height: calc(100vh - 96px);
+	overflow-y: auto;
+	box-sizing: border-box;
+	padding: 16px;
+	border-radius: 24px;
+	border: 1px solid var(--enk-line);
+	background: var(--enk-surface);
+	box-shadow: var(--enk-pop);
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.enk-shell-sheet[hidden],
+.enk-shell-sheet-backdrop[hidden] {
+	display: none;
+}
+
+.enk-shell-sheet-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.enk-shell-sheet-head h2 {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 800;
+	color: var(--enk-ink);
+}
+
+.enk-shell-sheet-close {
+	width: 40px;
+	height: 40px;
+	border: 0;
+	border-radius: 12px;
+	background: var(--enk-fill);
+	color: var(--enk-ink);
+	display: grid;
+	place-items: center;
+}
+
+.enk-shell-sheet-tiles {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px;
+}
+
+.enk-tile {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 10px;
+	min-height: 108px;
+	padding: 12px;
+	border: 1px solid var(--enk-line);
+	border-radius: 18px;
+	background: var(--enk-surface);
+	color: var(--enk-ink);
+	font-family: var(--enk-font);
+	text-align: left;
+}
+
+.enk-tile:hover {
+	background: var(--enk-surface-2);
+}
+
+.enk-tile-icon {
+	width: 40px;
+	height: 40px;
+	border-radius: 14px;
+	display: grid;
+	place-items: center;
+}
+
+.tone-accent { background: var(--enk-accent-tint); color: var(--enk-accent-ink); }
+.tone-sun { background: var(--enk-sun-tint); color: var(--enk-sun-ink); }
+.tone-blue { background: var(--enk-blue-tint); color: var(--enk-blue-ink); }
+
+.enk-tile-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.enk-tile-title {
+	font-weight: 800;
+	font-size: 15px;
+}
+
+.enk-tile-note {
+	font-size: 12px;
+	color: var(--enk-muted);
+}
+
+.enk-shell-sheet-list {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.enk-shell-sheet-row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 46px;
+	padding: 0 12px;
+	border: 0;
+	border-radius: 12px;
+	background: transparent;
+	color: var(--enk-ink);
+	font: 600 15px var(--enk-font);
+	text-align: left;
+	text-decoration: none;
+}
+
+.enk-shell-sheet-row:hover {
+	background: var(--enk-fill);
+	color: var(--enk-ink);
+	text-decoration: none;
+}
+
+.enk-shell-sheet .enk-shell-sheet-row.enk-nav-item[aria-current="page"] {
+	background: var(--enk-accent-tint);
+	color: var(--enk-accent-ink);
+}
+
+.enk-shell-sheet .enk-theme {
+	margin-top: 4px;
+}
+
+@media (min-width: 768px) {
+	body.enk-shell .main-section {
+		padding-left: var(--enk-rail);
+	}
+}
+
+@media (max-width: 767px) {
+	.enk-rail {
+		display: none;
+	}
+
+	body.enk-shell .main-section {
+		padding-bottom: calc(var(--enk-tabbar) + env(safe-area-inset-bottom, 0px));
+	}
+
+	.enk-tabbar {
+		position: fixed;
+		z-index: 1020;
+		inset: auto 0 0 0;
+		height: calc(var(--enk-tabbar) + env(safe-area-inset-bottom, 0px));
+		box-sizing: border-box;
+		padding: 6px 8px env(safe-area-inset-bottom, 0px);
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		align-items: center;
+		background: var(--enk-surface);
+		border-top: 1px solid var(--enk-line);
+	}
+
+	.enk-bar-item {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 2px;
+		min-height: 52px;
+		border: 0;
+		border-radius: 12px;
+		background: transparent;
+		color: var(--enk-muted);
+		font: 600 12px var(--enk-font);
+		text-decoration: none;
+	}
+
+	.enk-bar-item:hover {
+		color: var(--enk-ink);
+		text-decoration: none;
+	}
+
+	.enk-bar-item[aria-current="page"],
+	.enk-bar-item.is-active {
+		color: var(--enk-accent-ink);
+		font-weight: 800;
+	}
+
+	.enk-bar-new {
+		justify-self: center;
+		width: 58px;
+		height: 58px;
+		margin-top: -26px;
+		border: 0;
+		border-radius: 20px;
+		background: var(--enk-accent);
+		color: var(--enk-on-accent);
+		display: grid;
+		place-items: center;
+		box-shadow: 0 6px 16px rgba(31, 107, 79, 0.35);
+	}
+
+	.enk-shell-sheet-backdrop {
+		background: rgba(12, 18, 15, 0.42);
+	}
+
+	.enk-shell-sheet {
+		inset: auto 0 0 0;
+		top: auto;
+		left: 0;
+		width: auto;
+		max-height: 86vh;
+		padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+		border-radius: 24px 24px 0 0;
+		border-width: 1px 0 0;
+	}
+
+	.enk-tile {
+		min-height: 104px;
+		padding: 12px 10px;
+	}
+}
+
+/* Knapper og felt i ENK-siden og i Desk-dialoger mens skallet er åpent. */
+
+body.enk-shell :is(.enk-norge-page, .modal) .btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-height: 40px;
+	padding: 0 16px;
+	border-radius: 12px;
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: 0;
+	box-shadow: none;
+}
+
+/* Frappe sperrer knapper og statuspiller med 0.02em. */
+body.enk-shell :is(.enk-norge-page, .modal) .indicator-pill {
+	letter-spacing: 0;
+}
+
+body.enk-shell :is(.enk-norge-page, .modal) .btn-sm {
+	min-height: 36px;
+	padding: 0 14px;
+}
+
+body.enk-shell :is(.enk-norge-page, .modal) .btn-xs {
+	min-height: 30px;
+	padding: 0 10px;
+	border-radius: 10px;
+	font-size: 13px;
+}
+
+body.enk-shell :is(.enk-norge-page, .modal) :is(.btn-default, .btn-secondary) {
+	border: 1px solid var(--enk-line);
+	background: var(--enk-surface);
+	color: var(--enk-ink);
+}
+
+body.enk-shell :is(.enk-norge-page, .modal) :is(.btn-default, .btn-secondary):hover {
+	background: var(--enk-fill);
+}
+
+body.enk-shell :is(.enk-norge-page, .modal) .btn-primary {
+	border: 1px solid transparent;
+	background: var(--enk-accent);
+	color: var(--enk-on-accent);
+}
+
+body.enk-shell :is(.enk-norge-page, .modal) .btn-primary:hover {
+	background: var(--enk-accent-hover);
+	color: var(--enk-on-accent);
+}
+
+body.enk-shell :is(.enk-norge-page, .modal) .btn-danger {
+	border: 1px solid transparent;
+	background: var(--enk-danger-tint);
+	color: var(--enk-danger-ink);
+}
+
+body.enk-shell :is(.enk-norge-page, .modal) .btn:focus-visible {
+	outline: 2px solid var(--enk-focus);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+body.enk-shell :is(.enk-norge-page, .modal) .form-control {
+	border: 1px solid var(--enk-line);
+	border-radius: 12px;
+	background-color: var(--enk-surface-2);
+	color: var(--enk-ink);
+}
+
+body.enk-shell :is(.enk-norge-page, .modal) .form-control:focus {
+	border-color: var(--enk-accent);
+	background-color: var(--enk-surface);
+	box-shadow: 0 0 0 3px var(--enk-accent-tint);
+}
+
+body.enk-shell :is(.enk-norge-page, .modal) .form-control::placeholder {
+	color: var(--enk-muted);
+	opacity: 0.8;
+}
+
+body.enk-shell .enk-quick-field .form-control {
+	padding-left: 40px;
+	background-image: var(--enk-search-icon);
+	background-position: 14px 50%;
+	background-repeat: no-repeat;
+	background-size: 16px;
+}
+
+body.enk-shell input[type="checkbox"],
+body.enk-shell input[type="radio"] {
+	accent-color: var(--enk-accent);
+}
+
+/* Hurtigsøket er et felt på PC og en knapp på mobil. Reglene må slå knappestilen over. */
+body.enk-shell .enk-norge-page .enk-quick-toggle.btn {
+	display: none;
+}
+
+@media (max-width: 768px) {
+	body.enk-shell .enk-norge-page .enk-quick-toggle.btn {
+		display: inline-flex;
+		min-width: 44px;
+		padding: 0;
+	}
+}
+
+@media print {
+	body.enk-shell .enk-shell-frame {
+		display: none !important;
+	}
+
+	body.enk-shell .main-section {
+		padding: 0 !important;
+	}
+}
+
+/* Desk-dialoger: samme kort som resten av flaten, og ark nedenfra på mobil. */
+body.enk-shell .modal-backdrop.show {
+	background: #141a17;
+	opacity: 0.45;
+}
+
+body.enk-shell .modal-content {
+	border: 0;
+	border-radius: 24px;
+	background: var(--enk-surface);
+	box-shadow: var(--enk-pop);
+	color: var(--enk-ink);
+}
+
+body.enk-shell .modal-header {
+	align-items: center;
+	padding: 20px 24px 8px;
+	border-bottom: 0;
+}
+
+body.enk-shell .modal .modal-header .modal-title {
+	color: var(--enk-ink);
+	font-size: 18px;
+	font-weight: 800;
+	line-height: 1.3;
+}
+
+body.enk-shell .modal-body {
+	padding: 8px 24px 16px;
+}
+
+body.enk-shell .modal-footer {
+	gap: 8px;
+	padding: 8px 24px 20px;
+	border-top: 0;
+}
+
+body.enk-shell .modal-footer > * {
+	margin: 0;
+}
+
+@media (max-width: 767px) {
+	body.enk-shell .modal .modal-dialog {
+		display: flex;
+		align-items: flex-end;
+		min-height: 100%;
+		margin: 0;
+	}
+
+	body.enk-shell .modal.fade .modal-dialog {
+		transform: translateY(48px);
+	}
+
+	body.enk-shell .modal.show .modal-dialog {
+		transform: none;
+	}
+
+	body.enk-shell .modal-content {
+		width: 100%;
+		border-radius: 24px 24px 0 0;
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+	}
+
+	body.enk-shell .modal-header {
+		padding: 18px 16px 6px;
+	}
+
+	body.enk-shell .modal-body {
+		padding: 6px 16px 12px;
+	}
+
+	body.enk-shell .modal-footer {
+		padding: 8px 16px 16px;
+	}
+}

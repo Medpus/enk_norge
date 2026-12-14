@@ -4,6 +4,7 @@ import { quick_search, route_href, state_block } from "./components.js";
 import { display_number, doctype_label, format_money, user_date } from "./format.js";
 import { render_journal_editor } from "./editors/journal.js";
 import { EnkLegacy } from "./legacy/index.js";
+import { EnkShell } from "./shell.js";
 import { render_bank } from "./views/bank.js";
 import { render_company } from "./views/company.js";
 import { render_contacts } from "./views/contacts.js";
@@ -19,10 +20,10 @@ import { render_sales } from "./views/sales.js";
 import { render_vat } from "./views/vat.js";
 import { render_year_end } from "./views/year_end.js";
 
-// key: stabil nøkkel. slug: del av ruten etter /desk/enk-norge (tom for Oversikt).
+// key: stabil nøkkel. slug: del av ruten etter /desk/enk-norge (tom for Hjem).
 // icon: Frappe-ikon i menyen. render(app, parts): tegner seksjonen i app.body.
 export const SECTIONS = [
-	{ key: "overview", slug: "", label: __("Oversikt"), icon: "home", render: render_overview },
+	{ key: "overview", slug: "", label: __("Hjem"), icon: "home", render: render_overview },
 	{ key: "sales", slug: "salg", label: __("Salg"), icon: "file-text", render: render_sales },
 	{ key: "purchases", slug: "kjop", label: __("Kjøp"), icon: "shopping-cart", render: render_purchases },
 	{ key: "hours", slug: "timer", label: __("Timer"), icon: "clock", render: render_hours },
@@ -63,6 +64,7 @@ export class EnkApp {
 		this.token = 0;
 		this.dashboard_data = null;
 		this.legacy = new EnkLegacy(this);
+		this.shell = new EnkShell(this, SECTIONS);
 		// Kilder til hurtigsøket. Produkter og prosjekter legger seg til her når de finnes.
 		this.search_sources = [this.document_search(), this.contact_search(), product_search(this), project_search(this)];
 		this.bind_links();
@@ -130,6 +132,7 @@ export class EnkApp {
 			callback: (response) => {
 				this.companies = response.message || [];
 				this.loaded = true;
+				this.shell.update_company();
 				this.route();
 			},
 			error: () => this.render_load_error(),
@@ -255,6 +258,8 @@ export class EnkApp {
 	// Frappe velger sin egen modulmeny etter at siden vises. Vi setter ENK-menyen etter Frappes
 	// eget valg, så lenge ENK-siden er den aktive siden.
 	mark_menu(section) {
+		this.shell.sync();
+		this.shell.mark(section);
 		const apply = () => {
 			const sidebar = frappe.app?.sidebar;
 			if (frappe.container?.page !== this.wrapper[0] || !sidebar || !frappe.boot.workspace_sidebar_item?.["enk norge"]) return;

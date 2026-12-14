@@ -212,7 +212,11 @@ def is_invoice_number(settings, name):
 def list_companies():
 	frappe.only_for(["Accounts User", "Accounts Manager", "System Manager"])
 	return [
-		dict(company=c.name, configured=bool(frappe.db.exists("ENK Settings", c.name)))
+		dict(
+			company=c.name,
+			configured=bool(frappe.db.exists("ENK Settings", c.name)),
+			vat_registered=bool(frappe.db.get_value("ENK Settings", c.name, "vat_registered")),
+		)
 		for c in frappe.get_list("Company", fields=["name"], filters={"country": "Norway"})
 	]
 

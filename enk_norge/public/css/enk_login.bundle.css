@@ -1,0 +1,163 @@
+/* Innloggingssiden i samme uttrykk som ENK-flaten. Lastes på nettsidene via web_include_css,
+   men reglene gjelder bare /login, så utskrift og PDF ikke påvirkes. */
+
+@font-face {
+	font-family: "Figtree Variable";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 300 900;
+	src: url("/assets/enk_norge/fonts/figtree-latin-ext-wght-normal.woff2") format("woff2-variations");
+	unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+	font-family: "Figtree Variable";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 300 900;
+	src: url("/assets/enk_norge/fonts/figtree-latin-wght-normal.woff2") format("woff2-variations");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+body[data-path="login"] {
+	--enk-bg: #f6f3ec;
+	--enk-surface: #ffffff;
+	--enk-surface-2: #fbfaf6;
+	--enk-line: #e6e1d6;
+	--enk-ink: #1c2420;
+	--enk-muted: #59625d;
+	--enk-accent: #1f6b4f;
+	--enk-accent-hover: #174f3b;
+	--enk-on-accent: #ffffff;
+	--enk-accent-tint: #dceee4;
+	background: var(--enk-bg);
+	color: var(--enk-ink);
+	font-family: "Figtree Variable", Figtree, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	letter-spacing: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+	body[data-path="login"] {
+		--enk-bg: #111412;
+		--enk-surface: #1a1e1c;
+		--enk-surface-2: #212623;
+		--enk-line: #2f3532;
+		--enk-ink: #eceeea;
+		--enk-muted: #a2aaa5;
+		--enk-accent: #5cc495;
+		--enk-accent-hover: #74d2a8;
+		--enk-on-accent: #0c1a13;
+		--enk-accent-tint: #1d3529;
+		color-scheme: dark;
+	}
+}
+
+body[data-path="login"] .page-content-wrapper,
+body[data-path="login"] main,
+body[data-path="login"] .container {
+	background: transparent;
+}
+
+body[data-path="login"] .login-content.page-card {
+	max-width: 420px;
+	margin: 12vh auto 32px;
+	padding: 32px;
+	border: 1px solid var(--enk-line);
+	border-radius: 24px;
+	background: var(--enk-surface);
+	box-shadow: 0 12px 32px rgba(28, 36, 32, 0.08);
+}
+
+body[data-path="login"] .page-card-head .app-logo {
+	display: none;
+}
+
+body[data-path="login"] .page-card-head::before {
+	content: "";
+	display: block;
+	width: 48px;
+	height: 48px;
+	margin-bottom: 20px;
+	border-radius: 14px;
+	background: #1f6b4f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 24px no-repeat;
+}
+
+body[data-path="login"] .page-card-head h4 {
+	margin: 0;
+	color: var(--enk-ink);
+	font-size: 26px;
+	font-weight: 800;
+}
+
+body[data-path="login"] .page-card-subtitle,
+body[data-path="login"] .form-label {
+	color: var(--enk-muted);
+}
+
+body[data-path="login"] .form-label {
+	font-weight: 600;
+}
+
+body[data-path="login"] .page-card .page-card-body input.form-control {
+	height: 48px;
+	border: 1px solid var(--enk-line);
+	border-radius: 12px;
+	background-color: var(--enk-surface-2);
+	color: var(--enk-ink);
+	font-size: 16px;
+}
+
+body[data-path="login"] .page-card .page-card-body input.form-control:focus {
+	border-color: var(--enk-accent);
+	background-color: var(--enk-surface);
+	box-shadow: 0 0 0 3px var(--enk-accent-tint);
+}
+
+body[data-path="login"] .field-icon,
+body[data-path="login"] .toggle-password {
+	top: 16px;
+}
+
+body[data-path="login"] a {
+	color: var(--enk-accent);
+}
+
+body[data-path="login"] .page-card .page-card-actions .btn-login {
+	height: 48px;
+	border-radius: 12px;
+	font-size: 15px;
+	font-weight: 700;
+}
+
+body[data-path="login"] .page-card .page-card-actions .btn-login:not(.btn-login-option) {
+	border: 0;
+	background: var(--enk-accent);
+	color: var(--enk-on-accent);
+}
+
+body[data-path="login"] .page-card .page-card-actions .btn-login:not(.btn-login-option):hover {
+	background: var(--enk-accent-hover);
+}
+
+body[data-path="login"] .page-card .page-card-actions .btn-login-option {
+	height: 48px;
+	border-radius: 12px;
+	font-size: 15px;
+	font-weight: 700;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid var(--enk-line);
+	background: var(--enk-surface);
+	color: var(--enk-ink);
+}
+
+@media (max-width: 575px) {
+	body[data-path="login"] .login-content.page-card {
+		min-height: 0;
+		margin: 24px 16px;
+		padding: 24px 20px;
+		border: 1px solid var(--enk-line);
+		border-radius: 24px;
+	}
+}

@@ -27,14 +27,18 @@ User Permission på Company.
 
 ## Slik er siden bygget opp
 
-Menyen til venstre har tolv seksjoner. Hver seksjon har en egen adresse under
-`/desk/enk-norge`, og valgt fane ligger i adressen, så du kan åpne en liste direkte eller
-bruke tilbake-knappen i nettleseren. Skjemaer og bilag åpnes som hele sider, ikke som
-dialoger. Siden følger Desks lyse og mørke tema og fungerer på mobil med én kolonne.
+ENK-siden har sin egen ramme i stedet for Desks meny. På PC står menyen til venstre: foretaket
+og MVA-statusen øverst, knappen «Ny», hovedseksjonene og under «Mer» resten. Nederst velger du
+tema (lyst, mørkt eller auto) og logger ut. På mobil står Hjem, Salg, Ny, Kjøp og Mer i en linje
+nederst på skjermen. «Mer» åpner et ark med de andre seksjonene, temavalget og Logg ut.
+
+Hver seksjon har en egen adresse under `/desk/enk-norge`, og valgt fane ligger i adressen, så
+du kan åpne en liste direkte eller bruke tilbake-knappen i nettleseren. Skjemaer og bilag åpnes
+som hele sider, ikke som dialoger. Temaet lagres på brukeren og følger med til andre enheter.
 
 | Seksjon | Hva du gjør der |
 |---|---|
-| Oversikt | Ser hva som venter, nøkkeltall, MVA-grensen og inntekter og kostnader per måned. |
+| Hjem | Ser hva som venter, resultatet hittil i år, MVA-grensen og inntekter og kostnader per måned. |
 | Salg | Fakturaer og tilbud. |
 | Kjøp | Kjøp og utgifter. |
 | Timer | Fører og fakturerer konsulenttimer. |
@@ -47,20 +51,22 @@ dialoger. Siden følger Desks lyse og mørke tema og fungerer på mobil med én 
 | Årsoppgjør | Sjekkliste, årsrapport, utstyr og saldogrupper, SAF-T. |
 | Foretak | Opplysninger, kontaktinformasjon og MVA-registrering. |
 
-Foretaket og MVA-statusen står øverst. Søkefeltet øverst finner bilag, kontakter, produkter og
-prosjekter på tvers av seksjonene. Knappen «Ny» på oversikten har de vanlige handlingene: ny
-faktura, nytt kjøp, føre timer, ny kunde, ny leverandør og annet bilag. De andre seksjonene
-har sin egen «Ny»-knapp.
+Søkefeltet i sidehodet finner bilag, kontakter, produkter og prosjekter på tvers av
+seksjonene. På mobil er det en søkeknapp. Knappen «Ny» i menyen har de vanlige handlingene:
+faktura, kvittering, timer, tilbud, kunde, leverandør og annet bilag. Seksjonene har i tillegg
+sin egen «Ny»-knapp.
 
-### Oversikt
+### Hjem
 
-«Trenger oppmerksomhet» er en liste over det som venter: kladder som ikke er bokført,
-forfalte og ubetalte fakturaer, kjøp uten kvittering, ufakturerte timer og banklinjer som
-venter på avstemming. Hver linje åpner riktig liste.
-
-Under står nøkkeltallene inntekter, kostnader, resultat og bankkontoen slik den står i
+Øverst står resultatet hittil i år, med inntekter, kostnader og bankkontoen slik den står i
 regnskapet. Tallene kan trykkes på og viser bilagene de består av. Er foretaket ikke
-MVA-registrert, viser oversikten omsetningen siste 12 måneder mot grensen på 50 000 kr.
+MVA-registrert, viser kortet omsetningen siste 12 måneder mot grensen på 50 000 kr.
+Snarveiene under lager en kvittering, fører timer eller lager en faktura.
+
+«Venter på deg» er en liste over det som venter: kladder som ikke er bokført, forfalte og
+ubetalte fakturaer, kjøp uten kvittering, ufakturerte timer og banklinjer som venter på
+avstemming. Hver linje har en knapp som åpner riktig liste.
+
 Diagrammet viser inntekter og kostnader per måned, og listen under viser kostnadene per type.
 Et trykk på en måned eller en type åpner bilagene.
 
@@ -168,7 +174,7 @@ hentes hvert kvarter, eller med «Oppdater status». Den sendte XML-en lagres so
 
 Er det uklart om en sending kom fram, tilbyr bilaget «Prøv igjen». Den sjekker først om
 fakturaen er mottatt og sender ellers samme forsendelse, så kunden ikke kan få den to ganger.
-Feilede og uavklarte sendinger står under «Trenger oppmerksomhet» på oversikten. Oppsettet står
+Feilede og uavklarte sendinger står under «Venter på deg» på Hjem. Oppsettet står
 i [EHF](ehf.md#sending-gjennom-recommand).
 
 E-post krever en standard utgående e-postkonto på sitet. Finnes ingen, sier panelet fra, og
@@ -248,7 +254,7 @@ forrige måned (etterskudd). Skriv `{periode}` i en linje for å få med månede
 «Drift {periode}». Fakturaen får teksten «<navn>, <måned år>».
 
 Hver natt lages kladdene for perioder som har kommet. Kladden bokføres og sendes aldri av seg
-selv. Den står under kladder på oversikten, og bilaget sier hvilken fast faktura den kommer fra.
+selv. Den står under kladder på Hjem, og bilaget sier hvilken fast faktura den kommer fra.
 Du kan endre den som en vanlig kladd. Er kunden i Peppol, er «Bokfør og send EHF» hovedknappen.
 
 Hver måned lages én gang. Sletter du kladden, kommer den ikke tilbake; bruk «Lag kladd nå» på den
@@ -306,8 +312,8 @@ beløpet i NOK fra kontoutskriften og kursen, og bokfører betalingen etterpå.
 ## Annet bilag
 
 «Annet bilag» er en fri postering for det som ikke hører hjemme som faktura, kjøp eller
-betaling, for eksempel å rette en feil i regnskapet. Du finner det i «Ny»-menyen på
-oversikten. Oppgi dato, beskrivelse og begrunnelse, og fordel beløpet på kontoer fra den
+betaling, for eksempel å rette en feil i regnskapet. Du finner det under «Ny» i
+menyen. Oppgi dato, beskrivelse og begrunnelse, og fordel beløpet på kontoer fra den
 norske kontoplanen. Debet og kredit må være like store. Dokumentasjon må legges ved før
 bilaget kan bokføres. Bilaget er en kladd til du bokfører det.
 
@@ -400,7 +406,7 @@ Når siden viser «Klar til levering», fører du beløpene inn hos Skatteetaten
 ikke meldingen selv. Last deretter opp kvitteringen med «Last opp kvittering og marker
 levert».
 
-Passerer omsetningen grensen for MVA-registrering, viser oversikten et varsel. Når
+Passerer omsetningen grensen for MVA-registrering, viser Hjem et varsel. Når
 Skatteetaten har registrert foretaket, oppgir du datoen under Foretak. En etablert
 registrering kan ikke endres her etter at det er bokført bilag.
 

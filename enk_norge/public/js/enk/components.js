@@ -265,12 +265,15 @@ export function filter_chip(label, onremove) {
 	return chip.on("click", onremove);
 }
 
-// En liste med oppgaver eller innganger. items: [{ title, text, route | href | onclick, tone }]
+// En liste med oppgaver eller innganger. items: [{ title, text, route | href | onclick, tone, action }]
+// action: kort tekst på knappen til høyre, for eksempel «Bokfør». Uten den vises en pil.
 export function task_list(items) {
 	const list = $(`<ul class="enk-tasks"></ul>`);
 	for (const item of items) {
-		const inner = `<span class="enk-task-title">${esc(item.title)}</span>${item.text ? `<span class="enk-task-text">${esc(item.text)}</span>` : ""}
-			<span class="enk-task-go" aria-hidden="true">${frappe.utils.icon("right", "sm")}</span>`;
+		const go = item.action
+			? `<span class="enk-task-action${item.tone ? ` is-${item.tone}` : ""}">${esc(item.action)}</span>`
+			: `<span class="enk-task-go" aria-hidden="true">${frappe.utils.icon("right", "sm")}</span>`;
+		const inner = `<span class="enk-task-body"><span class="enk-task-title">${esc(item.title)}</span>${item.text ? `<span class="enk-task-text">${esc(item.text)}</span>` : ""}</span>${go}`;
 		const li = item.route
 			? $(`<li><a class="enk-task ${item.tone ? `is-${item.tone}` : ""}" href="${esc(route_href(item.route))}" data-enk-route="${esc(JSON.stringify(item.route))}">${inner}</a></li>`)
 			: item.href

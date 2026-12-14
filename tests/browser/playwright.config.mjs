@@ -7,7 +7,7 @@ if (!/^http:\/\/test\.localhost:\d+$/.test(baseURL || "") || !outputDir) {
 }
 
 export default defineConfig({
-  testMatch: "invoice.spec.mjs",
+  testMatch: "*.spec.mjs",
   outputDir,
   workers: 1,
   reporter: "list",

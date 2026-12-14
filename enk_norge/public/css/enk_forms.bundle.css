@@ -92,16 +92,18 @@
 
 .enk-form-footer {
 	position: sticky;
-	bottom: 0;
+	bottom: 16px;
 	z-index: 5;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
-	margin: 24px calc(var(--padding-xl, 24px) * -1) 0;
-	padding: 12px var(--padding-xl, 24px);
-	border-top: 1px solid var(--border-color);
-	background: var(--card-bg, var(--fg-color));
+	margin: 24px 0 0;
+	padding: 12px 12px 12px 20px;
+	border: 1px solid var(--enk-line);
+	border-radius: var(--enk-radius-card);
+	background: var(--enk-surface);
+	box-shadow: var(--enk-pop);
 }
 
 /* Den klebrige bunnlinjen skal aldri dekke et felt som får fokus eller rulles til. */
@@ -129,7 +131,7 @@
 .enk-lines-head,
 .enk-line {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 72px 112px 104px 28px;
+	grid-template-columns: minmax(0, 1fr) 72px 112px 104px 40px;
 	gap: 8px;
 	align-items: start;
 }
@@ -173,8 +175,18 @@
 	white-space: nowrap;
 }
 
-.enk-line-remove {
-	margin-top: 4px;
+body.enk-shell :is(.enk-norge-page, .modal) .btn:is(.enk-line-remove, .enk-jl-remove) {
+	width: 40px;
+	min-height: 44px;
+	padding: 0;
+	border-color: transparent;
+	background: transparent;
+	color: var(--enk-muted);
+}
+
+body.enk-shell :is(.enk-norge-page, .modal) .btn:is(.enk-line-remove, .enk-jl-remove):hover {
+	background: var(--enk-danger-tint);
+	color: var(--enk-danger-ink);
 }
 
 .enk-lines-add {
@@ -846,10 +858,13 @@
 	}
 
 	.enk-form-footer {
-		margin-right: calc(var(--padding-md, 16px) * -1);
-		margin-left: calc(var(--padding-md, 16px) * -1);
-		padding-right: var(--padding-md, 16px);
-		padding-left: var(--padding-md, 16px);
+		bottom: 12px;
+		flex-wrap: wrap;
+		padding: 10px;
+	}
+
+	.enk-form-footer-note {
+		padding: 0 6px;
 	}
 
 	.enk-form-footer-actions {
@@ -865,7 +880,7 @@
 	}
 
 	.enk-line {
-		grid-template-columns: repeat(3, minmax(0, 1fr)) 28px;
+		grid-template-columns: repeat(3, minmax(0, 1fr)) 40px;
 		gap: 8px 8px;
 		padding: 10px 0;
 	}
@@ -897,7 +912,6 @@
 	.enk-line-remove {
 		grid-column: 4;
 		align-self: end;
-		margin-top: 0;
 	}
 
 	.enk-form-grid.is-three {
@@ -1054,7 +1068,9 @@
 /* Frappes textarea.form-control (120px) slår .enk-line-desc, så høyden settes her på nytt. */
 .enk-line-desc.form-control {
 	height: auto;
-	min-height: 32px;
+	min-height: var(--input-height, 44px);
+	padding-block: 11px;
+	line-height: 20px;
 }
 
 .enk-panel-dialog .enk-form-section > h2 {

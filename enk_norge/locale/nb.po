@@ -13,3 +13,17 @@ msgstr "Foretaksinnstillinger"
 
 msgid "ENK Settlement"
 msgstr "Oppgjør fra betalingsformidler"
+
+# ERPNext oversetter «Timer» til «Tidtaker». Her betyr det arbeidstimer.
+msgid "Timer"
+msgstr "Timer"
+
+# Frappe mangler norsk tekst på innloggingssiden.
+msgid "Sign In"
+msgstr "Logg inn"
+
+msgid "Welcome! Please sign in to continue."
+msgstr "Velkommen tilbake."
+
+msgid "Forgot password?"
+msgstr "Glemt passordet?"

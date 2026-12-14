@@ -66,7 +66,7 @@ ENK_TEST_ARTIFACTS="$(mktemp -d "${RUNNER_TEMP:-/tmp}/enk-browser-XXXXXXXX")"
 export ENK_TEST_ARTIFACTS
 echo "Nettleserresultater: $ENK_TEST_ARTIFACTS"
 mkdir "$WORK/browser"
-cp tests/browser/{package.json,package-lock.json,playwright.config.mjs,invoice.spec.mjs} "$WORK/browser"
+cp tests/browser/{package.json,package-lock.json,playwright.config.mjs} tests/browser/*.spec.mjs "$WORK/browser"
 npm --prefix "$WORK/browser" ci
 if [ "${GITHUB_ACTIONS:-}" = true ]; then
   npm --prefix "$WORK/browser" exec -- playwright install --with-deps chromium

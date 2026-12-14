@@ -1,8 +1,8 @@
 # ENK Norge
 
 Norsk tilpasning av [ERPNext](https://github.com/frappe/erpnext) for enkeltpersonforetak.
-Appen gir en egen arbeidsflate for daglig bokføring, med sidemeny, lister og hele skjermbilder:
-oversikt, salg med fakturaer og tilbud, kjøp, timer, produkter, prosjekter, kontakter, bank med
+Appen gir en egen arbeidsflate for daglig bokføring, med egen meny på PC og mobil, lyst og mørkt
+tema, lister og hele skjermbilder: Hjem, salg med fakturaer og tilbud, kjøp, timer, produkter, prosjekter, kontakter, bank med
 avstemming og CSV-import, rapporter, norsk MVA, eiertransaksjoner, saldogrupper, årsgrunnlag og
 SAF-T. Faktura, purring og tilbud kan sendes på e-post. Oppstartsveiviseren setter opp foretaket.
 ERPNext gjør selve bokføringen i bakgrunnen, så brukeren slipper ERPNexts egne skjemaer.

@@ -175,6 +175,20 @@ tjenester.
   har datoobjekter. Sammenlign derfor med `cstr` i valideringer som stopper endringer, ellers ser
   hver lagring fra Desk ut som en endring (vernet i ENK Settings stoppet slik alle lagringer).
 
+- ENK-siden har eget skall (`shell.js`) som skjuler Desks ramme mens `body.enk-shell` er satt.
+  Nyere Frappe 16 (prøvd med 16.65) har egen ruting for moduler, og der ble
+  `/desk/enk-norge/bank` til Bank-listen i stedet for ENK-siden. Dev-oppsettet uten `--verify`
+  henter siste `version-16`, så slike feil kan dukke opp lokalt før pinnene endres.
+  `tests/browser/shell.spec.mjs` åpner alle seksjonene og fanger det.
+- Frappes `handle_escape_key` tar fokus bort fra aktivt element. Egne ark og menyer må stoppe
+  Escape-hendelsen selv og sette fokus tilbake på knappen som åpnet dem.
+- Skallets klasser heter `enk-bar-*` og `enk-shell-sheet-*` fordi `enk-tab` og `enk-sheet`
+  allerede er filterfaner og bilagsark. Søk etter et klassenavn før du tar det i bruk.
+- Desk har en tom `<header>` i `.main-section`. Med skallets egen ramme gir den to
+  banner-landemerker, som axe avviser. Temaet skjuler den.
+- Python-skript som starter Frappe direkte (`frappe.init`) må kjøres fra `sites/`. Frappe skriver
+  logger til `../logs` relativt til arbeidsmappa og stopper med `FileNotFoundError` ellers.
+
 ## Agenter
 
 `agent/enk.mjs` og `agent/SKILL.md` lar en ekstern LLM-agent bruke ENK-metodene over REST med

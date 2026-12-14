@@ -1,0 +1,114 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+// Etikett og adresse for hver seksjon. Hjem har ingen egen del i adressen.
+const SECTIONS = [
+  ["Hjem", ""],
+  ["Salg", "salg"],
+  ["Kjøp", "kjop"],
+  ["Timer", "timer"],
+  ["Bank", "bank"],
+  ["Rapporter", "rapporter"],
+  ["Produkter", "produkter"],
+  ["Prosjekter", "prosjekter"],
+  ["Kontakter", "kontakter"],
+  ["MVA", "mva"],
+  ["Årsoppgjør", "arsoppgjor"],
+  ["Foretak", "foretak"],
+];
+const TABS = ["Hjem", "Salg", "Kjøp"];
+
+async function open_app(page, context) {
+  const errors = [];
+  await context.route(/^https?:/, (route) => {
+    const { hostname } = new URL(route.request().url());
+    return hostname === "test.localhost" ? route.continue() : route.abort();
+  });
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  page.on("response", (response) => {
+    if (response.status() >= 400)
+      errors.push(`${response.status()} ${response.url()}`);
+  });
+  await page.goto("/login?redirect-to=%2Fdesk%2Fenk-norge");
+  await page.locator("#login_email").fill("eier@example.invalid");
+  await page.locator("#login_password").fill(process.env.ENK_TEST_PASSWORD);
+  await page.locator("button.btn-login[type=submit]:visible").click();
+  await expect(page).toHaveURL(/\/desk\/enk-norge$/);
+  await expect(page.locator("body")).toHaveClass(/\benk-shell\b/);
+  return errors;
+}
+
+// Lenken til en seksjon: i sidemenyen på PC, i fanelinjen eller under «Mer» på mobil.
+async function section_link(page, label, isMobile) {
+  if (!isMobile) return page.locator(".enk-rail").getByRole("link", { name: label, exact: true });
+  if (TABS.includes(label)) return page.locator(".enk-tabbar").getByRole("link", { name: label, exact: true });
+  await page.locator(".enk-tabbar").getByRole("button", { name: "Mer" }).click();
+  return page.getByRole("dialog", { name: "Mer" }).getByRole("link", { name: label, exact: true });
+}
+
+async function theme_picker(page, isMobile) {
+  if (!isMobile) return page.locator(".enk-rail").getByRole("group", { name: "Tema" });
+  await page.locator(".enk-tabbar").getByRole("button", { name: "Mer" }).click();
+  return page.getByRole("dialog", { name: "Mer" }).getByRole("group", { name: "Tema" });
+}
+
+test("menyen åpner hver seksjon i ENK-skallet", async ({ page, context, isMobile }) => {
+  const errors = await open_app(page, context);
+  for (const [label, slug] of SECTIONS) {
+    await (await section_link(page, label, isMobile)).click();
+    await expect(page).toHaveURL(new RegExp(`/desk/enk-norge${slug ? `/${slug}` : ""}$`));
+    await expect(page.locator("body")).toHaveClass(/\benk-shell\b/);
+    await expect(page.locator("#page-enk-norge .enk-header h1")).toBeVisible();
+    const marked = isMobile && !TABS.includes(label)
+      ? page.locator(".enk-tabbar .enk-bar-more.is-active")
+      : page.locator(isMobile ? ".enk-tabbar" : ".enk-rail").locator(`a[aria-current="page"]`, { hasText: label });
+    await expect(marked).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});
+
+test("Ny-menyen åpnes og lukkes med tastatur", async ({ page, context, isMobile }) => {
+  const errors = await open_app(page, context);
+  const opener = isMobile
+    ? page.locator(".enk-tabbar").getByRole("button", { name: "Ny" })
+    : page.locator(".enk-rail").getByRole("button", { name: "Ny" });
+  await opener.click();
+  const sheet = page.getByRole("dialog", { name: "Hva vil du lage?" });
+  await expect(sheet.getByRole("button", { name: /Faktura/ })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: /Kvittering/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(opener).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("temavalget huskes og Hjem består tilgjengelighetssjekken i begge tema", async ({ page, context, isMobile }, info) => {
+  const errors = await open_app(page, context);
+  const switch_theme = (response) => new URL(response.url()).pathname.endsWith("switch_theme");
+  const axe = async () => {
+    const { violations } = await new AxeBuilder({ page }).include("#page-enk-norge").analyze();
+    return violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }));
+  };
+  expect.soft(await axe()).toEqual([]);
+
+  let picker = await theme_picker(page, isMobile);
+  await Promise.all([page.waitForResponse(switch_theme), picker.getByRole("button", { name: "Mørkt" }).click()]);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(page.locator("body")).toHaveClass(/\benk-shell\b/);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  picker = await theme_picker(page, isMobile);
+  await expect(picker.getByRole("button", { name: "Mørkt" })).toHaveAttribute("aria-pressed", "true");
+  if (isMobile) await page.keyboard.press("Escape");
+  await page.screenshot({ path: info.outputPath("hjem-morkt.png") });
+  expect.soft(await axe()).toEqual([]);
+
+  // Tilbake til lyst, så de andre testene starter likt.
+  picker = await theme_picker(page, isMobile);
+  await Promise.all([page.waitForResponse(switch_theme), picker.getByRole("button", { name: "Lyst" }).click()]);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(errors).toEqual([]);
+});

@@ -10,10 +10,19 @@ export function num(value) {
 	return Number.isFinite(number) ? number : 0;
 }
 
-// Negative beløp skrives «−kr 85,50» overalt, ikke Frappes «kr -85,50».
+// Kroner skrives «36.300,00 kr» og «−85,50 kr», med systemets skilletegn som fakturaene og feltene.
+// Andre valutaer får Frappes vanlige skrivemåte.
 export function format_money(value, currency = "NOK") {
 	const amount = num(value);
-	const text = format_currency(Math.abs(amount), currency || "NOK");
+	const code = currency || "NOK";
+	const text = code === "NOK" ? `${format_number(Math.abs(amount), null, 2)}\u00a0kr` : format_currency(Math.abs(amount), code);
+	return amount < 0 ? `−${text}` : text;
+}
+
+// Hele kroner for store tall, for eksempel i toppkortet på Hjem.
+export function format_whole(value) {
+	const amount = Math.round(num(value));
+	const text = `${format_number(Math.abs(amount), null, 0)}\u00a0kr`;
 	return amount < 0 ? `−${text}` : text;
 }
 

@@ -1,49 +1,199 @@
 /* Seksjonene: oversikt, bilagsvisning og kontakter. */
 
-/* Oversikt: MVA-grense, graf og kostnader per type. Fargene er validert for fargesvake og
-   mot lys og mørk bakgrunn. */
+/* Hjem: toppkort med resultat og MVA-grense, snarveier, graf og kostnader per type.
+   Inntekt og kostnad skiller seg i lyshet, så grafen kan leses av fargesvake i begge temaer. */
 
-.enk-norge-page {
-	--enk-income: #2a78d6;
-	--enk-expense: #eb6834;
+body.enk-shell {
+	--enk-income: #1f6b4f;
+	--enk-expense: #e0783a;
 }
 
-:root[data-theme="dark"] .enk-norge-page {
-	--enk-income: #3987e5;
-	--enk-expense: #d95926;
+html[data-theme="dark"] body.enk-shell {
+	--enk-income: #5cc495;
+	--enk-expense: #d9692f;
 }
 
-.enk-vat-progress {
-	margin-top: 16px;
+.enk-home-top {
+	display: grid;
+	grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+	gap: 14px;
+	align-items: stretch;
 }
 
-.enk-vat-progress-head {
+.enk-hero {
+	min-height: 180px;
+	padding: 20px;
+	border-radius: 24px;
+	background: var(--enk-hero);
+	color: var(--enk-hero-ink);
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.enk-hero .enk-skeleton {
+	opacity: 0.4;
+}
+
+.enk-hero-label,
+.enk-hero-sub {
+	font-size: 14px;
+	color: var(--enk-hero-muted);
+}
+
+.enk-hero-sub a {
+	color: inherit;
+	text-decoration: underline;
+	text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+	text-underline-offset: 3px;
+}
+
+.enk-hero-sub a:hover {
+	color: var(--enk-hero-ink);
+}
+
+.enk-hero-figure {
+	font-size: 38px;
+	line-height: 1.1;
+	font-weight: 800;
+	letter-spacing: -0.02em;
+}
+
+.enk-hero-vat {
+	margin-top: 12px;
+	padding: 12px 14px;
+	border-radius: 16px;
+	background: var(--enk-hero-inner);
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.enk-hero-vat-head {
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: space-between;
 	gap: 4px 12px;
-	font-size: var(--text-sm, 12px);
+	font-size: 13px;
 }
 
-.enk-vat-track {
-	height: 8px;
-	margin: 8px 0 6px;
+.enk-hero-vat-head span:first-child {
+	font-weight: 700;
+}
+
+.enk-hero-vat-head span:last-child,
+.enk-hero-vat p {
+	color: var(--enk-hero-muted);
+}
+
+.enk-hero-vat p {
+	margin: 0;
+	font-size: 13px;
+}
+
+.enk-hero-track {
+	height: 10px;
 	overflow: hidden;
-	border-radius: 4px;
-	background: var(--subtle-fg, var(--control-bg));
+	border-radius: 999px;
+	background: var(--enk-hero-track);
 }
 
-.enk-vat-track span {
+.enk-hero-track span {
 	display: block;
 	height: 100%;
-	border-radius: 4px;
-	background: var(--text-muted);
+	border-radius: 999px;
+	background: var(--enk-sun);
 }
 
-.enk-vat-progress p {
+.enk-shortcuts {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 10px;
+}
+
+.enk-shortcut {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 12px;
+	padding: 16px 14px;
+	border: 1px solid var(--border-color);
+	border-radius: 20px;
+	background: var(--card-bg);
+	color: var(--text-color);
+	font-family: inherit;
+	text-align: left;
+}
+
+.enk-shortcut:hover {
+	background: var(--subtle-accent);
+}
+
+.enk-shortcut-icon {
+	width: 44px;
+	height: 44px;
+	border-radius: 14px;
+	display: grid;
+	place-items: center;
+}
+
+.enk-shortcut-icon .icon {
+	--icon-stroke: currentColor;
 	margin: 0;
+}
+
+.enk-shortcut-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.enk-shortcut-title {
+	font-size: 16px;
+	font-weight: 800;
+}
+
+.enk-shortcut-note {
+	font-size: 13px;
 	color: var(--text-muted);
-	font-size: var(--text-sm, 12px);
+}
+
+@media (min-width: 901px) {
+	.enk-shortcuts {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.enk-shortcut {
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-start;
+		gap: 14px;
+	}
+}
+
+@media (max-width: 900px) {
+	.enk-home-top {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 767px) {
+	.enk-hero {
+		min-height: 0;
+	}
+
+	.enk-hero-figure {
+		font-size: 34px;
+	}
+
+	.enk-shortcut {
+		padding: 14px 12px;
+	}
+
+	.enk-shortcut-note {
+		display: none;
+	}
 }
 
 .enk-block:empty {

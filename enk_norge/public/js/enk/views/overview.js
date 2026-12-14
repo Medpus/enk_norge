@@ -1,40 +1,46 @@
-// Oversikt: hva som venter, nøkkeltall, MVA-grensen, graf og kostnader per type.
+// Hjem: hva som venter, resultatet og MVA-grensen, snarveier, graf og kostnader per type.
 import { actions } from "../actions.js";
-import { journal_menu_item } from "../editors/journal.js";
-import { error_state, page_header, section, skeleton_rows, stat_row, task_list } from "../components.js";
-import { esc, format_nok, num, short_nok } from "../format.js";
+import { error_state, page_header, section, skeleton_rows, task_list } from "../components.js";
+import { esc, format_nok, format_whole, num, short_nok } from "../format.js";
 
 const MONTHS_SHORT = () => ["jan", "feb", "mar", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "des"].map((m) => __(m));
 const MONTHS_LONG = () => ["januar", "februar", "mars", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "desember"].map((m) => __(m));
 
+function greeting() {
+	const hour = new Date().getHours();
+	if (hour >= 5 && hour < 10) return __("God morgen");
+	if (hour >= 10 && hour < 17) return __("God dag");
+	if (hour >= 17 && hour < 23) return __("God kveld");
+	return __("God natt");
+}
+
+function today_text() {
+	const text = new Date().toLocaleDateString("nb-NO", { weekday: "long", day: "numeric", month: "long" });
+	return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+const SHORTCUTS = [
+	{ label: __("Kvittering"), text: __("Ta bilde eller last opp"), icon: "camera", tone: "sun", run: (app) => actions.new_purchase(app) },
+	{ label: __("Timer"), text: __("Før arbeid"), icon: "clock", tone: "blue", run: (app) => actions.log_hours(app) },
+	{ label: __("Faktura"), text: __("Lag og send"), icon: "file-text", tone: "accent", run: (app) => actions.new_sale(app) },
+];
+
 export function render_overview(app) {
 	const guard = app.guard();
 	const company = app.company();
-	const selected = app.selected_company();
-	app.body.append(page_header({
-		title: selected.company,
-		subtitle: __("Henter oversikten."),
-		actions: [{
-			label: __("Ny"),
-			primary: true,
-			icon: "add",
-			menu: [
-				{ label: __("Faktura"), onclick: () => actions.new_sale(app) },
-				{ label: __("Kjøp eller utgift"), onclick: () => actions.new_purchase(app) },
-				{ label: __("Timer"), onclick: () => actions.log_hours(app) },
-				{ label: __("Tilbud"), onclick: () => app.go(["salg", "tilbud", "ny"]) },
-				journal_menu_item(app),
-				{ label: __("Kunde"), onclick: () => actions.new_customer(app, () => app.go(["kontakter"])) },
-				{ label: __("Leverandør"), onclick: () => actions.new_supplier(app, () => app.go(["kontakter", { fane: "leverandorer" }])) },
-			],
-		}],
-	}));
+	app.body.append(page_header({ title: greeting(), subtitle: today_text() }));
+	const hero = $(`<section class="enk-hero" aria-label="${esc(__("Status i år"))}">${skeleton_rows(2)}</section>`);
+	const shortcuts = $(`<div class="enk-shortcuts">${SHORTCUTS.map((item, index) => `
+		<button type="button" class="enk-shortcut" data-index="${index}">
+			<span class="enk-shortcut-icon tone-${item.tone}">${frappe.utils.icon(item.icon, "md")}</span>
+			<span class="enk-shortcut-text"><span class="enk-shortcut-title">${esc(item.label)}</span><span class="enk-shortcut-note">${esc(item.text)}</span></span>
+		</button>`).join("")}</div>`);
+	shortcuts.on("click", ".enk-shortcut", (event) => SHORTCUTS[Number(event.currentTarget.dataset.index)].run(app));
 	const attention = $(`<div class="enk-block">${skeleton_rows(3)}</div>`);
-	const figures = $(`<div class="enk-block">${skeleton_rows(1)}</div>`);
 	const charts = $(`<div class="enk-block"></div>`);
 	app.body.append(
-		section(__("Trenger oppmerksomhet"), attention),
-		section(__("Status i år"), figures),
+		$(`<div class="enk-home-top"></div>`).append(hero, shortcuts),
+		section(__("Venter på deg"), attention),
 		charts,
 	);
 
@@ -46,12 +52,11 @@ export function render_overview(app) {
 
 	dashboard.then((data) => {
 		if (!guard()) return;
-		app.body.find(".enk-subtitle").text(data.vat_registered ? __("MVA-registrert") : __("Ikke MVA-registrert"));
-		figures.empty().append(figure_row(data), vat_progress(data));
+		app.shell.set_note(data.vat_registered ? __("MVA-registrert") : __("Ikke MVA-registrert"));
+		hero.html(hero_card(data));
 	}).catch(() => {
 		if (!guard()) return;
-		app.body.find(".enk-subtitle").text("");
-		figures.empty().append(error_state(() => app.route(), __("Tallene kunne ikke hentes nå.")));
+		hero.empty().append(error_state(() => app.route(), __("Tallene kunne ikke hentes nå.")));
 	});
 
 	Promise.allSettled([dashboard, counts, hours, bank]).then(([dashboard_result, counts_result, hours_result, bank_result]) => {
@@ -62,6 +67,9 @@ export function render_overview(app) {
 			return;
 		}
 		const tasks = build_tasks(counts_result.value, hours_result.status === "fulfilled" ? hours_result.value : [], dashboard_result.status === "fulfilled" ? dashboard_result.value : null, bank_result.status === "fulfilled" ? bank_result.value.open : 0);
+		app.body.find(".enk-subtitle").text(`${today_text()}. ${tasks.length
+			? (tasks.length === 1 ? __("Én ting venter på deg.") : __("{0} ting venter på deg.", [tasks.length]))
+			: __("Alt er i orden.")}`);
 		attention.append(tasks.length
 			? task_list(tasks)
 			: `<p class="enk-all-clear">${esc(__("Ingen kladder, forfalte fakturaer eller ufakturerte timer. Her er alt i orden."))}</p>`);
@@ -76,71 +84,70 @@ export function render_overview(app) {
 	});
 }
 
+// Toppkortet: resultat hittil i år, inn og ut, bank og MVA-grensen for et uregistrert foretak.
+function hero_card(data) {
+	const link = (route, label, value) => `<a href="/desk/enk-norge/${route}" data-enk-route='${JSON.stringify([route])}'>${esc(label)} ${esc(format_whole(value))}</a>`;
+	return `
+		<span class="enk-hero-label">${esc(__("Resultat hittil i år"))}</span>
+		<span class="enk-hero-figure${num(data.result) < 0 ? " is-negative" : ""}">${esc(format_whole(data.result))}</span>
+		<span class="enk-hero-sub">${link("salg", __("Inn"), data.income)}, ${link("kjop", __("ut"), data.expenses)}, ${link("bank", __("bank"), data.bank_balance)}</span>
+		${vat_progress(data)}`;
+}
+
 function build_tasks(counts, hour_groups, dashboard, bank_open = 0) {
 	const sales = counts.sales.counts;
 	const purchases = counts.purchases.counts;
 	const plural = (n, one, many) => (n === 1 ? one : __(many, [n]));
 	const tasks = [];
 	if (sales.overdue) {
-		tasks.push({ title: plural(sales.overdue, __("1 faktura har forfalt"), "{0} fakturaer har forfalt"), text: __("{0} er forfalt. Send en påminnelse til kunden.", [format_nok(counts.sales.overdue)]), route: ["salg", { fane: "forfalt" }], tone: "danger" });
+		tasks.push({ title: plural(sales.overdue, __("1 faktura har forfalt"), "{0} fakturaer har forfalt"), text: __("{0} er forfalt. Send en påminnelse til kunden.", [format_nok(counts.sales.overdue)]), route: ["salg", { fane: "forfalt" }], tone: "danger", action: __("Se over") });
 	}
 	const ehf = counts.sales.ehf_problems || [];
 	if (ehf.length) {
-		tasks.push({ title: plural(ehf.length, __("1 EHF-sending må følges opp"), "{0} EHF-sendinger må følges opp"), text: __("Sendingen feilet eller er uavklart. Åpne fakturaen for å se hva som skjedde."), route: ehf.length === 1 ? ["bilag", "Sales Invoice", ehf[0]] : ["salg"], tone: "danger" });
+		tasks.push({ title: plural(ehf.length, __("1 EHF-sending må følges opp"), "{0} EHF-sendinger må følges opp"), text: __("Sendingen feilet eller er uavklart. Åpne fakturaen for å se hva som skjedde."), route: ehf.length === 1 ? ["bilag", "Sales Invoice", ehf[0]] : ["salg"], tone: "danger", action: __("Åpne") });
 	}
 	if (sales.draft) {
-		tasks.push({ title: plural(sales.draft, __("1 fakturakladd venter på bokføring"), "{0} fakturakladder venter på bokføring"), text: __("Kontroller dem og bokfør."), route: ["salg", { fane: "kladder" }] });
+		tasks.push({ title: plural(sales.draft, __("1 fakturakladd venter på bokføring"), "{0} fakturakladder venter på bokføring"), text: __("Kontroller dem og bokfør."), route: ["salg", { fane: "kladder" }], tone: "accent", action: __("Bokfør") });
 	}
 	if (purchases.draft) {
-		tasks.push({ title: plural(purchases.draft, __("1 kjøpskladd venter på bokføring"), "{0} kjøpskladder venter på bokføring"), text: __("Kontroller dem og bokfør."), route: ["kjop", { fane: "kladder" }] });
+		tasks.push({ title: plural(purchases.draft, __("1 kjøpskladd venter på bokføring"), "{0} kjøpskladder venter på bokføring"), text: __("Kontroller dem og bokfør."), route: ["kjop", { fane: "kladder" }], tone: "accent", action: __("Bokfør") });
 	}
 	if (purchases.missing_receipt) {
-		tasks.push({ title: plural(purchases.missing_receipt, __("1 kjøp mangler kvittering"), "{0} kjøp mangler kvittering"), text: __("Legg ved bilde eller PDF, så er bilaget komplett."), route: ["kjop", { fane: "mangler-kvittering" }] });
+		tasks.push({ title: plural(purchases.missing_receipt, __("1 kjøp mangler kvittering"), "{0} kjøp mangler kvittering"), text: __("Legg ved bilde eller PDF, så er bilaget komplett."), route: ["kjop", { fane: "mangler-kvittering" }], tone: "sun", action: __("Legg ved") });
 	}
 	const waiting = sales.unpaid - sales.overdue;
 	if (waiting > 0) {
-		tasks.push({ title: plural(waiting, __("1 faktura venter på betaling"), "{0} fakturaer venter på betaling"), text: __("{0} står til gode og er ikke forfalt ennå.", [format_nok(num(counts.sales.outstanding) - num(counts.sales.overdue))]), route: ["salg", { fane: "ubetalt" }] });
+		tasks.push({ title: plural(waiting, __("1 faktura venter på betaling"), "{0} fakturaer venter på betaling"), text: __("{0} står til gode og er ikke forfalt ennå.", [format_nok(num(counts.sales.outstanding) - num(counts.sales.overdue))]), route: ["salg", { fane: "ubetalt" }], action: __("Se") });
 	}
 	const hours = hour_groups.reduce((sum, group) => sum + num(group.hours), 0);
 	if (hours > 0) {
-		tasks.push({ title: __("{0} timer er ikke fakturert", [hours.toLocaleString("nb-NO", { maximumFractionDigits: 2 })]), text: __("Fakturer dem fra Timer."), route: ["timer"] });
+		tasks.push({ title: __("{0} timer er ikke fakturert", [hours.toLocaleString("nb-NO", { maximumFractionDigits: 2 })]), text: __("Lag faktura fra timene."), route: ["timer"], action: __("Fakturer") });
 	}
 	if (bank_open) {
-		tasks.push({ title: plural(bank_open, __("1 banklinje venter på avstemming"), "{0} banklinjer venter på avstemming"), text: __("Bekreft forslagene i Bank."), route: ["bank"] });
+		tasks.push({ title: plural(bank_open, __("1 banklinje venter på avstemming"), "{0} banklinjer venter på avstemming"), text: __("Bekreft forslagene i Bank."), route: ["bank"], action: __("Avstem") });
 	}
 	const crossing = dashboard?.vat_first_crossing;
 	if (dashboard && !dashboard.vat_registered && crossing?.date) {
-		tasks.push({ title: __("Du har passert MVA-grensen"), text: __("Meld foretaket inn i Merverdiavgiftsregisteret og legg inn datoen under Foretak."), route: ["foretak"], tone: "danger" });
+		tasks.push({ title: __("Du har passert MVA-grensen"), text: __("Meld foretaket inn i Merverdiavgiftsregisteret og legg inn datoen under Foretak."), route: ["foretak"], tone: "danger", action: __("Meld inn") });
 	}
 	const followup = dashboard?.vat_followup?.length || 0;
 	if (followup) {
-		tasks.push({ title: plural(followup, __("1 faktura må følges opp ved MVA-registrering"), "{0} fakturaer må følges opp ved MVA-registrering"), text: __("Salget er bokført uten MVA etter at grensen ble passert. Korriger det når registreringen gjelder."), route: ["salg"] });
+		tasks.push({ title: plural(followup, __("1 faktura må følges opp ved MVA-registrering"), "{0} fakturaer må følges opp ved MVA-registrering"), text: __("Salget er bokført uten MVA etter at grensen ble passert. Korriger det når registreringen gjelder."), route: ["salg"], action: __("Følg opp") });
 	}
 	return tasks;
 }
 
-function figure_row(data) {
-	return stat_row([
-		{ label: __("Inntekter"), value: format_nok(data.income), route: ["salg"] },
-		{ label: __("Kostnader"), value: format_nok(data.expenses), route: ["kjop"] },
-		{ label: __("Resultat"), value: format_nok(data.result), tone: num(data.result) < 0 ? "danger" : "" },
-		{ label: __("Bank i regnskapet"), value: format_nok(data.bank_balance), route: ["bank"] },
-	]);
-}
-
 function vat_progress(data) {
 	const rolling = data.vat_rolling;
-	if (!rolling || data.vat_first_crossing) return "";
+	if (data.vat_registered || !rolling || data.vat_first_crossing) return "";
 	const basis = Math.max(0, num(rolling.basis));
 	const threshold = num(rolling.threshold);
 	const share = Math.min(100, (basis / threshold) * 100);
 	const left = Math.max(0, threshold - basis);
-	return `<div class="enk-vat-progress">
-		<div class="enk-vat-progress-head"><span>${__("MVA-grensen, siste 12 måneder")}</span><strong>${esc(format_nok(basis))} ${__("av")} ${esc(format_nok(threshold))}</strong></div>
-		<div class="enk-vat-track" role="progressbar" aria-valuemin="0" aria-valuemax="${threshold}" aria-valuenow="${basis}" aria-label="${__("Omsetning mot MVA-grensen")}"><span style="width: ${share}%"></span></div>
-		<p>${share >= 80
-			? __("Du nærmer deg grensen. {0} igjen før du må registrere foretaket i Merverdiavgiftsregisteret.", [esc(format_nok(left))])
-			: __("{0} igjen før du må registrere foretaket i Merverdiavgiftsregisteret.", [esc(format_nok(left))])}</p>
+	return `<div class="enk-hero-vat">
+		<div class="enk-hero-vat-head"><span>${__("MVA-grensen")}</span><span>${esc(format_whole(basis))} ${__("av")} ${esc(format_whole(threshold))}</span></div>
+		<div class="enk-hero-track" role="progressbar" aria-valuemin="0" aria-valuemax="${threshold}" aria-valuenow="${basis}" aria-label="${__("Omsetning siste 12 måneder mot MVA-grensen")}"><span style="width: ${share}%"></span></div>
+		<p>${__("{0} igjen før du må registrere deg.", [esc(format_whole(left))])}</p>
 	</div>`;
 }
 

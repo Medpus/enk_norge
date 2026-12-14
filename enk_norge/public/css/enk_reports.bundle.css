@@ -192,7 +192,7 @@ a.enk-dt-row:focus-visible {
 .enk-jl-head,
 .enk-jl-row {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 128px 128px 28px;
+	grid-template-columns: minmax(0, 1fr) 128px 128px 40px;
 	gap: 8px;
 	align-items: start;
 }
@@ -215,10 +215,6 @@ a.enk-dt-row:focus-visible {
 
 .enk-jl-row .is-amount {
 	text-align: right;
-}
-
-.enk-jl-remove {
-	margin-top: 4px;
 }
 
 .enk-jl-add {
@@ -532,7 +528,7 @@ a.enk-dt-row:focus-visible {
 	}
 
 	.enk-jl-row {
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
 	}
 
 	.enk-jl-account {

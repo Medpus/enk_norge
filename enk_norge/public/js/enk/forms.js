@@ -384,7 +384,7 @@ export class InvoiceLines {
 			<div class="enk-line-cell"><span class="enk-line-label" aria-hidden="true">${__("Antall")}</span><input class="form-control enk-line-qty" inputmode="decimal" value="1" aria-label="${__("Antall")}"></div>
 			<div class="enk-line-cell"><span class="enk-line-label" aria-hidden="true">${__("Pris")}</span><input class="form-control enk-line-rate" inputmode="decimal" placeholder="0" aria-label="${__("Pris per enhet")}"></div>
 			<div class="enk-line-cell"><span class="enk-line-label" aria-hidden="true">${__("Beløp")}</span><span class="enk-line-sum" aria-label="${__("Beløp")}"></span></div>
-			<button type="button" class="btn btn-xs btn-default enk-line-remove" aria-label="${__("Fjern linjen")}">${frappe.utils.icon("close", "xs")}</button>
+			<button type="button" class="btn btn-xs btn-default enk-line-remove" aria-label="${__("Fjern linjen")}">${frappe.utils.icon("close", "sm")}</button>
 			<div class="enk-line-extra" hidden><button type="button" class="btn btn-link btn-xs enk-line-save-product">${__("Lagre som produkt")}</button></div>
 		</div>`);
 		row.find("input, textarea").on("input", () => this.update());

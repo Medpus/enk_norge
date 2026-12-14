@@ -2,11 +2,11 @@
 frappe.pages["enk-norge"].on_page_load = function (wrapper) {
 	frappe.ui.make_app_page({
 		parent: wrapper,
-		title: __("Oversikt"),
+		title: __("Hjem"),
 		single_column: true,
 	});
 
-	frappe.require(["enk_base.bundle.css", "enk_views.bundle.css", "enk_forms.bundle.css", "enk_admin.bundle.css", "enk_reports.bundle.css", "enk_norge.bundle.js"], () => {
+	frappe.require(["enk_base.bundle.css", "enk_views.bundle.css", "enk_forms.bundle.css", "enk_admin.bundle.css", "enk_reports.bundle.css", "enk_theme.bundle.css", "enk_norge.bundle.js"], () => {
 		wrapper.enk_norge = new enk_norge.EnkApp(wrapper);
 	});
 };

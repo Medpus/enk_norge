@@ -5,7 +5,7 @@
  "items": [
   {
    "icon": "home",
-   "label": "Oversikt",
+   "label": "Hjem",
    "link_to": "enk-norge",
    "link_type": "Page",
    "type": "Link"

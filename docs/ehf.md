@@ -78,7 +78,7 @@ Flyten for én faktura:
 - `poll_pending` henter leveringsstatus hvert kvarter. Produksjonen står bak en innloggingsproxy
   og kan ikke ta imot webhooks.
 
-Det sendes aldri e-post som reserve. En feil skal synes på fakturaen og på oversikten.
+Det sendes aldri e-post som reserve. En feil skal synes på fakturaen og på Hjem.
 
 `enk_peppol_base_url` i site-konfigurasjonen overstyrer adressen til Recommand. Den brukes bare
 til lokal klikktest mot en falsk tjeneste, aldri i produksjon. `test_peppol` erstatter

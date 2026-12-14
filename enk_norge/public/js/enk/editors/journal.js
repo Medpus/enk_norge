@@ -132,7 +132,7 @@ class JournalLines {
 			<select class="form-control enk-jl-account" aria-label="${esc(__("Konto"))}">${this.options_html()}</select>
 			<input class="form-control enk-jl-debit is-amount" inputmode="decimal" placeholder="0" aria-label="${esc(__("Debet"))}">
 			<input class="form-control enk-jl-credit is-amount" inputmode="decimal" placeholder="0" aria-label="${esc(__("Kredit"))}">
-			<button type="button" class="btn btn-xs btn-default enk-jl-remove" aria-label="${esc(__("Fjern linjen"))}">${frappe.utils.icon("close", "xs")}</button>
+			<button type="button" class="btn btn-xs btn-default enk-jl-remove" aria-label="${esc(__("Fjern linjen"))}">${frappe.utils.icon("close", "sm")}</button>
 		</div>`);
 		if (line.account) row.find(".enk-jl-account").val(line.account);
 		if (num(line.debit)) row.find(".enk-jl-debit").val(format_plain(num(line.debit)));
