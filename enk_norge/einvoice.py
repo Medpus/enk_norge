@@ -107,7 +107,9 @@ def invoice_model(doc, pdf=None):
 		),
 		buyer=dict(
 			name=doc.customer_name,
-			org_number=cstr(frappe.db.get_value("Customer", doc.customer, "tax_id")).replace(" ", ""),
+			org_number=cstr(
+				doc.get("tax_id") or frappe.db.get_value("Customer", doc.customer, "tax_id")
+			).replace(" ", ""),
 			address_line1=address.address_line1,
 			address_line2=address.address_line2,
 			postal_code=address.pincode,

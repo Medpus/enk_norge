@@ -757,6 +757,7 @@ def create_next_period(name):
 			delivery_date=str(start),
 			due_date=str(add_days(posting, (getdate(doc.due_date) - getdate(doc.posting_date)).days)),
 			description=doc.enk_delivery_description,
+			customer_reference=doc.po_no,
 			items=[
 				dict(description=line.description, quantity=str(flt(line.qty)), unit_price=str(flt(line.rate, 2)))
 				for line in doc.items

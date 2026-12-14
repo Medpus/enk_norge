@@ -68,3 +68,24 @@ class EInvoiceTest(unittest.TestCase):
 		self.assertEqual(
 			root.findtext(".//cac:LegalMonetaryTotal/cbc:PayableAmount", namespaces=NS), "10000.00"
 		)
+
+	def test_next_period_draft_keeps_reference_and_passes_rules(self):
+		from enk_norge import documents
+
+		agreement = frappe.get_doc(
+			dict(doctype="File", file_name="avtale.txt", content="Fiktiv abonnementsavtale", is_private=1)
+		).insert()
+		first = self.sale(
+			customer_reference="Kari Fiktiv",
+			posting_date="2026-09-01",
+			delivery_date="2026-09-01",
+			due_date="2026-09-15",
+			service_start_date="2026-09-01",
+			service_end_date="2026-09-30",
+			subscription_source_file=agreement.name,
+		)
+		documents.submit_document(first.doctype, first.name)
+		draft = documents.create_next_period(first.name)
+		self.assertEqual(frappe.db.get_value("Sales Invoice", draft["name"], "po_no"), "Kari Fiktiv")
+		result = einvoice.ehf_check(draft["name"])
+		self.assertEqual(result["errors"], [], result)
