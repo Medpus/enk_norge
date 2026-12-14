@@ -189,6 +189,16 @@ tjenester.
   allerede er filterfaner og bilagsark. Søk etter et klassenavn før du tar det i bruk.
 - Desk har en tom `<header>` i `.main-section`. Med skallets egen ramme gir den to
   banner-landemerker, som axe avviser. Temaet skjuler den.
+- Avstanden mellom blokkene på ENK-siden settes av én regel for direkte barn av
+  `.enk-norge-page` og `.enk-stack` (16, 24 eller 32 px). En visning som pakker innholdet i en
+  egen beholder, gir den klassen `enk-stack`, og en beholder rundt overskriften `enk-header-slot`.
+  Egne marger på blokkene bryter rytmen, og `shell.spec.mjs` måler den.
+- Frappe setter `letter-spacing: 0.02em` på `.frappe-control`, skjemafelt, dialoger og
+  nedtrekksmenyer. Felt arver ikke fra `body`, så temaet nuller det eksplisitt.
+- Et linjeskift-element i en flex-rad (`flex-basis: 100%; height: 0`) gir dobbel `row-gap`, og
+  negativ marg hjelper ikke. Hurtigføringen på Timer bruker derfor `margin-top` per felt.
+- Den negative margen på `.enk-tabs` slår gjennom en vanlig blokkbeholder. Beholderen trenger
+  `display: flow-root`, slik `.enk-tabs-gap` har.
 - Python-skript som starter Frappe direkte (`frappe.init`) må kjøres fra `sites/`. Frappe skriver
   logger til `../logs` relativt til arbeidsmappa og stopper med `FileNotFoundError` ellers.
 

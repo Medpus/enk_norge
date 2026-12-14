@@ -43,7 +43,7 @@ function pill(key) {
 export function render_vat(app, parts) {
 	const guard = app.guard();
 	const company = app.company();
-	const holder = $(`<div></div>`);
+	const holder = $(`<div class="enk-stack"></div>`);
 	app.body.append(page_header({ title: __("MVA") }), holder.html(skeleton_rows(4)));
 	Promise.all([
 		call("enk_norge.setup.company_profile", { company }, { freeze: false }),

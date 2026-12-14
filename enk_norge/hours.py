@@ -176,6 +176,15 @@ def list_hours(company, state=None, customer=None, from_date=None, to_date=None,
 			fields=["name", "customer_name"],
 		)
 	}
+	# Prosjektet vises med navnet sitt i listen, ikke med nummeret.
+	project_names = {
+		row.name: row.project_name
+		for row in frappe.get_all(
+			"Project",
+			filters={"name": ["in", list({log.project for t in timesheets for log in t.time_logs if log.get("project")}) or [""]]},
+			fields=["name", "project_name"],
+		)
+	}
 	locked_sheets = {
 		t.name
 		for t in timesheets
@@ -211,6 +220,7 @@ def list_hours(company, state=None, customer=None, from_date=None, to_date=None,
 					customer_name=customer_names.get(timesheet.customer) or timesheet.customer,
 					description=log.description,
 					project=log.get("project"),
+					project_name=project_names.get(log.get("project"), log.get("project")),
 					hours=flt(log.hours),
 					rate=str(flt(log.billing_rate)),
 					amount=str(flt(log.billing_amount)),

@@ -62,7 +62,8 @@ function render_product_list(app) {
 					{ label: __("Beskrivelse"), width: "minmax(0, 1.6fr)", render: (row) => `<span class="enk-muted enk-clip">${esc(row.description === row.name ? "" : row.description)}</span>` },
 					{ label: __("Enhet"), width: "70px", render: (row) => `<span class="enk-muted">${esc(row.unit_label)}</span>` },
 					{ label: __("Pris"), role: "amount", align: "right", width: "120px", render: (row) => esc(format_nok(num(row.price))) },
-					{ label: "", role: "status", width: "100px", render: (row) => (row.disabled ? pill(__("Deaktivert"), "gray") : "") },
+					// Statuskolonnen tas bare med når en rad faktisk er deaktivert, ellers står den tom til høyre.
+					...(rows.some((row) => row.disabled) ? [{ label: "", role: "status", width: "100px", render: (row) => (row.disabled ? pill(__("Deaktivert"), "gray") : "") }] : []),
 				],
 				rows,
 				meta: (row) => `${__("per")} ${row.unit_label}${row.description && row.description !== row.name ? ` · ${row.description}` : ""}`,

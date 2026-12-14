@@ -28,6 +28,10 @@ export function render_purchases(app, parts = []) {
 			{ key: "kreditnotaer", label: __("Kreditnotaer"), status: "credit_note", empty: { title: __("Ingen kreditnotaer"), text: __("En kreditnota retter opp et bokført kjøp. Du lager den fra kjøpet.") } },
 			{ key: "mangler-kvittering", label: __("Mangler kvittering"), status: "missing_receipt", empty: { title: __("Alle kjøp har kvittering"), text: __("Kjøp uten vedlagt bilde eller PDF vises her.") } },
 		],
-		summary: (data) => [{ label: __("Ubetalt"), value: format_nok(data.outstanding) }],
+		// Samme nøkkeltallrad som Salg: det som skal betales, og det som mangler kvittering.
+		summary: (data) => [
+			{ label: __("Ubetalt"), value: format_nok(data.outstanding) },
+			{ label: __("Mangler kvittering"), value: String(data.counts.missing_receipt || 0), route: Number(data.counts.missing_receipt) ? ["kjop", { fane: "mangler-kvittering" }] : null },
+		],
 	});
 }

@@ -53,6 +53,13 @@ body.enk-shell {
 	--enk-income: #1f6b4f;
 	--enk-expense: #e0783a;
 	--enk-pop: 0 12px 32px rgba(28, 36, 32, 0.16);
+	--enk-raise: 0 1px 2px rgba(28, 36, 32, 0.08);
+	--enk-chip-on: #1c2420;
+	--enk-chip-on-ink: #f6f3ec;
+	--enk-segment-on: #ffffff;
+	--enk-space-block: 16px;
+	--enk-space-header: 24px;
+	--enk-space-section: 32px;
 	--enk-radius-card: 20px;
 	--enk-radius-control: 14px;
 	--enk-rail: 248px;
@@ -61,38 +68,42 @@ body.enk-shell {
 }
 
 html[data-theme="dark"] body.enk-shell {
-	--enk-bg: #111412;
-	--enk-surface: #1a1e1c;
-	--enk-surface-2: #212623;
-	--enk-fill: #262b28;
-	--enk-fill-strong: #303632;
-	--enk-line: #2f3532;
-	--enk-line-soft: #272c29;
-	--enk-ink: #eceeea;
-	--enk-muted: #a2aaa5;
-	--enk-accent: #5cc495;
-	--enk-accent-hover: #74d2a8;
-	--enk-on-accent: #0c1a13;
-	--enk-accent-tint: #1d3529;
-	--enk-accent-ink: #8eddb8;
-	--enk-focus: #74d2a8;
-	--enk-hero: #1d3b2e;
-	--enk-hero-ink: #f1f7f3;
-	--enk-hero-muted: #a9cdbb;
-	--enk-hero-inner: #173126;
-	--enk-hero-track: #2a5240;
+	--enk-bg: #141312;
+	--enk-surface: #1d1c1a;
+	--enk-surface-2: #191816;
+	--enk-fill: #282623;
+	--enk-fill-strong: #34322e;
+	--enk-line: #302e2a;
+	--enk-line-soft: #272522;
+	--enk-ink: #f2efe8;
+	--enk-muted: #aba59b;
+	--enk-accent: #2e7d5b;
+	--enk-accent-hover: #35906a;
+	--enk-on-accent: #ffffff;
+	--enk-accent-tint: #1f3a2e;
+	--enk-accent-ink: #9edbbd;
+	--enk-focus: #6fc79f;
+	--enk-hero: #1e4434;
+	--enk-hero-ink: #f4f1ea;
+	--enk-hero-muted: #b9d6c6;
+	--enk-hero-inner: #183a2c;
+	--enk-hero-track: #2b5a46;
 	--enk-sun: #f4bf4f;
-	--enk-sun-tint: #3a3018;
-	--enk-sun-ink: #f5d27e;
-	--enk-blue-tint: #1d2a40;
-	--enk-blue-ink: #9dbdf5;
-	--enk-danger: #ff8a7f;
-	--enk-danger-tint: #3b1f1c;
-	--enk-danger-ink: #ffb0a8;
-	--enk-income: #5cc495;
-	--enk-expense: #f0a36b;
+	--enk-sun-tint: #3a2f17;
+	--enk-sun-ink: #f2cf7f;
+	--enk-blue-tint: #1c2638;
+	--enk-blue-ink: #a9c4f5;
+	--enk-danger: #ff8f84;
+	--enk-danger-tint: #3d1e1a;
+	--enk-danger-ink: #ffb4ab;
+	--enk-income: #6cc59b;
+	--enk-expense: #e89a62;
 	--enk-pop: 0 12px 32px rgba(0, 0, 0, 0.5);
-	--enk-search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a2aaa5' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+	--enk-raise: 0 1px 2px rgba(0, 0, 0, 0.3);
+	--enk-chip-on: #1f3a2e;
+	--enk-chip-on-ink: #9edbbd;
+	--enk-segment-on: #3a3833;
+	--enk-search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aba59b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
 	color-scheme: dark;
 }
 
@@ -347,10 +358,10 @@ a.enk-nav-item[aria-current="page"] .enk-nav-icon {
 }
 
 .enk-theme button[aria-pressed="true"] {
-	background: var(--enk-surface);
+	background: var(--enk-segment-on);
 	color: var(--enk-ink);
 	font-weight: 800;
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+	box-shadow: var(--enk-raise);
 }
 
 .enk-logout {
@@ -636,8 +647,23 @@ body.enk-shell :is(.enk-norge-page, .modal) .btn {
 	box-shadow: none;
 }
 
-/* Frappe sperrer knapper og statuspiller med 0.02em. */
-body.enk-shell :is(.enk-norge-page, .modal) .indicator-pill {
+/* Frappe sperrer mange klasser i dialoger og nedtrekk (seksjonshoder, hjelpetekst, overskrifter).
+   Der inne arver alt fra body, som ikke er sperret. */
+body.enk-shell :is(.modal, .dropdown-menu) :where(*) {
+	letter-spacing: inherit;
+}
+
+body.enk-shell :is(.modal, .dropdown-menu) {
+	letter-spacing: 0;
+}
+
+body.enk-shell .dropdown-menu .dropdown-header {
+	color: var(--enk-muted);
+}
+
+/* Frappe sperrer knapper, statuspiller og felt med 0.02em. Felt arver ikke fra body. */
+body.enk-shell :is(.enk-norge-page, .modal, .enk-shell-frame) :is(.indicator-pill, .frappe-control, input, textarea, select, .form-control),
+body.enk-shell :is(.enk-norge-page, .modal, .enk-shell-frame) :is(input, textarea)::placeholder {
 	letter-spacing: 0;
 }
 

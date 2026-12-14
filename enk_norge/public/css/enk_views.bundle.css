@@ -23,7 +23,7 @@ html[data-theme="dark"] body.enk-shell {
 .enk-hero {
 	min-height: 180px;
 	padding: 20px;
-	border-radius: 24px;
+	border-radius: var(--enk-radius-card);
 	background: var(--enk-hero);
 	color: var(--enk-hero-ink);
 	display: flex;
@@ -59,8 +59,13 @@ html[data-theme="dark"] body.enk-shell {
 	letter-spacing: -0.02em;
 }
 
+/* MVA-grensen står nederst i kortet når snarveiene ved siden av gjør kortet høyere. */
+.enk-hero-sub {
+	margin-bottom: 12px;
+}
+
 .enk-hero-vat {
-	margin-top: 12px;
+	margin-top: auto;
 	padding: 12px 14px;
 	border-radius: 16px;
 	background: var(--enk-hero-inner);
@@ -204,7 +209,6 @@ html[data-theme="dark"] body.enk-shell {
 	display: grid;
 	grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
 	gap: 20px;
-	margin-top: 28px;
 }
 
 .enk-chart-card {

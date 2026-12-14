@@ -135,7 +135,7 @@ export function render_hours(app) {
 				? `<a href="${esc(document_href("Sales Invoice", row.invoice))}" data-enk-document="${esc(JSON.stringify(["Sales Invoice", row.invoice]))}">${esc(row.invoice)}</a> ${status_label(row.invoice_status || (row_state === "draft" ? "draft" : "posted"))}`
 				: "";
 			item.empty().append(`<span class="enk-h-date">${esc(user_date(row.date))}</span>
-				<span class="enk-h-desc">${esc(row.description || "")}${row.project ? ` <span class="enk-muted">· ${esc(row.project)}</span>` : ""}</span>
+				<span class="enk-h-desc">${esc(row.description || "")}${row.project ? ` <span class="enk-muted">· ${esc(row.project_name || row.project)}</span>` : ""}</span>
 				<span class="enk-h-hours is-amount">${esc(format_hours(row.hours))} <small>${esc(__("t"))}</small></span>
 				<span class="enk-h-rate is-amount">${esc(format_money(row.rate))}</span>
 				<span class="enk-h-amount is-amount">${esc(format_money(row.amount))}</span>
@@ -150,7 +150,7 @@ export function render_hours(app) {
 				actions.append(`<span class="enk-muted small" title="${esc(__("Timen var på en faktura som er kreditert. Fakturer den på nytt, eller før en ny time hvis noe skal endres."))}">${__("Kreditert")}</span>`);
 				return;
 			}
-			$(`<button type="button" class="btn btn-default btn-xs" aria-label="${esc(__("Rediger timen {0}", [user_date(row.date)]))}">${__("Rediger")}</button>`).on("click", edit).appendTo(actions);
+			$(`<button type="button" class="btn btn-link btn-xs enk-h-edit" aria-label="${esc(__("Rediger timen {0}", [user_date(row.date)]))}">${__("Rediger")}</button>`).on("click", edit).appendTo(actions);
 			$(`<button type="button" class="btn btn-link btn-xs enk-h-delete" aria-label="${esc(__("Slett timen {0}", [user_date(row.date)]))}">${__("Slett")}</button>`).on("click", remove).appendTo(actions);
 		};
 		const edit = () => {
@@ -201,7 +201,7 @@ export function render_hours(app) {
 	load();
 }
 
-// Hurtigføring: dato, kunde, beskrivelse, timer og pris. Prisen fylles ut fra siste pris hos kunden.
+// Hurtigføring: dato, kunde, prosjekt, beskrivelse, timer og pris. Prisen fylles ut fra siste pris hos kunden.
 function quick_entry(app, company, state, saved) {
 	const date = field({ type: "date", name: "date", label: __("Dato"), required: true, value: today() });
 	const customer = field({
@@ -229,7 +229,14 @@ function quick_entry(app, company, state, saved) {
 	let busy = false;
 	const submit = $(`<button type="button" class="btn btn-primary">${__("Før timer")}</button>`);
 	const el = $(`<form class="enk-surface enk-quick-entry" aria-label="${esc(__("Før timer"))}" novalidate></form>`);
-	el.append(date.el, customer.el, description.el, hours.el, rate.el, project.el, $(`<div class="enk-quick-submit"></div>`).append(submit));
+	// To linjer på PC: hvem og når, så hva og hvor mye. Rekkefølgen er også tab-rekkefølgen.
+	date.el.addClass("enk-q-date");
+	customer.el.addClass("enk-q-party");
+	project.el.addClass("enk-q-party");
+	description.el.addClass("enk-q-text");
+	hours.el.addClass("enk-q-hours");
+	rate.el.addClass("enk-q-rate");
+	el.append(date.el, customer.el, project.el, `<span class="enk-quick-break"></span>`, description.el, hours.el, rate.el, $(`<div class="enk-quick-submit"></div>`).append(submit));
 	hours.input.attr("placeholder", __("f.eks. 1,5"));
 	const save = async () => {
 		if (busy) return;

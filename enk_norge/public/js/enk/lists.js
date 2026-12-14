@@ -7,7 +7,7 @@ import { route_href } from "./components.js";
 // meta(row): tekst som vises under tittelen på mobil. link(row): { route } eller { document: [doctype, name] }.
 export function data_table({ columns, rows, meta = null, link = null, label = "" }) {
 	const template = columns.map((column) => column.width || "minmax(0, 1fr)").join(" ");
-	const head = columns.map((column) => `<span class="${column.align === "right" ? "is-amount" : ""}">${esc(column.label)}</span>`).join("");
+	const head = columns.map((column) => `<span class="${column.role ? `is-role-${column.role}` : ""} ${column.align === "right" ? "is-amount" : ""}">${esc(column.label)}</span>`).join("");
 	const body = rows.map((row) => {
 		const cells = columns.map((column, index) => `<span class="enk-dt-cell ${column.role ? `is-role-${column.role}` : ""} ${column.align === "right" ? "is-amount" : ""}" data-col="${index}">${column.render(row)}</span>`).join("");
 		const meta_html = meta ? `<span class="enk-dt-meta">${esc(meta(row))}</span>` : "";

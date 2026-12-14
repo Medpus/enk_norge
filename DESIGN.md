@@ -67,6 +67,9 @@ spacing:
   sm: "8px"
   md: "16px"
   lg: "24px"
+  block: "16px"
+  header: "24px"
+  section: "32px"
   page-x: "32px"
   page-x-mobile: "16px"
 layout:
@@ -93,11 +96,14 @@ components:
   chip-selected:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.bg}"
+    darkBackgroundColor: "#1f3a2e"
+    darkTextColor: "#9edbbd"
   segment:
     backgroundColor: "{colors.fill}"
     rounded: "{rounded.segment}"
   segment-selected:
     backgroundColor: "{colors.surface}"
+    darkBackgroundColor: "#3a3833"
   input:
     backgroundColor: "{colors.surface-2}"
     borderColor: "{colors.line}"
@@ -151,19 +157,23 @@ Uttrykket er varmt og lett å lese: lys sandbakgrunn, hvite kort med store hjør
 
 | Rolle | Lyst | Mørkt | Bruk |
 |---|---|---|---|
-| `--enk-bg` | #f6f3ec | #111412 | Sidebakgrunn, sidemeny |
-| `--enk-surface` | #ffffff | #1a1e1c | Kort, lister, dialoger, ark |
-| `--enk-surface-2` | #fbfaf6 | #212623 | Felt |
-| `--enk-fill` | #f1eee6 | #262b28 | Segmentspor, antallsbrikker, hover |
-| `--enk-line` | #e6e1d6 | #2f3532 | Rammer og skillelinjer |
-| `--enk-ink` | #1c2420 | #eceeea | Overskrifter, tekst, valgt filterpille |
-| `--enk-muted` | #59625d | #a2aaa5 | Etiketter, undertekst, hjelpetekst |
-| `--enk-accent` | #1f6b4f | #5cc495 | Primærknapp, valgt menypunkt, fokus |
-| `--enk-accent-tint` | #dceee4 | #1d3529 | Valgt menypunkt, fokusring, Faktura-snarvei |
-| `--enk-hero` | #1f6b4f | #1d3b2e | Toppkortet på Hjem |
-| `--enk-sun` / `-tint` | #f4bf4f / #fcefcb | #f4bf4f / #3a3018 | MVA-grensen, Kvittering, «Legg ved» |
-| `--enk-blue-tint` | #e3ecfa | #1d2a40 | Timer-snarvei |
-| `--enk-danger` | #b42318 | #ff8a7f | Forfalt, feil, slett |
+| `--enk-bg` | #f6f3ec | #141312 | Sidebakgrunn, sidemeny |
+| `--enk-surface` | #ffffff | #1d1c1a | Kort, lister, dialoger, ark |
+| `--enk-surface-2` | #fbfaf6 | #191816 | Felt |
+| `--enk-fill` | #f1eee6 | #282623 | Segmentspor, antallsbrikker, hover |
+| `--enk-line` | #e6e1d6 | #302e2a | Rammer og skillelinjer |
+| `--enk-ink` | #1c2420 | #f2efe8 | Overskrifter og tekst |
+| `--enk-muted` | #59625d | #aba59b | Etiketter, undertekst, hjelpetekst |
+| `--enk-accent` | #1f6b4f | #2e7d5b | Primærknapp med hvit tekst, valgt menypunkt |
+| `--enk-accent-tint` / `-ink` | #dceee4 / #174f3b | #1f3a2e / #9edbbd | Valgt menypunkt, grønn tekst, Faktura-snarvei |
+| `--enk-chip-on` / `-ink` | #1c2420 / #f6f3ec | #1f3a2e / #9edbbd | Valgt filterpille |
+| `--enk-segment-on` | #ffffff | #3a3833 | Valgt segment i underfaner, periodevalg og temavalg |
+| `--enk-hero` | #1f6b4f | #1e4434 | Toppkortet på Hjem |
+| `--enk-sun` / `-tint` | #f4bf4f / #fcefcb | #f4bf4f / #3a2f17 | MVA-grensen, Kvittering, «Legg ved» |
+| `--enk-blue-tint` | #e3ecfa | #1c2638 | Timer-snarvei |
+| `--enk-danger` | #b42318 | #ff8f84 | Forfalt, feil, slett |
+
+Mørkt tema er varm grafitt, ikke grønnstikket grått, så det henger sammen med sandfargen i lyst tema. Flatene skilles med lyshet (side, kort, fyll og valgt segment er tydelig forskjellige), ikke bare med rammer. Grønn i mørkt tema er den samme dype grønne med hvit tekst; lysegrønn (`--enk-accent-ink`) brukes bare som tekst. Valgt filterpille er grønn tone i stedet for hvit, så den ikke blir det sterkeste på siden.
 
 ### Grafer
 Inntekt og kostnad (`--enk-income`, `--enk-expense`) har egne verdier per tema. De brukes bare i graf, forklaring og kostnadsstolper.
@@ -175,7 +185,7 @@ Inntekt og kostnad (`--enk-income`, `--enk-expense`) har egne verdier per tema. 
 
 ## Typography
 
-**Font:** Figtree Variable (400 til 800), så systemfontene. Tekst, knapper og piller har ingen sperring. Sidetitler har -0.01em og toppkortets tall -0.02em.
+**Font:** Figtree Variable (400 til 800), så systemfontene. Tekst, knapper, piller, felt og plassholdere har ingen sperring, heller ikke i Desk-dialoger og nedtrekk (Frappe sperrer mange av dem med 0.02em). Sidetitler har -0.01em og toppkortets tall -0.02em.
 
 ### Hierarchy
 - **Headline** (800, 28px): sidetittel, én per side. Hjem bruker hilsen («God kveld») med dato og antall ting som venter under.
@@ -198,7 +208,17 @@ Inntekt og kostnad (`--enk-income`, `--enk-expense`) har egne verdier per tema. 
 - **Hjem:** hilsen, toppkort med resultat hittil i år og MVA-grensen, tre snarveier (Kvittering, Timer, Faktura), «Venter på deg» som kort med en handlingspille til høyre, og grafene.
 - **Liste:** nøkkeltallrad, filterpiller med antall og søk på én linje, så listen i et kort. På mobil blir radene to linjer.
 - **Bilag:** arket til venstre og en sidekolonne med status, neste steg i full bredde, andre handlinger, vedlegg og «Åpne i ERPNext». På mobil kommer status og neste steg over arket.
-- **Skjema:** fullside med felt i to kolonner og en flytende bunnlinje med Avbryt og lagre.
+- **Skjema:** fullside med felt i to kolonner og en flytende bunnlinje med Avbryt og lagre. Bunnlinjen er like bred som skjemaet.
+
+### Rytme
+
+Blokkene i sidekolonnen har ingen ytre marg selv. Avstanden settes ett sted (`enk_base.bundle.css`) for direkte barn av `.enk-norge-page` og av innpakninger med `.enk-stack`:
+
+- 24px etter sidehodet (`--enk-space-header`).
+- 16px mellom blokker: nøkkeltall, verktøylinje, liste, merknad (`--enk-space-block`).
+- 32px før en seksjon med egen overskrift (`.enk-section`, `.enk-block`) og før faresonen (`--enk-space-section`).
+
+En visning som legger innholdet i en egen innpakning, gir den `.enk-stack`, og sidehodets innpakning `.enk-header-slot`. Inne i skjemaer kommer luften fra rutenettet: 16px mellom feltrader og 20px mellom kolonner, 32px mellom skjemaseksjoner og 24px mellom seksjoner i en dialog. Felt i et rutenett har ingen marg nederst. `tests/browser/shell.spec.mjs` måler at avstandene mellom blokkene er 16, 24 eller 32px og at ingen tekst er sperret.
 
 ## Elevation & Depth
 
@@ -214,7 +234,7 @@ Kort, lister, nøkkeltall, tomtilstand og bunnlinjen har 20px hjørner. Dialoger
 ## Components
 
 ### Buttons
-- **Primary:** grønn med hvit tekst (mørkt tema: lys grønn med mørk tekst), 40px, 700. Én per sidehode og én per bilag.
+- **Primary:** grønn med hvit tekst i begge tema, 40px, 700. Én per sidehode og én per bilag. Ved siden av felt er den 44px, like høy som feltet.
 - **Default:** hvit flate med 1px ramme, så den synes både på sidebakgrunnen og på hvite kort.
 - **Danger:** rød tone med mørk rød tekst.
 - **Fjern linje:** 40px bred og 44px høy ikonknapp uten ramme, rød tone ved hover.
@@ -222,11 +242,12 @@ Kort, lister, nøkkeltall, tomtilstand og bunnlinjen har 20px hjørner. Dialoger
   minst 44px høye.
 
 ### Filterpiller og underfaner
-- **Filterpiller** (`tabs()` i `components.js`): pille med ramme og antallsbrikke. Valgt pille er fylt med tekstfargen. Stripen ruller vannrett og tones ut i kanten.
-- **Underfaner** (`sub_nav()`), som Fakturaer / Tilbud / Faste fakturaer: segmentvalg i et fylt spor der valgt segment er hvitt.
+- **Filterpiller** (`tabs()` i `components.js`): pille med ramme og antallsbrikke. Valgt pille er fylt med `--enk-chip-on`. Stripen ruller vannrett og tones ut i kanten, og har 3px luft til fokusringen som trekkes inn igjen med negativ marg, så pillene står i flukt med kortene. På PC står søket alltid på samme linje.
+- **Underfaner** (`sub_nav()`), som Fakturaer / Tilbud / Faste fakturaer, og periodevalget i Rapporter: segmentvalg i et fylt spor der valgt segment er løftet (`--enk-segment-on`). På mobil ruller periodene vannrett, og den valgte rulles fram.
+- **Radhandlinger** som Rediger og Slett er rolige tekstknapper. Slett blir rød først ved hover.
 
 ### Inputs / Fields
-44px, lys fyll, 1px ramme og 12px hjørner. Fokus gir grønn ramme og 3px grønn ring. Etikett over feltet, påkrevd-stjerne i rødt, hjelpetekst under. Datoer er tekstfelt i norsk format. Søkefelt har lupe.
+44px, svakt nedsenket fyll (`--enk-surface-2`), 1px ramme og 12px hjørner. Fokus gir grønn ramme og 3px grønn ring. Etikett over feltet, påkrevd-stjerne i rødt, hjelpetekst under. Datoer er tekstfelt i norsk format. Søkefelt har lupe.
 
 ### Dialogs
 Desks dialoger får kortstilen: ingen skillelinjer i hode og fot, tittel 18px/800, 24px hjørner. På mobil kommer de nedenfra som ark.
@@ -246,6 +267,7 @@ Flytende kort som klistrer seg 16px over bunnen, med merknad til venstre og Avbr
 - **Do** høyrejuster beløp og bruk tabelltall.
 
 ### Don't:
+- **Don't** gi en blokk i sidekolonnen egen ytre marg. Rytmen settes ett sted (se Rytme).
 - **Don't** vis Desks ramme inne i ENK-flaten. Nye ruter skal gå via `app.go()` og bli i skallet.
 - **Don't** legg skygge på kort som ligger i siden, eller kort inne i kort.
 - **Don't** bruk Bootstrap-navn som `label` og `table` som egne klasser.

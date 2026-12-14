@@ -1,7 +1,8 @@
 /* Administrasjon: bank, MVA, årsoppgjør, foretak og oppstartsveiviseren.
    Alt bygger på Desks CSS-variabler, så lyst og mørkt tema følger med. */
 
-.enk-admin-page {
+.enk-admin-page,
+.enk-admin-page + .enk-form-footer {
 	max-width: 760px;
 }
 
@@ -37,8 +38,9 @@
 	color: var(--red-600, #c4320a);
 }
 
+/* Egen blokk-kontekst, så pillestripens negative marg ikke slår gjennom til avstanden over. */
 .enk-tabs-gap {
-	margin-top: 28px;
+	display: flow-root;
 }
 
 .enk-tab-intro {
@@ -398,6 +400,13 @@
 	flex-wrap: wrap;
 	justify-content: flex-end;
 	gap: 8px 12px;
+}
+
+/* Like brede knapper, så statuspillene står i én kolonne. */
+@media (min-width: 769px) {
+	.enk-step-side .btn {
+		min-width: 140px;
+	}
 }
 
 /* Oppstartsveiviseren */
@@ -824,8 +833,14 @@
 		flex: 1 1 0;
 	}
 
-	.enk-recon-actions .dropdown > .btn {
+	/* Full bredde: teksten til venstre og pilen helt til høyre, som et valgfelt. */
+	body.enk-shell .enk-norge-page .enk-recon-actions .dropdown > .btn {
+		justify-content: flex-start;
 		width: 100%;
+	}
+
+	.enk-recon-actions .dropdown > .btn > svg {
+		margin-left: auto;
 	}
 
 	.enk-recon-date {

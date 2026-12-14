@@ -14,8 +14,13 @@
 	display: grid;
 	grid-template-columns: var(--enk-dt-cols);
 	align-items: center;
-	gap: 12px;
+	gap: 16px;
 	padding: 0 16px;
+}
+
+/* Statusen skal ikke klistre seg til beløpet foran, samme som i fakturalistene. */
+:is(.enk-dt-head, .enk-dt-row) > .is-role-status {
+	padding-left: 12px;
 }
 
 .enk-dt-head {
@@ -150,7 +155,8 @@ a.enk-dt-row:focus-visible {
 
 .enk-section > .enk-section-head {
 	position: absolute;
-	top: 0;
+	/* Knappen (30px) står midt på overskriftslinjen. */
+	top: -4px;
 	right: 0;
 }
 
@@ -286,35 +292,43 @@ a.enk-dt-row:focus-visible {
 	width: 160px;
 }
 
+/* Periodevalget har samme form som underfanene (sub_nav): fylt spor, valgt segment løftet. */
 .enk-segments {
 	display: inline-flex;
-	flex-wrap: wrap;
+	max-width: 100%;
 	gap: 2px;
-	padding: 2px;
-	border: 1px solid var(--border-color);
-	border-radius: var(--border-radius-md, 8px);
-	background: var(--subtle-fg, var(--control-bg));
+	padding: 4px;
+	border-radius: var(--enk-radius-control);
+	background: var(--enk-fill);
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.enk-segments::-webkit-scrollbar {
+	display: none;
 }
 
 .enk-segment {
-	min-height: 28px;
-	padding: 2px 12px;
+	flex: none;
+	min-height: 34px;
+	padding: 0 14px;
 	border: 0;
-	border-radius: 6px;
+	border-radius: 10px;
 	background: none;
-	color: var(--text-muted);
-	font-weight: 500;
+	color: var(--enk-muted);
+	font-weight: 700;
+	white-space: nowrap;
 	transition: background-color 0.15s ease-out, color 0.15s ease-out;
 }
 
 .enk-segment:hover {
-	color: var(--text-color);
+	color: var(--enk-ink);
 }
 
 .enk-segment[aria-pressed="true"] {
-	background: var(--card-bg, var(--fg-color));
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-	color: var(--heading-color);
+	background: var(--enk-segment-on);
+	box-shadow: var(--enk-raise);
+	color: var(--enk-ink);
 }
 
 .enk-report-panel > div > * + * {
@@ -373,7 +387,7 @@ a.enk-dt-row:focus-visible {
 
 .enk-rt th,
 .enk-rt td {
-	padding: 8px 12px;
+	padding: 10px 16px;
 	border-bottom: 1px solid var(--border-color);
 	text-align: left;
 	vertical-align: top;
@@ -433,7 +447,7 @@ a.enk-dt-row:focus-visible {
 }
 
 .enk-rt .is-line td:nth-child(2) {
-	padding-left: 24px;
+	padding-left: 28px;
 	white-space: nowrap;
 }
 
@@ -542,7 +556,7 @@ a.enk-dt-row:focus-visible {
 
 	.enk-rt th,
 	.enk-rt td {
-		padding: 8px;
+		padding: 10px 12px;
 	}
 
 	.enk-rt .hide-sm {
@@ -562,12 +576,13 @@ a.enk-dt-row:focus-visible {
 		margin-bottom: 0;
 	}
 
+	/* Periodene ruller vannrett i stedet for å brytes over to linjer. */
 	.enk-segments {
 		width: 100%;
 	}
 
 	.enk-segment {
-		flex: 1 1 auto;
+		flex: 1 0 auto;
 	}
 }
 

@@ -1,7 +1,7 @@
 /* Skjemaer: felt, seksjoner, linjeredigerer, klebrig bunnlinje, kjøpsskjema, timesiden og paneler. */
 
 .enk-form-section {
-	margin-top: 28px;
+	margin-top: var(--enk-space-section);
 }
 
 .enk-norge-page .enk-form-section h2 {
@@ -19,8 +19,13 @@
 .enk-form-grid {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 4px 20px;
+	gap: 16px 20px;
 	margin-top: 12px;
+}
+
+/* Luften mellom feltene kommer fra gap, så seksjonen ikke får en ekstra marg nederst. */
+.enk-form-grid > .enk-field {
+	margin-bottom: 0;
 }
 
 .enk-form-grid > .is-wide {
@@ -66,7 +71,9 @@
 }
 
 .enk-check input {
-	margin-top: 4px;
+	flex: none;
+	/* Midt på første tekstlinje (20px linje, 18px boks). */
+	margin: 1px 0 0;
 }
 
 .enk-help {
@@ -223,8 +230,14 @@ body.enk-shell :is(.enk-norge-page, .modal) .btn:is(.enk-line-remove, .enk-jl-re
 }
 
 .enk-address {
-	margin: -4px 0 8px;
+	margin: -8px 0 0;
 	color: var(--text-color);
+}
+
+/* Tom adresselinje skal ikke ta en rad i feltrutenettet. Den blir i treet, så skjermlesere
+   fortsatt leser opp adressen (aria-live) når den fylles inn. */
+.enk-address:empty {
+	position: absolute;
 }
 
 .enk-address.is-error {
@@ -247,8 +260,13 @@ body.enk-shell :is(.enk-norge-page, .modal) .btn:is(.enk-line-remove, .enk-jl-re
 /* Sammenleggbar seksjon */
 
 .enk-advanced {
-	margin-top: 20px;
+	margin-top: var(--enk-space-section);
 	border-top: 1px solid var(--border-color);
+}
+
+/* Flere sammenleggbare seksjoner etter hverandre blir én liste med skillelinjer. */
+.enk-advanced + .enk-advanced {
+	margin-top: 0;
 }
 
 .enk-advanced > summary {
@@ -287,7 +305,7 @@ body.enk-shell :is(.enk-norge-page, .modal) .btn:is(.enk-line-remove, .enk-jl-re
 
 .enk-advanced > .enk-form-grid {
 	margin-top: 4px;
-	padding-bottom: 8px;
+	padding-bottom: 16px;
 }
 
 .enk-field-file .enk-file {
@@ -505,6 +523,18 @@ body.enk-shell :is(.enk-norge-page, .modal) .btn:is(.enk-line-remove, .enk-jl-re
 	margin-top: 0;
 }
 
+/* Første felt står på linje med «Kvittering» til venstre. */
+.enk-purchase-fields .enk-form-section:first-child > .enk-form-grid:first-child {
+	margin-top: 0;
+}
+
+/* Smal PC: feltene ved siden av kvitteringen får én kolonne. */
+@media (min-width: 769px) and (max-width: 1279px) {
+	.enk-purchase-fields .enk-form-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
 .enk-cost-summary {
 	display: grid;
 	gap: 4px;
@@ -610,29 +640,52 @@ body.enk-shell :is(.enk-norge-page, .modal) .btn:is(.enk-line-remove, .enk-jl-re
 /* Hurtigføring og grupper på timesiden */
 
 .enk-quick-entry {
-	display: grid;
-	grid-template-columns: 130px minmax(160px, 1fr) minmax(200px, 1.6fr) 90px 130px;
-	gap: 4px 12px;
-	align-items: start;
-	padding: 16px 20px 8px;
-}
-
-.enk-quick-entry .enk-field {
-	margin-bottom: 8px;
-}
-
-.enk-quick-entry .enk-quick-submit {
+	--enk-q-gap: 16px;
 	display: flex;
-	align-items: flex-start;
-	grid-column: 5;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0 12px;
+	/* Hver linje har luften over seg (margin-top), så toppen trekkes fra her. */
+	padding: calc(20px - var(--enk-q-gap)) 20px 20px;
 }
 
-.enk-quick-entry > .enk-field:nth-child(6) {
-	grid-column: 1 / 4;
+.enk-quick-entry > .enk-field {
+	min-width: 0;
+	margin: var(--enk-q-gap) 0 0;
+}
+
+.enk-quick-entry > .enk-q-date {
+	flex: 0 0 140px;
+}
+
+.enk-quick-entry > .enk-q-party {
+	flex: 1 1 200px;
+}
+
+.enk-quick-entry > .enk-q-text {
+	flex: 1 1 280px;
+}
+
+.enk-quick-entry > .enk-q-hours {
+	flex: 0 0 100px;
+}
+
+.enk-quick-entry > .enk-q-rate {
+	flex: 0 0 140px;
+}
+
+/* Linjeskift i flex: egen linje uten høyde. */
+.enk-quick-break {
+	flex-basis: 100%;
+	height: 0;
+}
+
+.enk-quick-submit {
+	margin: var(--enk-q-gap) 0 0 auto;
 }
 
 .enk-quick-submit .btn {
-	margin-left: auto;
+	min-height: var(--input-height, 44px);
 }
 
 .enk-hours-note {
@@ -680,6 +733,10 @@ body.enk-shell :is(.enk-norge-page, .modal) .btn:is(.enk-line-remove, .enk-jl-re
 	color: var(--heading-color);
 }
 
+.enk-hours-go {
+	margin-left: auto;
+}
+
 .enk-hours-head-row,
 .enk-hours-row {
 	display: grid;
@@ -690,8 +747,13 @@ body.enk-shell :is(.enk-norge-page, .modal) .btn:is(.enk-line-remove, .enk-jl-re
 }
 
 .enk-hours-head-row {
+	min-height: 36px;
+	padding-top: 0;
+	padding-bottom: 0;
+	background: var(--subtle-fg, var(--control-bg));
 	color: var(--text-muted);
 	font-size: var(--text-sm, 12px);
+	font-weight: 500;
 }
 
 .enk-hours-rows {
@@ -725,18 +787,28 @@ body.enk-shell :is(.enk-norge-page, .modal) .btn:is(.enk-line-remove, .enk-jl-re
 	gap: 4px;
 }
 
-/* Slett er en dempet tekstknapp, så ikke hver rad roper med rødt. */
-.enk-h-actions .btn-link.enk-h-delete {
-	padding-right: 6px;
-	padding-left: 6px;
-	color: var(--text-muted);
+/* Rediger og Slett er rolige tekstknapper, så ikke hver rad roper. Slett blir rød først ved hover. */
+.enk-h-actions .btn-link {
+	padding-right: 10px;
+	padding-left: 10px;
+	border-radius: 10px;
+	color: var(--enk-ink);
 	text-decoration: none;
+}
+
+.enk-h-actions .btn-link:hover,
+.enk-h-actions .btn-link:focus-visible {
+	background: var(--enk-fill);
+	text-decoration: none;
+}
+
+.enk-h-actions .btn-link.enk-h-delete {
+	color: var(--text-muted);
 }
 
 .enk-h-actions .btn-link.enk-h-delete:hover,
 .enk-h-actions .btn-link.enk-h-delete:focus-visible {
-	color: var(--red-600, #c4320a);
-	text-decoration: underline;
+	color: var(--enk-danger);
 }
 
 .enk-h-actions.is-invoice {
@@ -852,6 +924,12 @@ body.enk-shell :is(.enk-norge-page, .modal) .btn:is(.enk-line-remove, .enk-jl-re
 	margin-top: 0;
 }
 
+/* Feltene har ingen marg nederst, så seksjonene i en dialog trenger egen luft mellom seg. */
+.enk-panel-dialog .enk-form-section + .enk-form-section,
+.enk-panel-dialog .enk-form-section + .enk-advanced {
+	margin-top: 24px;
+}
+
 @media (max-width: 768px) {
 	.enk-form-grid {
 		grid-template-columns: 1fr;
@@ -960,20 +1038,24 @@ body.enk-shell :is(.enk-norge-page, .modal) .btn:is(.enk-line-remove, .enk-jl-re
 	}
 
 	.enk-quick-entry {
-		grid-template-columns: 1fr 1fr;
-		padding: 14px 16px 6px;
+		--enk-q-gap: 12px;
+		padding: 4px 16px 16px;
 	}
 
-	.enk-quick-entry > .enk-field:nth-child(2),
-	.enk-quick-entry > .enk-field:nth-child(3),
-	.enk-quick-entry > .enk-field:nth-child(6),
-	.enk-quick-entry .enk-quick-submit {
-		grid-column: 1 / -1;
+	.enk-quick-break {
+		display: none;
+	}
+
+	.enk-quick-entry > :is(.enk-field, .enk-quick-submit) {
+		flex: 1 1 100%;
+	}
+
+	.enk-quick-entry > :is(.enk-q-hours, .enk-q-rate) {
+		flex: 1 1 calc(50% - 6px);
 	}
 
 	.enk-quick-submit .btn {
 		width: 100%;
-		margin-bottom: 8px;
 	}
 
 	.enk-hours-head-row {
@@ -1015,7 +1097,7 @@ body.enk-shell :is(.enk-norge-page, .modal) .btn:is(.enk-line-remove, .enk-jl-re
 	.enk-h-actions {
 		grid-area: actions;
 		justify-content: flex-start;
-		margin-top: 6px;
+		margin: 6px 0 0 -10px;
 	}
 
 	.enk-lines-total > div {

@@ -69,6 +69,7 @@ class ProjectsTest(unittest.TestCase):
 		rows = hours.list_hours(self.company, project=project)["rows"]
 		self.assertEqual(len(rows), 2)
 		self.assertTrue(all(row["project"] == project for row in rows))
+		self.assertEqual({row["project_name"] for row in rows}, {"Nettbutikk"})
 		listed = {row["name"]: row for row in projects.list_projects(self.company)}
 		self.assertEqual((listed[project]["hours_total"], listed[project]["hours_unbilled"]), (5, 5))
 		self.assertEqual(listed[project]["amount_unbilled"], "5600.0")

@@ -91,6 +91,14 @@ konsollfeil og at skallet og sidetittelen står på hver rute. `tests/browser/sh
 og at Tilbake gir skallet igjen, prøver Ny-arket med Escape og fokus, og kjører axe i lyst og
 mørkt tema. Utlogging og ny innlogging fra skallet er prøvd for hånd.
 
+Avstand, sperring og den nye mørke paletten ble gått gjennom på nytt 2026-12-14 på samme site,
+med tette fiktive timer (17 rader med lange tekster og prosjekt). Et måleskript åpnet alle
+seksjonene og underfanene i lyst og mørkt tema på 1400, 1100, 768 og 390 pikslers bredde, og
+målte avstanden mellom blokkene, sperret tekst og kontrast mot ensfarget bakgrunn. Dialogene for
+fakturering av timer, ny kunde, betaling og e-post, Ny- og Mer-arket og bankens nedtrekksmeny ble
+målt i mørkt tema. Etter rettingene fant det ingen sperret tekst og ingen tekst under 4,5:1.
+`shell.spec.mjs` måler nå avstanden mellom blokkene og sperringen på hver seksjon, på PC og mobil.
+
 Ekte e-postsending er ikke prøvd. Testene erstatter selve utsendingen og e-postkontoen med
 mocks, så oppsett av en utgående e-postkonto, SMTP, levering og avvisning hos en mottaker er
 uprøvd. Omleggingen

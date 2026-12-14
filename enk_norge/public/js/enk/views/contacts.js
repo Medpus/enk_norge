@@ -9,7 +9,7 @@ const KIND = { Customer: "customers", Supplier: "suppliers" };
 export function render_contacts(app, parts) {
 	const guard = app.guard();
 	const [, doctype, name] = parts;
-	const holder = $(`<div></div>`).appendTo(app.body.append(`<div class="enk-skeleton-page">${skeleton_rows(4)}</div>`));
+	const holder = $(`<div class="enk-stack"></div>`).appendTo(app.body.append(`<div class="enk-skeleton-page">${skeleton_rows(4)}</div>`));
 	frappe.call({
 		method: "enk_norge.parties.list_parties",
 		callback: (response) => {
@@ -40,7 +40,7 @@ function party_name(doctype, row) {
 function list(app, holder, data) {
 	const query = app.query();
 	const state = { tab: query.get("fane") === "leverandorer" ? "leverandorer" : "kunder", search: "" };
-	const header = $(`<div></div>`);
+	const header = $(`<div class="enk-header-slot"></div>`);
 	const panel = $(`<div class="enk-panel" role="tabpanel"></div>`);
 	const refresh = () => app.route();
 	const draw_header = () => {

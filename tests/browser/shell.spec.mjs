@@ -70,6 +70,44 @@ test("menyen åpner hver seksjon i ENK-skallet", async ({ page, context, isMobil
   expect(errors).toEqual([]);
 });
 
+// Blokkene i sidekolonnen følger én rytme (se Layout i DESIGN.md). Tekst og felt er ikke sperret;
+// bare sidetitler og store tall har negativ sperring.
+function measure_page() {
+  const root = document.querySelector("#page-enk-norge .enk-norge-page");
+  const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+  // Bunnlinjen i skjemaer klistrer seg og står utenfor rytmen.
+  const blocks = [...root.children].filter((el) => shown(el) && ["static", "relative"].includes(getComputedStyle(el).position));
+  const problems = [];
+  for (let i = 1; i < blocks.length; i++) {
+    const gap = Math.round(blocks[i].getBoundingClientRect().top - blocks[i - 1].getBoundingClientRect().bottom);
+    if (![16, 24, 32].includes(gap)) problems.push(`${gap}px før ${blocks[i].className}`);
+  }
+  for (const el of root.querySelectorAll("*")) {
+    if (!shown(el)) continue;
+    const field = el.matches("input, textarea, select");
+    const text = [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim());
+    if (!field && !text) continue;
+    const style = getComputedStyle(el);
+    const spacing = [style.letterSpacing, field ? getComputedStyle(el, "::placeholder").letterSpacing : "normal"];
+    const big = parseFloat(style.fontSize) >= 26;
+    for (const value of spacing) {
+      if (value !== "normal" && value !== "0px" && !(big && parseFloat(value) < 0)) problems.push(`${value} sperring i ${el.tagName} ${el.className}`);
+    }
+  }
+  return [...new Set(problems)];
+}
+
+test("seksjonene har fast avstand mellom blokkene og ingen sperret tekst", async ({ page, context }) => {
+  const errors = await open_app(page, context);
+  for (const [label, slug] of SECTIONS) {
+    await page.evaluate((route) => frappe.set_route("enk-norge", ...(route ? [route] : [])), slug);
+    await expect(page).toHaveURL(new RegExp(`/desk/enk-norge${slug ? `/${slug}` : ""}$`));
+    await page.waitForLoadState("networkidle");
+    await expect.poll(() => page.evaluate(measure_page), { message: label }).toEqual([]);
+  }
+  expect(errors).toEqual([]);
+});
+
 // Desk-sider lastes etter ruteendringen. Skallet må slippe dem, ellers står brukeren uten meny.
 test("Desk-sider utenfor ENK får Desks egen ramme", async ({ page, context, isMobile }) => {
   const errors = await open_app(page, context);

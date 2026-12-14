@@ -38,7 +38,7 @@ function render_recurring_list(app) {
 			columns: [
 				{ label: __("Navn"), role: "title", width: "minmax(0, 1.3fr)", render: (row) => `<strong>${esc(row.title)}</strong>` },
 				{ label: __("Kunde"), width: "minmax(0, 1fr)", render: (row) => `<span class="enk-clip">${esc(row.customer)}</span>` },
-				{ label: __("Neste kladd"), width: "150px", render: (row) => (row.active ? esc(`${user_date(row.next_date)} · ${row.next_label}`) : "") },
+				{ label: __("Neste kladd"), width: "200px", render: (row) => (row.active ? esc(`${user_date(row.next_date)} · ${row.next_label}`) : "") },
 				{ label: __("Per måned"), role: "amount", align: "right", width: "120px", render: (row) => esc(format_nok(num(row.amount))) },
 				{ label: "", role: "status", width: "90px", render: (row) => (row.active ? pill(__("Aktiv"), "green") : pill(__("Pause"), "gray")) },
 			],

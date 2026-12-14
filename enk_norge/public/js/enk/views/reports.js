@@ -209,6 +209,14 @@ export function render_reports(app) {
 				row.append(compare.el);
 			}
 			controls.append(row);
+			// På mobil ruller periodene vannrett. Den valgte skal synes uten at man må lete.
+			requestAnimationFrame(() => {
+				const track = group[0];
+				const pressed = group.find('[aria-pressed="true"]')[0];
+				if (!pressed || track.scrollWidth <= track.clientWidth) return;
+				const left = pressed.getBoundingClientRect().left - track.getBoundingClientRect().left + track.scrollLeft;
+				track.scrollLeft = left - (track.clientWidth - pressed.offsetWidth) / 2;
+			});
 			if (state.period === "egen") {
 				const from = field({ type: "date", name: "fra", label: __("Fra"), required: true, value: state.from });
 				const to = field({ type: "date", name: "til", label: __("Til"), required: true, value: state.to });
