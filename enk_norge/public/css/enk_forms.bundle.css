@@ -832,6 +832,10 @@
 	color: var(--text-color);
 }
 
+.enk-mail-error.enk-ehf-warning {
+	margin-bottom: 12px;
+}
+
 .enk-panel-dialog .enk-form-section {
 	margin-top: 0;
 }

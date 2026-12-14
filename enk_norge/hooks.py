@@ -325,3 +325,6 @@ doc_events['Subscription'] = {
 	'before_insert': 'enk_norge.validation.validate_subscription',
 	'before_save': 'enk_norge.validation.validate_subscription',
 }
+
+# EHF-status hentes hos Recommand. Webhooks når ikke fram gjennom innloggingsproxyen.
+scheduler_events = {"cron": {"*/15 * * * *": ["enk_norge.peppol.poll_pending"]}}

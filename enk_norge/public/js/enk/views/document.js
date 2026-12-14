@@ -4,6 +4,7 @@ import { actions } from "../actions.js";
 import { page_header, skeleton_rows, state_block } from "../components.js";
 import { download_invoice_pdf } from "../editors/common.js";
 import { journal_route } from "../editors/journal.js";
+import { ehf_block, open_ehf_panel } from "../editors/ehf.js";
 import { open_mail_panel } from "../editors/mail.js";
 import { display_number, doctype_label, document_href, esc, format_hours, format_money, status_label, user_date } from "../format.js";
 
@@ -53,6 +54,21 @@ function draw(app, doc, back) {
 		guidance(doc, needs_receipt),
 		`<div class="enk-journal-missing"></div>`,
 		step_buttons(app, doc, next_steps(doc, needs_receipt), { reload, open_created }),
+		ehf_block(doc, {
+			reload,
+			guard,
+			// Kunden tar imot EHF: «Send EHF» blir hovedhandlingen, e-post blir et alternativ.
+			on_ready: (info) => {
+				const next = side.find(".enk-next");
+				// Er hovedhandlingen å sende eller laste ned fakturaen, tar EHF over den plassen.
+				const sending = next.children(".btn-primary[data-step=send], .btn-primary[data-step=pdf]");
+				const main = sending.length || !next.children(".btn-primary").length;
+				sending.removeClass("btn-primary").addClass("btn-default");
+				next.children("[data-step=send]").text(__("Send på e-post i stedet"));
+				if (main && doc.docstatus === 1 && ["unpaid", "overdue"].includes(doc.status)) side.find(".enk-guidance").first().text(__("Fakturaen er bokført. Send den som EHF; den går rett inn i kundens regnskapssystem. Trykk «Merk som betalt» når pengene kommer inn."));
+				next.prepend($(`<button type="button" class="btn ${main ? "btn-primary" : "btn-default"}">${esc(__("Send EHF"))}</button>`).on("click", () => open_ehf_panel(doc, info, reload)));
+			},
+		}),
 		payments_html(doc),
 		mail_log_html(doc),
 		attachments_html(doc, needs_receipt),
@@ -135,7 +151,9 @@ function guidance(doc, needs_receipt) {
 			text += " " + __("Når du bokfører, registreres betalingen fra foretakskontoen på kvitteringsdatoen.");
 		}
 	} else if (["unpaid", "overdue"].includes(doc.status)) {
-		text = doc.doctype === "Sales Invoice"
+		text = doc.doctype === "Sales Invoice" && ["Pending", "Delivered"].includes(doc.ehf?.status)
+			? __("Fakturaen er sendt som EHF. Trykk «Merk som betalt» når pengene kommer inn.")
+			: doc.doctype === "Sales Invoice"
 			? __("Fakturaen er bokført. Send den til kunden på e-post, eller last ned PDF-en. Trykk «Merk som betalt» når pengene kommer inn.")
 			: __("Kjøpet er bokført. Trykk «Merk som betalt» når det er betalt.");
 	}
@@ -205,7 +223,7 @@ function step_buttons(app, doc, steps, { reload, open_created }) {
 	const labels = LABELS();
 	if (doc.doctype === "Sales Invoice" && doc.docstatus === 0) labels.pdf = __("Forhåndsvis PDF");
 	if (doc.is_return) labels.send = __("Send kreditnota");
-	else if (doc.sent_at) labels.send = __("Send på nytt");
+	else if ((doc.mail_log || []).some((entry) => entry.kind !== "reminder")) labels.send = __("Send på nytt");
 	const hints = HINTS();
 	const legacy = app.legacy;
 	// Bokføring. Passerer salget 50 000-grensen, nekter serveren til brukeren bekrefter at registreringen følges opp.
@@ -242,7 +260,8 @@ function step_buttons(app, doc, steps, { reload, open_created }) {
 	const handlers = {
 		"submit": () => confirm_dialog({
 			title: __("Bokfør"),
-			html: esc(__("Bokfører {0} for {1}. Når bilaget er bokført, kan det ikke endres eller slettes. Feil rettes med kreditnota.", [format_money(doc.grand_total, doc.currency), doc.party || display_number(doc.name, doc.bill_no)])),
+			html: esc(__("Bokfører {0} for {1}. Når bilaget er bokført, kan det ikke endres eller slettes. Feil rettes med kreditnota.", [format_money(doc.grand_total, doc.currency), doc.party || display_number(doc.name, doc.bill_no)]))
+				+ ((doc._ehf_errors || []).length ? `<br><br><strong>${esc(__("EHF-kontrollen har feil. Bokføres fakturaen nå, kan den ikke sendes som EHF."))}</strong>` : ""),
 			primary: __("Bokfør"),
 			onconfirm: () => submit(false),
 		}),

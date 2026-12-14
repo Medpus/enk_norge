@@ -45,7 +45,11 @@
   "bank_name",
   "bank_account_record",
   "asset_gain_account",
-  "asset_loss_account"
+  "asset_loss_account",
+  "ehf_section",
+  "ehf_company_id",
+  "ehf_api_key",
+  "ehf_api_secret"
  ],
  "fields": [
   {
@@ -315,6 +319,28 @@
    "fieldtype": "Link",
    "options": "Account",
    "read_only": 1
+  },
+  {
+   "fieldname": "ehf_section",
+   "fieldtype": "Section Break",
+   "label": "EHF via Recommand",
+   "collapsible": 1,
+   "description": "Nøkler fra app.recommand.eu. Bruk en nøkkel fra et testteam (playground) i dev og test."
+  },
+  {
+   "fieldname": "ehf_company_id",
+   "fieldtype": "Data",
+   "label": "Recommand-selskaps-ID"
+  },
+  {
+   "fieldname": "ehf_api_key",
+   "fieldtype": "Data",
+   "label": "Recommand API-nøkkel"
+  },
+  {
+   "fieldname": "ehf_api_secret",
+   "fieldtype": "Password",
+   "label": "Recommand API-hemmelighet"
   }
  ],
  "permissions": [

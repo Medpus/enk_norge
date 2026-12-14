@@ -176,11 +176,14 @@ def list_documents(
 	rows.sort(key=lambda row: (row.posting_date or "", row.name), reverse=True)
 	rows = rows[:limit]
 	from enk_norge.mailing import sent_info
+	from enk_norge.peppol import sent_info as ehf_sent
 
-	sent = sent_info("Sales Invoice", [row.name for row in rows if row.doctype == "Sales Invoice"])
+	sales = [row.name for row in rows if row.doctype == "Sales Invoice"]
+	sent = sent_info("Sales Invoice", sales)
+	ehf = ehf_sent(sales)
 	for row in rows:
 		if row.doctype == "Sales Invoice":
-			row.sent_at = sent.get(row.name, {}).get("sent_at")
+			row.sent_at = max(filter(None, [sent.get(row.name, {}).get("sent_at"), ehf.get(row.name)]), default=None)
 			row.reminded_at = sent.get(row.name, {}).get("reminded_at")
 	return rows
 
@@ -221,6 +224,9 @@ def document_counts(company):
 		else:
 			counts.pop("missing_receipt")
 		result[key] = dict(counts=counts, outstanding=str(flt(outstanding, 2)), overdue=str(flt(overdue, 2)))
+	from enk_norge.peppol import problems
+
+	result["sales"]["ehf_problems"] = problems(company)
 	return result
 
 
@@ -391,7 +397,11 @@ def _summary(doc):
 		result["mail_log"] = mail_log(doc.doctype, doc.name)
 		sent = next((row for row in result["mail_log"] if row["kind"] != "reminder"), None)
 		reminded = next((row for row in result["mail_log"] if row["kind"] == "reminder"), None)
-		result["sent_at"] = sent["sent_at"] if sent else None
+		from enk_norge.peppol import DONE, status_info
+
+		result["ehf"] = status_info(doc)
+		ehf_sent = result["ehf"]["sent_at"] if result["ehf"]["status"] in DONE else None
+		result["sent_at"] = max(filter(None, [sent["sent_at"] if sent else None, ehf_sent]), default=None)
 		result["reminded_at"] = reminded["sent_at"] if reminded else None
 	if doc.doctype == "Purchase Invoice" and doc.docstatus == 1:
 		activated, allocated = _activation(doc)

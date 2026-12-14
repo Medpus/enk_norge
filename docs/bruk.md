@@ -153,6 +153,22 @@ på samme måte. Bilaget viser at og når e-posten er sendt, og tilbyr «Send p�
 Er en faktura forfalt, har bilaget «Send purring». Purringen er en e-post med PDF og forfalt
 beløp. Appen legger ikke til purregebyr.
 
+### EHF
+
+Kunder som er registrert i Peppol, får fakturaen som EHF. Bilaget sjekker kunden mot
+Peppol-katalogen og kontrollerer EHF-en mens fakturaen er en kladd. Feil, for eksempel manglende
+«Deres ref.», vises før du bokfører, fordi en bokført faktura ikke kan rettes.
+
+Etter bokføring er «Send EHF» hovedknappen. Panelet viser mottaker, Peppol-adresse, beløp og
+forfall, og «Forhåndsvis PDF» viser PDF-en som følger med. Ingenting sendes før du trykker
+«Send EHF». Bilaget viser deretter status: venter på kvittering, levert eller feilet. Statusen
+hentes hvert kvarter, eller med «Oppdater status». Den sendte XML-en lagres som privat vedlegg.
+
+Er det uklart om en sending kom fram, tilbyr bilaget «Prøv igjen». Den sjekker først om
+fakturaen er mottatt og sender ellers samme forsendelse, så kunden ikke kan få den to ganger.
+Feilede og uavklarte sendinger står under «Trenger oppmerksomhet» på oversikten. Oppsettet står
+i [EHF](ehf.md#sending-gjennom-recommand).
+
 E-post krever en standard utgående e-postkonto på sitet. Finnes ingen, sier panelet fra, og
 du kan i stedet laste ned PDF-en og sende den selv.
 
@@ -403,7 +419,7 @@ Appen sender ingenting til det offentlige og har ingen bankkobling.
   lagrer kvitteringen.
 - MVA-melding leveres i Altinn. Appen beregner beløpene og lagrer kvitteringen.
 - Bankutskriften lastes ned som CSV fra nettbanken og importeres.
-- EHF kan kontrolleres, men ikke sendes ennå. Fakturaer sendes som PDF på e-post eller lastes ned.
+- EHF sendes bare til kunder i Peppol. Mottak av EHF er ikke laget.
 - Kjøregodtgjørelse og reiseregning har ingen egen flyt.
 
 Regler og rapportgrunnlag er foreløpig knyttet til inntektsåret 2026. Åpne begrensninger og

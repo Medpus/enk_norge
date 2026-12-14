@@ -84,6 +84,10 @@ function build_tasks(counts, hour_groups, dashboard, bank_open = 0) {
 	if (sales.overdue) {
 		tasks.push({ title: plural(sales.overdue, __("1 faktura har forfalt"), "{0} fakturaer har forfalt"), text: __("{0} er forfalt. Send en påminnelse til kunden.", [format_nok(counts.sales.overdue)]), route: ["salg", { fane: "forfalt" }], tone: "danger" });
 	}
+	const ehf = counts.sales.ehf_problems || [];
+	if (ehf.length) {
+		tasks.push({ title: plural(ehf.length, __("1 EHF-sending må følges opp"), "{0} EHF-sendinger må følges opp"), text: __("Sendingen feilet eller er uavklart. Åpne fakturaen for å se hva som skjedde."), route: ehf.length === 1 ? ["bilag", "Sales Invoice", ehf[0]] : ["salg"], tone: "danger" });
+	}
 	if (sales.draft) {
 		tasks.push({ title: plural(sales.draft, __("1 fakturakladd venter på bokføring"), "{0} fakturakladder venter på bokføring"), text: __("Kontroller dem og bokfør."), route: ["salg", { fane: "kladder" }] });
 	}

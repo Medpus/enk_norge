@@ -14,6 +14,7 @@ def run(modules=None):
 		"test_norway_rules",
 		"test_ehf",
 		"test_einvoice",
+		"test_peppol",
 		"test_saft",
 		"test_posting_contract",
 		"test_workflows",

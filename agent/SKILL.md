@@ -127,6 +127,9 @@ forklar brukeren og send `"vat_pending": 1` bare etter uttrykkelig bekreftelse.
 Betaling: `documents.mark_paid` (`doctype`, `name`, `posting_date`, `method` Bank|Private, `amount`, `fee`, `reference`).
 Send: `mailing.mail_ready`, `mailing.mail_defaults`, deretter `mailing.send_invoice` (`name`, `recipients`, `subject`?, `message`?).
 EHF-kontroll: `einvoice.ehf_check` (`name`) gir `errors` og `warnings` fra de offisielle Peppol-reglene for en kladd eller faktura.
+`peppol.ehf_readiness` (`name`) sier i tillegg om kunden tar imot EHF (`reachable`, `supported`) og gir sendestatus
+(`status`: `Sending|Pending|Delivered|Failed|Unknown`). `peppol.refresh_ehf` henter ny leveringsstatus. Selve sendingen av EHF
+er ikke tilgjengelig for agenten; be brukeren sende fra fakturaen i ENK-flaten.
 `send_reminder` er for forfalte fakturaer. E-post krever bekreftelse hvis brukeren ikke har bedt om å sende.
 Tilbud: `quotes.create_quote` (som create_sale, men `transaction_date` og `valid_till` i stedet for leverings- og forfallsdato),
 `quotes.get_quote`, `list_quotes`, `set_quote_status` (`sent|accepted|declined`), `send_quote`, `quote_to_invoice` (lager fakturakladd).

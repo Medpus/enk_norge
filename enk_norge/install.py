@@ -335,6 +335,25 @@ def after_migrate():
 			dict(fieldname="enk_fee_amount_nok", label="Bankgebyr i NOK", fieldtype="Currency", read_only=1),
 		]
 	)
+	# EHF-sendingen lagres på fakturaen. Feltene oppdateres etter bokføring og kopieres aldri.
+	ehf = dict(read_only=1, no_copy=1, allow_on_submit=1)
+	fields["Sales Invoice"].extend(
+		[
+			dict(
+				fieldname="enk_ehf_status",
+				label="EHF-status",
+				fieldtype="Select",
+				options="\nSending\nPending\nDelivered\nFailed\nUnknown",
+				**ehf,
+			),
+			dict(fieldname="enk_ehf_recipient", label="EHF-mottaker", fieldtype="Data", **ehf),
+			dict(fieldname="enk_ehf_document", label="EHF-dokument hos Recommand", fieldtype="Data", **ehf),
+			dict(fieldname="enk_ehf_attempt", label="EHF-forsøk", fieldtype="Int", **ehf),
+			dict(fieldname="enk_ehf_file", label="Sendt EHF-fil", fieldtype="Link", options="File", **ehf),
+			dict(fieldname="enk_ehf_sent_at", label="EHF sendt", fieldtype="Datetime", **ehf),
+			dict(fieldname="enk_ehf_error", label="EHF-feil", fieldtype="Small Text", **ehf),
+		]
+	)
 	create_custom_fields(fields, update=True)
 	from enk_norge.setup import ensure_currency_accounts
 

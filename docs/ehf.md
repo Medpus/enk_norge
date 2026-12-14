@@ -48,8 +48,42 @@ Peppol-reglene er i Schematron og kompileres med ISO Schematron-skjelettet (MIT)
 Ny regelversjon: oppdater URL, commit og sjekksum i `ARTIFACTS`, sett `PEPPOL_VERSION`, og
 kjør `test_ehf` og `test_einvoice`.
 
+## Sending gjennom Recommand
+
+`peppol.py` sender gjennom [Recommand](https://recommand.eu), et Peppol-aksesspunkt med et
+API som tar imot ferdig UBL-XML. Gratisplanen har 25 dokumenter i måneden, sendte og mottatte
+til sammen, og €0,30 per dokument utover det.
+
+Oppsett:
+
+1. Opprett konto hos Recommand og registrer foretaket med organisasjonsnummer, bare for sending.
+   Recommand verifiserer foretaket før det kan sende i produksjon.
+2. Lag en API-nøkkel. Legg inn selskaps-ID, nøkkel og hemmelighet under «EHF via Recommand» i
+   ENK Settings. Hemmeligheten lagres som passordfelt og hører aldri hjemme i Git.
+3. Prøv først med et testteam (playground) i Recommand, som ikke sender til Peppol.
+
+Flyten for én faktura:
+
+- Bare bokførte fakturaer i NOK sendes. Kunden slås opp i Peppol-katalogen, og EHF-en med PDF
+  valideres før sending.
+- XML-en lagres som privat fil på fakturaen, og status settes til `Sending` og committes før
+  kallet. Kallet har en idempotensnøkkel avledet av site, fakturanummer og forsøksnummer.
+- Svaret gir `Pending`, `Delivered` eller `Failed`. Tidsavbrudd, 409, 500 og andre uklare svar
+  gir `Unknown`.
+- `retry_ehf` leter først etter fakturaen blant sendte dokumenter hos Recommand og sender ellers
+  samme fil med samme nøkkel. Recommand gjentar da det første svaret i stedet for å sende på nytt.
+- Bare `Failed` kan sendes på nytt, med ny nøkkel. `give_up_ehf` gjør `Unknown` om til `Failed`
+  når brukeren har kontrollert at fakturaen ikke kom fram.
+- `poll_pending` henter leveringsstatus hvert kvarter. Produksjonen står bak en innloggingsproxy
+  og kan ikke ta imot webhooks.
+
+Det sendes aldri e-post som reserve. En feil skal synes på fakturaen og på oversikten.
+
+`enk_peppol_base_url` i site-konfigurasjonen overstyrer adressen til Recommand. Den brukes bare
+til lokal klikktest mot en falsk tjeneste, aldri i produksjon. `test_peppol` erstatter
+`peppol._request` med en falsk Recommand.
+
 ## Ikke laget ennå
 
-- Sending og mottak gjennom et Peppol-aksesspunkt, med status og arkiv av sendt XML.
-- Forhåndsvisning og godkjenning før en faktura går ut.
+- Mottak av EHF (påkrevd fra 2030-01-01).
 - Automatiske kladder for faste intervaller.
