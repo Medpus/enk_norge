@@ -58,8 +58,9 @@ Oppsett:
 
 1. Opprett konto hos Recommand og registrer foretaket med organisasjonsnummer, bare for sending.
    Recommand verifiserer foretaket før det kan sende i produksjon.
-2. Lag en API-nøkkel. Legg inn selskaps-ID, nøkkel og hemmelighet under «EHF via Recommand» i
-   ENK Settings. Hemmeligheten lagres som passordfelt og hører aldri hjemme i Git.
+2. Lag en API-nøkkel. Legg inn nøkkel og hemmelighet under «EHF via Recommand» i ENK Settings.
+   Selskaps-ID-en kan stå tom: appen finner den hos Recommand fra organisasjonsnummeret og lagrer
+   den. Hemmeligheten lagres som passordfelt og hører aldri hjemme i Git.
 3. Prøv først med et testteam (playground) i Recommand, som ikke sender til Peppol.
 
 Flyten for én faktura:

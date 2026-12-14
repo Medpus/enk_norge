@@ -18,7 +18,7 @@ import hashlib
 
 import frappe
 import requests
-from frappe.utils import cint, get_datetime, now_datetime
+from frappe.utils import cint, cstr, get_datetime, now_datetime
 
 BASE_URL = "https://app.recommand.eu"
 TIMEOUT = 60
@@ -49,9 +49,36 @@ def _config(company):
 
 	settings = get_settings(company)
 	secret = settings.get_password("ehf_api_secret", raise_exception=False) if settings.ehf_api_key else None
-	if not (settings.ehf_api_key and secret and settings.ehf_company_id):
+	if not (settings.ehf_api_key and secret):
 		return None
-	return frappe._dict(key=settings.ehf_api_key, secret=secret, company_id=settings.ehf_company_id)
+	config = frappe._dict(key=settings.ehf_api_key, secret=secret, company_id=settings.ehf_company_id)
+	if not config.company_id:
+		config.company_id = _find_company_id(config, settings)
+	return config if config.company_id else None
+
+
+def _find_company_id(config, settings):
+	"""Finner Recommands selskaps-ID fra organisasjonsnummeret, så brukeren slipper å lete den
+	opp. Treffet lagres. Et bom huskes i ti minutter, så sidevisninger ikke venter på Recommand."""
+	org = cstr(settings.organization_number).replace(" ", "")
+	miss = f"enk_ehf_company_miss:{settings.name}:{config.key}"
+	if not org or frappe.cache().get_value(miss):
+		return None
+	try:
+		status, body = _request(config, "GET", "/api/v1/companies")
+	except Unreachable:
+		status, body = None, {}
+	found = [
+		row["id"]
+		for row in (body.get("companies") or [] if status == 200 else [])
+		if cstr(row.get("enterpriseNumber")).replace(" ", "") == org
+		and cstr(row.get("enterpriseNumberScheme") or "0192") == "0192"
+	]
+	if len(found) != 1:
+		frappe.cache().set_value(miss, 1, expires_in_sec=600)
+		return None
+	frappe.db.set_value("ENK Settings", settings.name, "ehf_company_id", found[0])
+	return found[0]
 
 
 def configured(company):
@@ -97,7 +124,10 @@ def _detail(body):
 def _need(company):
 	config = _config(company)
 	if not config:
-		frappe.throw("EHF er ikke satt opp. Legg inn Recommand-nøklene i ENK-innstillingene.")
+		frappe.throw(
+			"EHF er ikke satt opp. Legg inn Recommand-nøkkel og -hemmelighet i ENK-innstillingene, og"
+			" sjekk at foretaket er registrert hos Recommand med samme organisasjonsnummer."
+		)
 	return config
 
 

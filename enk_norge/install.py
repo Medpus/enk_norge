@@ -12,6 +12,9 @@ def after_migrate():
 	from enk_norge.einvoice import prepare_rules
 
 	prepare_rules()
+	from enk_norge.setup import ensure_fiscal_years
+
+	ensure_fiscal_years()
 	if not frappe.db.exists("Address Template", "Norway"):
 		frappe.get_doc(
 			dict(

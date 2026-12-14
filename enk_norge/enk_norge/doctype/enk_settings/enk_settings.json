@@ -328,6 +328,7 @@
    "description": "Nøkler fra app.recommand.eu. Bruk en nøkkel fra et testteam (playground) i dev og test."
   },
   {
+   "description": "Kan stå tom. Finnes fra organisasjonsnummeret når nøkkelen er lagt inn.",
    "fieldname": "ehf_company_id",
    "fieldtype": "Data",
    "label": "Recommand-selskaps-ID"

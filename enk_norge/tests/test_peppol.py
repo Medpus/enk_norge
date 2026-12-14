@@ -13,6 +13,7 @@ from enk_norge.api import create_credit_note
 from enk_norge.tests.test_workflows import WorkflowsTest
 
 ADDRESS = "0192:123456785"
+REAL_CONFIG = peppol._config
 
 
 class FakeRecommand:
@@ -26,6 +27,7 @@ class FakeRecommand:
 		self.next_send = None
 		self.documents = {}
 		self.playground = False
+		self.companies = []
 
 	def __call__(self, config, method, path, payload=None, headers=None):
 		self.calls.append((method, path, payload, headers))
@@ -38,6 +40,8 @@ class FakeRecommand:
 				"companyName": "Fiktiv kunde AS",
 				"supportedDocuments": [{"docTypeId": d, "name": "x"} for d in self.supported],
 			}
+		if path == "/api/v1/companies":
+			return 200, {"success": True, "companies": self.companies}
 		if path == "/api/v1/playgrounds/current":
 			return 200, {"success": True, "playground": {"isPlayground": self.playground}}
 		if path.endswith("/send"):
@@ -91,6 +95,33 @@ class PeppolTest(unittest.TestCase):
 
 	def status(self, invoice):
 		return frappe.db.get_value("Sales Invoice", invoice.name, "enk_ehf_status")
+
+	def test_keys_can_be_saved_from_desk_after_posting_and_company_id_is_found(self):
+		import json
+
+		self.posted()
+		# Desk sender hele dokumentet som JSON, med datoer som tekst.
+		data = json.loads(frappe.as_json(frappe.get_doc("ENK Settings", self.settings.name).as_dict()))
+		data.update(ehf_api_key="fiktiv-nokkel", ehf_api_secret="fiktiv-hemmelighet", ehf_company_id=None)
+		frappe.client.save(data)
+		self.fake.companies = [
+			dict(id="c_annen", enterpriseNumberScheme="0192", enterpriseNumber="123456785"),
+			dict(id="c_mitt", enterpriseNumberScheme="0192", enterpriseNumber="974761076"),
+		]
+		self.addCleanup(frappe.cache().delete_keys, "enk_ehf_company_miss")
+		config = REAL_CONFIG(self.company)
+		self.assertEqual((config.key, config.secret, config.company_id), ("fiktiv-nokkel", "fiktiv-hemmelighet", "c_mitt"))
+		self.assertEqual(frappe.db.get_value("ENK Settings", self.settings.name, "ehf_company_id"), "c_mitt")
+
+	def test_unknown_company_is_not_configured_and_miss_is_remembered(self):
+		settings = frappe.get_doc("ENK Settings", self.settings.name)
+		settings.ehf_api_key = "fiktiv-nokkel-2"
+		settings.ehf_api_secret = "fiktiv-hemmelighet"
+		settings.save()
+		self.addCleanup(frappe.cache().delete_keys, "enk_ehf_company_miss")
+		self.assertIsNone(REAL_CONFIG(self.company))
+		self.assertIsNone(REAL_CONFIG(self.company))
+		self.assertEqual(len([c for c in self.fake.calls if c[1] == "/api/v1/companies"]), 1)
 
 	def test_send_stores_xml_and_marks_pending(self):
 		invoice = self.posted()

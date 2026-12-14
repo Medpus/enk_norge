@@ -99,6 +99,21 @@ class RecurringTest(unittest.TestCase):
 		self.assertEqual(recurring.period_label(recurring.next_period(config)), "februar 2027")
 		self.assertEqual({str(r.posting_date) for r in self.drafts(config)}, {"2027-01-02"})
 
+	def test_fiscal_years_exist_for_this_year_and_from_december_next_year(self):
+		from enk_norge.setup import ensure_fiscal_years
+
+		self.addCleanup(frappe.cache().delete_key, "fiscal_years")
+		# 2051 ligger utenfor ERPNexts testår på det lokale testsitet.
+		ensure_fiscal_years("2051-11-30")
+		self.assertTrue(frappe.db.exists("Fiscal Year", "2051"))
+		self.assertFalse(frappe.db.exists("Fiscal Year", "2052"))
+		ensure_fiscal_years("2051-12-01")
+		ensure_fiscal_years("2051-12-02")
+		self.assertEqual(
+			frappe.db.get_value("Fiscal Year", "2052", ["year_start_date", "year_end_date"], as_dict=True),
+			dict(year_start_date=getdate("2052-01-01"), year_end_date=getdate("2052-12-31")),
+		)
+
 	def test_inactive_is_skipped(self):
 		config = self.config(active=0)
 		recurring.generate_all("2026-03-10")

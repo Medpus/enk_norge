@@ -1,5 +1,6 @@
 import frappe
 from frappe.model.document import Document
+from frappe.utils import cstr
 
 from enk_norge.validation import validate_setup_values
 
@@ -42,7 +43,8 @@ class ENKSettings(Document):
 				for field in self.meta.fields
 				if field.fieldtype == "Link" and field.options == "Account" and old.get(field.fieldname)
 			)
-			if any(old.get(field) != self.get(field) for field in protected):
+			# Desk sender datoer som tekst; den lagrede versjonen har datoobjekter.
+			if any(cstr(old.get(field)) != cstr(self.get(field)) for field in protected):
 				frappe.throw(
 					"Regnskapsidentitet, kontoer og bankoppsett kan ikke skrives om etter første føring. Endringer krever en dokumentert overgang."
 				)
@@ -57,7 +59,7 @@ class ENKSettings(Document):
 						"Eksisterende rapportkoblinger skal bevares etter bokføring. Nye kontoer kan legges til."
 					)
 			if old.vat_registered and (
-				not self.vat_registered or old.vat_registration_date != self.vat_registration_date
+				not self.vat_registered or cstr(old.vat_registration_date) != cstr(self.vat_registration_date)
 			):
 				frappe.throw(
 					"En etablert MVA-registrering kan ikke skrives om etter bokføring. Avklar dokumentert korreksjon eller avregistrering."

@@ -480,3 +480,19 @@ def complete_first_run(data):
 		enable_setup_wizard_complete(app)
 	finish_first_run()
 	return result
+
+
+def ensure_fiscal_years(on=None):
+	"""Daglig og ved migrering: inneværende kalenderår, og fra desember neste år, finnes som
+	regnskapsår. ERPNexts egen jobb lager neste år bare akkurat tre dager før årsskiftet."""
+	from erpnext.accounts.utils import get_fiscal_year
+
+	if not frappe.db.count("Company"):
+		return
+	on = getdate(on or frappe.utils.today())
+	for year in [on.year] + ([on.year + 1] if on.month == 12 else []):
+		if get_fiscal_year(f"{year}-01-01", raise_on_missing=False) or frappe.db.exists("Fiscal Year", str(year)):
+			continue
+		frappe.get_doc(
+			dict(doctype="Fiscal Year", year=str(year), year_start_date=f"{year}-01-01", year_end_date=f"{year}-12-31")
+		).insert(ignore_permissions=True)

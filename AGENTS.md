@@ -166,6 +166,15 @@ tjenester.
 - Frappe sletter vedleggene etter selve dokumentet. En `on_trash`-hook på File kan derfor ikke
   laste forelderen med `frappe.get_doc`; les den med `frappe.db.get_value` og tål at den er borte.
 
+- ERPNext avviser fakturaer som ikke ligger i et regnskapsår. Det lokale test.localhost har
+  ERPNexts «_Test Fiscal Year» for alle år og skjuler slike feil; det ferske sitet i
+  `scripts/verify.sh` har bare året fra oppsettet. Kode som lager bilag frem i tid må opprette
+  eller kreve året selv (se `recurring._ensure_fiscal_year`).
+
+- Desk sender dokumentet som JSON når det lagres, med datoer som tekst. `get_doc_before_save()`
+  har datoobjekter. Sammenlign derfor med `cstr` i valideringer som stopper endringer, ellers ser
+  hver lagring fra Desk ut som en endring (vernet i ENK Settings stoppet slik alle lagringer).
+
 ## Agenter
 
 `agent/enk.mjs` og `agent/SKILL.md` lar en ekstern LLM-agent bruke ENK-metodene over REST med
