@@ -135,7 +135,9 @@ Faste fakturaer: `recurring.list_recurring` (`company`), `get_recurring`, `save_
 `company`, `title`, `customer`, `customer_address`, `customer_reference`, `billing` `Advance|Arrears`, `day_of_month` 1–28,
 `due_days`, `first_period`, `active`, `items`), `generate_now` (lager kladden for neste periode nå) og
 `template_from_invoice` (forslag fra en faktura). En daglig jobb lager kladdene; de bokføres og sendes av brukeren.
-`parties.last_reference` (`customer`) gir kundens referanse fra forrige faktura.
+`parties.last_reference` (`customer`) foreslår kundens referanse: forrige fakturas, ellers en kontaktperson hos kunden.
+`peppol.set_customer_reference` (`name`, `reference`) setter «Deres ref.» på en bokført faktura som ikke er sendt som EHF.
+`ehf_readiness` gir `missing_reference` når den mangler.
 Tilbud: `quotes.create_quote` (som create_sale, men `transaction_date` og `valid_till` i stedet for leverings- og forfallsdato),
 `quotes.get_quote`, `list_quotes`, `set_quote_status` (`sent|accepted|declined`), `send_quote`, `quote_to_invoice` (lager fakturakladd).
 Prosjekter: `projects.list_projects`, `create_project` (`company`, `project_name`, `customer`?), `project_detail`, `set_project_status`.

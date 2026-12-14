@@ -6,6 +6,7 @@ ERPNext krever egne dokumenter for kunde og fakturaadresse. Her lages begge i et
 import re
 
 import frappe
+from frappe.utils import cstr
 
 from enk_norge.api import _data
 
@@ -188,8 +189,10 @@ def update_supplier(supplier, data):
 
 @frappe.whitelist()
 def last_reference(customer):
-	"""Kundens referanse («Deres ref.») fra siste faktura som hadde en. Brukes som forslag."""
-	frappe.get_doc("Customer", customer).check_permission("read")
+	"""Forslag til kundens referanse («Deres ref.»): referansen fra siste faktura som hadde en,
+	ellers navnet på en kontaktperson hos kunden. Brukeren bekrefter alltid forslaget."""
+	doc = frappe.get_doc("Customer", customer)
+	doc.check_permission("read")
 	rows = frappe.get_list(
 		"Sales Invoice",
 		filters={"customer": customer, "docstatus": ["<", 2], "po_no": ["is", "set"]},
@@ -197,7 +200,20 @@ def last_reference(customer):
 		order_by="posting_date desc, creation desc",
 		limit=1,
 	)
-	return rows[0] if rows else None
+	if rows:
+		return rows[0]
+	contacts = frappe.get_all(
+		"Contact",
+		filters=[["Dynamic Link", "link_doctype", "=", "Customer"], ["Dynamic Link", "link_name", "=", customer]],
+		fields=["name", "first_name", "last_name"],
+		order_by="is_primary_contact desc, creation asc",
+	)
+	for contact in contacts:
+		person = " ".join(filter(None, [contact.first_name, contact.last_name])).strip()
+		# ERPNext lager en kontakt med kundens eget navn når kunden får e-post. Den er ingen person.
+		if person and person.casefold() not in (cstr(doc.customer_name).casefold(), cstr(doc.name).casefold()):
+			return person
+	return None
 
 
 @frappe.whitelist()

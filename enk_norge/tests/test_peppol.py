@@ -157,6 +157,28 @@ class PeppolTest(unittest.TestCase):
 			peppol.send_ehf(invoice.name)
 		self.assertEqual(self.fake.sends(), [])
 
+	def test_reference_can_be_added_after_posting_but_not_after_sending(self):
+		invoice = self.sale()
+		invoice.submit()
+		self.assertTrue(peppol.ehf_readiness(invoice.name)["missing_reference"])
+		peppol.set_customer_reference(invoice.name, "  Kari Fiktiv ")
+		self.assertEqual(frappe.db.get_value("Sales Invoice", invoice.name, "po_no"), "Kari Fiktiv")
+		self.assertFalse(peppol.ehf_readiness(invoice.name)["missing_reference"])
+		peppol.send_ehf(invoice.name)
+		with self.assertRaises(frappe.ValidationError):
+			peppol.set_customer_reference(invoice.name, "Ola Fiktiv")
+
+	def test_reference_suggestion_uses_contact_person_but_not_company_name(self):
+		from enk_norge.parties import last_reference
+
+		link = [dict(link_doctype="Customer", link_name=self.customer.name)]
+		frappe.get_doc(dict(doctype="Contact", first_name=self.customer.customer_name, links=link)).insert()
+		self.assertIsNone(last_reference(self.customer.name))
+		frappe.get_doc(dict(doctype="Contact", first_name="Kari", last_name="Fiktiv", links=link)).insert()
+		self.assertEqual(last_reference(self.customer.name), "Kari Fiktiv")
+		self.posted()
+		self.assertEqual(last_reference(self.customer.name), "Kari Fiktiv")
+
 	def test_draft_is_refused(self):
 		draft = self.sale(customer_reference="Kari Fiktiv")
 		with self.assertRaises(frappe.ValidationError):

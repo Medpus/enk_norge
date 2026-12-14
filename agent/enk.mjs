@@ -65,6 +65,7 @@ const METHODS = [
 	["enk_norge.einvoice.ehf_check", "name", "POST"],
 	["enk_norge.peppol.ehf_readiness", "name", "POST"],
 	["enk_norge.peppol.refresh_ehf", "name", "POST"],
+	["enk_norge.peppol.set_customer_reference", "name, reference", "POST"],
 	["enk_norge.parties.create_customer", "data", "POST"],
 	["enk_norge.parties.create_supplier", "data", "POST"],
 	["enk_norge.parties.list_parties", "", "POST"],

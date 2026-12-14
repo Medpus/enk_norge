@@ -324,7 +324,26 @@ def ehf_readiness(name):
 		return result
 	_xml, check = build_and_validate(doc, with_pdf=False)
 	result.update(errors=check["errors"], warnings=check["warnings"])
+	from enk_norge.einvoice import _buyer_reference
+
+	result["missing_reference"] = not _buyer_reference(doc)
 	return result
+
+
+@frappe.whitelist(methods=["POST"])
+def set_customer_reference(name, reference):
+	"""Setter «Deres ref.» på en bokført faktura. Feltet kan endres etter bokføring i ERPNext,
+	men ikke etter at fakturaen er sendt som EHF: da har kunden allerede en annen versjon."""
+	reference = cstr(reference).strip()[:140]
+	if not reference:
+		frappe.throw("Skriv inn kundens referanse.")
+	doc = frappe.get_doc("Sales Invoice", name)
+	doc.check_permission("write")
+	if doc.enk_ehf_status in DONE or doc.enk_ehf_status in OPEN:
+		frappe.throw("Fakturaen er sendt som EHF, så referansen kan ikke endres.")
+	doc.po_no = reference
+	doc.save()
+	return dict(reference=reference)
 
 
 @frappe.whitelist(methods=["POST"])

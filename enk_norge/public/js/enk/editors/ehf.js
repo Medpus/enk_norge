@@ -68,13 +68,36 @@ export function ehf_block(doc, { reload, guard, on_ready }) {
 			if (!errors.length && doc.can_submit) on_ready?.(info);
 			return;
 		}
-		if (errors.length) {
-			show(`${failed}<p class="enk-mail-error" role="alert">${esc(__("EHF-en har feil og kan ikke sendes:"))}</p>${list(errors)}`);
-			return;
-		}
+		// «Deres ref.» kan settes etter bokføring. Forslaget er forrige referanse eller kontaktpersonen.
+		const fix_reference = () => {
+			if (!info.missing_reference) return;
+			el.append(action(__("Legg inn kundens referanse"), () => frappe.call({ method: "enk_norge.parties.last_reference", args: { customer: doc.party } }).then((response) => {
+				const dialog = new frappe.ui.Dialog({
+					title: __("Kundens referanse"),
+					fields: [
+						{ fieldname: "reference", fieldtype: "Data", label: __("Deres ref."), default: response.message || "", description: __("Navnet på kontaktpersonen din hos kunden, eller det de har bedt om, for eksempel et ordrenummer.") },
+					],
+					primary_action_label: __("Lagre"),
+					primary_action: ({ reference }) => {
+						if (!(reference || "").trim()) return frappe.msgprint(__("Skriv inn kundens referanse."));
+						call("enk_norge.peppol.set_customer_reference", { name: doc.name, reference }, __("Lagrer")).then(() => {
+							dialog.hide();
+							reload();
+						});
+					},
+				});
+				dialog.show();
+			}), true));
+		};
 		if (doc.status === "paid" && !doc.ehf?.status) {
 			// Betalt faktura har kunden allerede. En EHF ville blitt en ny faktura i deres system.
-			show(`<p>${esc(__("{0} tar imot EHF. Fakturaen er betalt, så den sendes ikke som EHF.", [info.name || __("Kunden")]))}</p>`);
+			show(`<p>${esc(__("{0} tar imot EHF. Fakturaen er betalt, så den sendes ikke som EHF.", [info.name || __("Kunden")]))}</p>${errors.length ? `<p class="enk-mail-error" role="alert">${esc(__("Den mangler likevel dette, som må være med på neste faktura:"))}</p>${list(errors)}` : ""}`);
+			fix_reference();
+			return;
+		}
+		if (errors.length) {
+			show(`${failed}<p class="enk-mail-error" role="alert">${esc(__("EHF-en har feil og kan ikke sendes:"))}</p>${list(errors)}`);
+			fix_reference();
 			return;
 		}
 		show(`${failed}<p>${esc(__("{0} tar imot EHF.", [info.name || __("Kunden")]))}</p>${playground_html(info)}`);
