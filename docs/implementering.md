@@ -82,8 +82,10 @@ eierbruker. Rettighetene for e-post og for endring av tilbudsstatus er testet.
 
 Det egne skallet med lyst og mørkt tema ble prøvd 2026-12-14 på et eget dev-site med Frappe
 v16.34.0 og ERPNext v16.35.0, samme versjoner som imaget, og fiktive bilag som eierbruker. Alle
-seksjonene, underfanene, skjemaene, bilagsvisningen, dialogene, oppstartsflyten og
-innloggingssiden er åpnet på 1400 og 390 pikslers bredde i begge temaer. Kontrollen omfattet
+seksjonene, underfanene, skjemaene, bilagsvisningen, en bygget årsrapport, panelene for e-post og
+betaling, utloggingen, oppstartsflyten og innloggingssiden er åpnet på 1400 og 390 pikslers
+bredde. EHF-godkjenningen og MVA-siden for et registrert foretak er ikke sett i ny stil; de
+bruker de samme panelene, tabellene og notatene. Kontrollen omfattet
 konsollfeil og at skallet og sidetittelen står på hver rute. `tests/browser/shell.spec.mjs`
 åpner alle seksjonene via menyen på PC og mobil, sjekker at et Desk-skjema får Desks egen ramme
 og at Tilbake gir skallet igjen, prøver Ny-arket med Escape og fokus, og kjører axe i lyst og

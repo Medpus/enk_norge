@@ -49,7 +49,7 @@ typography:
   body:
     fontFamily: "Figtree Variable"
     fontSize: "14px"
-    fontWeight: 400
+    fontWeight: 420
     lineHeight: 1.5
     fontFeature: "tnum"
   label:
@@ -175,7 +175,7 @@ Inntekt og kostnad (`--enk-income`, `--enk-expense`) har egne verdier per tema. 
 
 ## Typography
 
-**Font:** Figtree Variable (400 til 800), så systemfontene. Ingen sperring (`letter-spacing: 0`).
+**Font:** Figtree Variable (400 til 800), så systemfontene. Tekst, knapper og piller har ingen sperring. Sidetitler har -0.01em og toppkortets tall -0.02em.
 
 ### Hierarchy
 - **Headline** (800, 28px): sidetittel, én per side. Hjem bruker hilsen («God kveld») med dato og antall ting som venter under.
@@ -183,7 +183,7 @@ Inntekt og kostnad (`--enk-income`, `--enk-expense`) har egne verdier per tema. 
 - **Figure** (800, 22px): nøkkeltall i nøkkeltallraden.
 - **Section** (800, 18px): seksjonstitler som «Venter på deg». Dialogtitler bruker samme stil.
 - **Form section** (600, 16px): grupper av felt i skjemaer, med forklaring under.
-- **Body** (400, 14px): tekst og celler. Viktige celler bruker 600, knapper 700.
+- **Body** (420, 14px, Desks normalvekt): tekst og celler. Viktige celler bruker 600, knapper 700.
 - **Label** (400, 12 til 13px): etiketter, tabellhode og hjelpetekst.
 
 ### Named Rules
