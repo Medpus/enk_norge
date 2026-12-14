@@ -180,6 +180,9 @@ tjenester.
   `/desk/enk-norge/bank` til Bank-listen i stedet for ENK-siden. Dev-oppsettet uten `--verify`
   henter siste `version-16`, så slike feil kan dukke opp lokalt før pinnene endres.
   `tests/browser/shell.spec.mjs` åpner alle seksjonene og fanger det.
+- Frappe bytter inn et Desk-skjema først når metadata er lastet, etter ruteendringen. Skallet
+  følger derfor `page-change` på `document`. Med bare `frappe.router.on("change")` ble
+  `body.enk-shell` stående på skjemaet bak «Åpne i ERPNext», uten Desks meny.
 - Frappes `handle_escape_key` tar fokus bort fra aktivt element. Egne ark og menyer må stoppe
   Escape-hendelsen selv og sette fokus tilbake på knappen som åpnet dem.
 - Skallets klasser heter `enk-bar-*` og `enk-shell-sheet-*` fordi `enk-tab` og `enk-sheet`

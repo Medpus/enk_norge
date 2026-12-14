@@ -25,6 +25,8 @@ export class EnkShell {
 		this.bind();
 		this.sync();
 		frappe.router.on("change", () => setTimeout(() => this.sync(), 0));
+		// Desk-skjemaer byttes inn først når metadata er lastet, etter ruteendringen.
+		$(document).on("page-change", () => this.sync());
 	}
 
 	// Klassen på body styrer om Desks ramme vises. Den skal bare stå mens ENK-siden er åpen.
@@ -153,7 +155,10 @@ export class EnkShell {
 		this.root.on("click", ".enk-new-button, .enk-bar-new", (event) => this.open_sheet("new", event.currentTarget));
 		this.root.on("click", ".enk-bar-more", (event) => this.open_sheet("more", event.currentTarget));
 		this.root.on("click", ".enk-theme button", (event) => this.set_theme(event.currentTarget.dataset.themeMode));
-		this.root.on("click", ".enk-logout", () => frappe.app.logout());
+		this.root.on("click", ".enk-logout", () => {
+			this.close_sheet();
+			frappe.app.logout();
+		});
 		this.root.on("click", ".enk-shell-sheet-backdrop", () => this.close_sheet());
 		this.root.on("click", "[data-new]", (event) => {
 			const item = this.new_items().find((row) => row.key === event.currentTarget.dataset.new);

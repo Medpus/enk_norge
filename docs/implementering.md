@@ -85,8 +85,9 @@ v16.34.0 og ERPNext v16.35.0, samme versjoner som imaget, og fiktive bilag som e
 seksjonene, underfanene, skjemaene, bilagsvisningen, dialogene, oppstartsflyten og
 innloggingssiden er åpnet på 1400 og 390 pikslers bredde i begge temaer. Kontrollen omfattet
 konsollfeil og at skallet og sidetittelen står på hver rute. `tests/browser/shell.spec.mjs`
-åpner alle seksjonene via menyen på PC og mobil, prøver Ny-arket med Escape og fokus, og kjører
-axe i lyst og mørkt tema.
+åpner alle seksjonene via menyen på PC og mobil, sjekker at et Desk-skjema får Desks egen ramme
+og at Tilbake gir skallet igjen, prøver Ny-arket med Escape og fokus, og kjører axe i lyst og
+mørkt tema. Utlogging og ny innlogging fra skallet er prøvd for hånd.
 
 Ekte e-postsending er ikke prøvd. Testene erstatter selve utsendingen og e-postkontoen med
 mocks, så oppsett av en utgående e-postkonto, SMTP, levering og avvisning hos en mottaker er

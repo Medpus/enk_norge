@@ -70,6 +70,20 @@ test("menyen åpner hver seksjon i ENK-skallet", async ({ page, context, isMobil
   expect(errors).toEqual([]);
 });
 
+// Desk-sider lastes etter ruteendringen. Skallet må slippe dem, ellers står brukeren uten meny.
+test("Desk-sider utenfor ENK får Desks egen ramme", async ({ page, context, isMobile }) => {
+  const errors = await open_app(page, context);
+  await page.evaluate(async () => frappe.set_route("Form", "ENK Settings", (await frappe.db.get_list("ENK Settings", { limit: 1 }))[0].name));
+  await expect(page).toHaveURL(/\/desk\/enk-settings\//);
+  await expect(page.locator(".page-container:visible .form-layout")).toBeVisible();
+  await expect(page.locator("body")).not.toHaveClass(/\benk-shell\b/);
+  if (!isMobile) await expect(page.locator(".body-sidebar-container")).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/desk\/enk-norge$/);
+  await expect(page.locator("body")).toHaveClass(/\benk-shell\b/);
+  expect(errors).toEqual([]);
+});
+
 test("Ny-menyen åpnes og lukkes med tastatur", async ({ page, context, isMobile }) => {
   const errors = await open_app(page, context);
   const opener = isMobile

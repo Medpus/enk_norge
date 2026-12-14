@@ -27,3 +27,7 @@ msgstr "Velkommen tilbake."
 
 msgid "Forgot password?"
 msgstr "Glemt passordet?"
+
+# Spørsmålet når man logger ut fra menyen.
+msgid "Are you sure you want to log out?"
+msgstr "Vil du logge ut?"
