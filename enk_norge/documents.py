@@ -400,6 +400,11 @@ def _summary(doc):
 		from enk_norge.peppol import DONE, status_info
 
 		result["ehf"] = status_info(doc)
+		if doc.get("enk_recurring_invoice"):
+			result["recurring"] = dict(
+				name=doc.enk_recurring_invoice,
+				title=frappe.db.get_value("ENK Recurring Invoice", doc.enk_recurring_invoice, "title"),
+			)
 		ehf_sent = result["ehf"]["sent_at"] if result["ehf"]["status"] in DONE else None
 		result["sent_at"] = max(filter(None, [sent["sent_at"] if sent else None, ehf_sent]), default=None)
 		result["reminded_at"] = reminded["sent_at"] if reminded else None

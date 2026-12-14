@@ -60,6 +60,12 @@ function draw(app, doc, back) {
 			// Kunden tar imot EHF: «Send EHF» blir hovedhandlingen, e-post blir et alternativ.
 			on_ready: (info) => {
 				const next = side.find(".enk-next");
+				if (doc.docstatus === 0) {
+					// Kladd som er klar: kontroller, bokfør og send i ett. «Bokfør» alene står igjen ved siden av.
+					next.children(".btn-primary[data-step=submit]").removeClass("btn-primary").addClass("btn-default");
+					next.prepend($(`<button type="button" class="btn btn-primary">${esc(__("Bokfør og send EHF"))}</button>`).on("click", () => open_ehf_panel(doc, info, reload)));
+					return;
+				}
 				// Er hovedhandlingen å sende eller laste ned fakturaen, tar EHF over den plassen.
 				const sending = next.children(".btn-primary[data-step=send], .btn-primary[data-step=pdf]");
 				const main = sending.length || !next.children(".btn-primary").length;
@@ -135,7 +141,9 @@ function totals_html(doc, is_invoice) {
 
 function guidance(doc, needs_receipt) {
 	let text = "";
-	if (doc.docstatus === 0) {
+	if (doc.docstatus === 0 && doc.recurring) {
+		text = __("Laget automatisk fra den faste fakturaen «{0}». Kontroller den, og bokfør og send når alt stemmer.", [doc.recurring.title]);
+	} else if (doc.docstatus === 0) {
 		text = needs_receipt
 			? __("Legg ved bilde eller PDF av kvitteringen. Deretter kan du bokføre.")
 			: __("Dette er en kladd. Kontroller opplysningene og bokfør når alt stemmer.");
@@ -177,6 +185,7 @@ function next_steps(doc, needs_receipt) {
 	if (posted_sale && doc.status === "overdue" && !doc.is_return) other.push({ key: "remind" });
 	if (doc.docstatus === 1 && ["Sales Invoice", "Purchase Invoice"].includes(doc.doctype) && !doc.is_return) {
 		if (doc.deferred && doc.doctype === "Sales Invoice") other.push({ key: "next-period" }, { key: "recognize" });
+		if (doc.doctype === "Sales Invoice" && !doc.recurring) other.push({ key: "recurring" });
 		other.push({ key: "credit-note" });
 	}
 	return { primary: primary.slice(0, 1), other: [...primary.slice(1), ...other] };
@@ -195,11 +204,13 @@ const LABELS = () => ({
 	"next-period": __("Lag faktura for neste periode"),
 	"recognize": __("Registrer opptjent inntekt"),
 	"credit-note": __("Lag kreditnota"),
+	"recurring": __("Gjør til fast faktura"),
 });
 
 // Kort forklaring under handlinger som er vanskelige å forstå ut fra navnet alene.
 const HINTS = () => ({
 	"next-period": __("Kopierer fakturaen til en ny kladd for neste periode."),
+	"recurring": __("Lager en faktura som går ut hver måned, med samme kunde og linjer."),
 	"recognize": __("Forskuddet regnes som inntekt etter hvert som du leverer. Dette lager et bilag for det som er levert så langt."),
 });
 
@@ -271,6 +282,7 @@ function step_buttons(app, doc, steps, { reload, open_created }) {
 		"bank-payment": () => window.enk_norge_actions.bank_payment(doc, open_created),
 		"mark-paid": () => legacy.open_mark_paid_dialog(doc, reload),
 		"credit-note": () => window.enk_norge_actions.credit_note(doc, open_created),
+		"recurring": () => app.go(["salg", "faste", "ny", { fra: doc.name }]),
 		"recognize": () => window.enk_norge_actions.recognize_revenue(doc, open_created),
 		"tax-pool": () => legacy.open_add_to_tax_pool_dialog(doc, reload),
 		"edit": () => {

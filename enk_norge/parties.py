@@ -187,6 +187,20 @@ def update_supplier(supplier, data):
 
 
 @frappe.whitelist()
+def last_reference(customer):
+	"""Kundens referanse («Deres ref.») fra siste faktura som hadde en. Brukes som forslag."""
+	frappe.get_doc("Customer", customer).check_permission("read")
+	rows = frappe.get_list(
+		"Sales Invoice",
+		filters={"customer": customer, "docstatus": ["<", 2], "po_no": ["is", "set"]},
+		pluck="po_no",
+		order_by="posting_date desc, creation desc",
+		limit=1,
+	)
+	return rows[0] if rows else None
+
+
+@frappe.whitelist()
 def billing_address(customer):
 	frappe.get_doc("Customer", customer).check_permission("read")
 	rows = frappe.get_all(

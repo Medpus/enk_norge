@@ -131,6 +131,11 @@ EHF-kontroll: `einvoice.ehf_check` (`name`) gir `errors` og `warnings` fra de of
 (`status`: `Sending|Pending|Delivered|Failed|Unknown`). `peppol.refresh_ehf` henter ny leveringsstatus. Selve sendingen av EHF
 er ikke tilgjengelig for agenten; be brukeren sende fra fakturaen i ENK-flaten.
 `send_reminder` er for forfalte fakturaer. E-post krever bekreftelse hvis brukeren ikke har bedt om å sende.
+Faste fakturaer: `recurring.list_recurring` (`company`), `get_recurring`, `save_recurring` (`data`, `name`? for endring:
+`company`, `title`, `customer`, `customer_address`, `customer_reference`, `billing` `Advance|Arrears`, `day_of_month` 1–28,
+`due_days`, `first_period`, `active`, `items`), `generate_now` (lager kladden for neste periode nå) og
+`template_from_invoice` (forslag fra en faktura). En daglig jobb lager kladdene; de bokføres og sendes av brukeren.
+`parties.last_reference` (`customer`) gir kundens referanse fra forrige faktura.
 Tilbud: `quotes.create_quote` (som create_sale, men `transaction_date` og `valid_till` i stedet for leverings- og forfallsdato),
 `quotes.get_quote`, `list_quotes`, `set_quote_status` (`sent|accepted|declined`), `send_quote`, `quote_to_invoice` (lager fakturakladd).
 Prosjekter: `projects.list_projects`, `create_project` (`company`, `project_name`, `customer`?), `project_detail`, `set_project_status`.

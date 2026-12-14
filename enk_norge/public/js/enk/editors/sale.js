@@ -137,6 +137,13 @@ export async function render_sale_form(app, name = null) {
 	const project = field({ type: "link", name: "project", label: __("Prosjekt"), doctype: "Project", filters: () => ({ company, status: ["!=", "Cancelled"] }), value: edit?.project || "", help: __("Valgfritt. Knytter fakturaen til et prosjekt.") });
 	const other_section = advanced({ title: __("Betaling, referanse og prosjekt"), open: Boolean(edit && (edit.payment_method !== "Unpaid" || edit.customer_reference || edit.project)) });
 	other_section.body.append(payment.el, reference.el, project.el);
+	// Ny faktura: foreslå kundens referanse fra forrige faktura. Den er påkrevd i EHF.
+	customer.onchange((value) => {
+		if (!value || edit || reference.get()) return;
+		frappe.call({ method: "enk_norge.parties.last_reference", args: { customer: value } }).then((response) => {
+			if (response.message && customer.get() === value && !reference.get()) reference.set(response.message);
+		});
+	});
 
 	root.append(who.el, dates.el, lines_section.el, tax_section.el, defer_section.el, other_section.el, bar.el);
 

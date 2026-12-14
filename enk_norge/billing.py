@@ -158,6 +158,8 @@ def _apply_enk_invoice_fields(invoice, data, settings, event_id, fingerprint, it
 	invoice.enk_request_fingerprint = fingerprint
 	invoice.enk_delivery_date = delivery
 	invoice.enk_delivery_description = description
+	if data.get("customer_reference"):
+		invoice.po_no = str(data.customer_reference).strip()[:140]
 	invoice.set("items", items)
 	invoice.set("taxes", [])
 	if treatment.startswith("Domestic"):

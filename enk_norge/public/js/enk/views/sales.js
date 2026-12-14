@@ -4,6 +4,7 @@ import { format_nok } from "../format.js";
 import { render_sale_form } from "../editors/sale.js";
 import { render_invoice_list } from "./invoice_list.js";
 import { render_quotes, sales_nav } from "./quotes.js";
+import { render_recurring } from "./recurring.js";
 
 export function render_sales(app, parts = []) {
 	if (parts[1] === "ny") {
@@ -12,6 +13,10 @@ export function render_sales(app, parts = []) {
 	}
 	if (parts[1] && parts[2] === "rediger") {
 		render_sale_form(app, parts[1]);
+		return;
+	}
+	if (parts[1] === "faste") {
+		render_recurring(app, parts);
 		return;
 	}
 	if (parts[1] === "tilbud") {

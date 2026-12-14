@@ -86,4 +86,3 @@ til lokal klikktest mot en falsk tjeneste, aldri i produksjon. `test_peppol` ers
 ## Ikke laget ennå
 
 - Mottak av EHF (påkrevd fra 2030-01-01).
-- Automatiske kladder for faste intervaller.

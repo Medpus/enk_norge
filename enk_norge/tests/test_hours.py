@@ -449,3 +449,17 @@ class HoursTest(unittest.TestCase):
 		html = self.html(invoice.name)
 		self.assertNotIn('class="enk-invoice tl-page"', html)
 		self.assertNotIn("tl-page\">", html)
+
+	def test_hours_invoice_with_two_rates_and_extra_lines_passes_ehf_rules(self):
+		from enk_norge.einvoice import build_and_validate
+
+		customer = self.customer(organization_number="123456785")
+		self.log(customer, "2026-09-01", "2", description="Analyse")
+		self.log(customer, "2026-09-02", "1.5", rate="1200", description="Utvikling")
+		timesheet = self.listed()[0]["timesheet"]
+		draft = self.invoice(timesheet, extra_lines=self.extras(), customer_reference="Kari Fiktiv")
+		documents.submit_document("Sales Invoice", draft["name"])
+		invoice = frappe.get_doc("Sales Invoice", draft["name"])
+		self.assertEqual(len({row.rate for row in invoice.items if not row.enk_extra_line}), 2)
+		_xml, result = build_and_validate(invoice)
+		self.assertEqual(result["errors"], [], result)

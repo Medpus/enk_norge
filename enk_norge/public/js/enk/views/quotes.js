@@ -9,6 +9,7 @@ export function sales_nav(active) {
 	return sub_nav([
 		{ label: __("Fakturaer"), route: ["salg"], active: active === "invoices" },
 		{ label: __("Tilbud"), route: ["salg", "tilbud"], active: active === "quotes" },
+		{ label: __("Faste fakturaer"), route: ["salg", "faste"], active: active === "recurring" },
 	], __("Salg"));
 }
 

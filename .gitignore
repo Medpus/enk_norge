@@ -7,3 +7,5 @@ node_modules/
 AGENTS.local.md
 CLAUDE.local.md
 enk_norge/public/dist/
+.env
+.env.*

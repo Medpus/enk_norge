@@ -1,0 +1,140 @@
+{
+ "doctype": "DocType",
+ "name": "ENK Recurring Invoice",
+ "module": "ENK Norge",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "track_changes": 1,
+ "title_field": "title",
+ "fields": [
+  {
+   "fieldname": "company",
+   "label": "Foretak",
+   "fieldtype": "Link",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "title",
+   "label": "Navn",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "active",
+   "label": "Aktiv",
+   "fieldtype": "Check",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "customer",
+   "label": "Kunde",
+   "fieldtype": "Link",
+   "options": "Customer",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "customer_address",
+   "label": "Fakturaadresse",
+   "fieldtype": "Link",
+   "options": "Address",
+   "reqd": 1
+  },
+  {
+   "fieldname": "customer_reference",
+   "label": "Kundens referanse",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "billing",
+   "label": "Fakturerer for",
+   "fieldtype": "Select",
+   "options": "Advance\nArrears",
+   "default": "Advance",
+   "reqd": 1,
+   "description": "Advance: måneden fakturaen lages i. Arrears: forrige måned."
+  },
+  {
+   "fieldname": "day_of_month",
+   "label": "Dag i måneden",
+   "fieldtype": "Int",
+   "default": "1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "due_days",
+   "label": "Betalingsfrist i dager",
+   "fieldtype": "Int",
+   "default": "14",
+   "reqd": 1
+  },
+  {
+   "fieldname": "first_period",
+   "label": "Første periode",
+   "fieldtype": "Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "last_period",
+   "label": "Sist laget periode",
+   "fieldtype": "Date",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "last_invoice",
+   "label": "Sist laget faktura",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "items",
+   "label": "Linjer",
+   "fieldtype": "Table",
+   "options": "ENK Recurring Invoice Item",
+   "reqd": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Accounts Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Accounts User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  }
+ ],
+ "field_order": [
+  "company",
+  "title",
+  "active",
+  "customer",
+  "customer_address",
+  "customer_reference",
+  "billing",
+  "day_of_month",
+  "due_days",
+  "first_period",
+  "last_period",
+  "last_invoice",
+  "items"
+ ]
+}

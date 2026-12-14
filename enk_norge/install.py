@@ -354,6 +354,20 @@ def after_migrate():
 			dict(fieldname="enk_ehf_error", label="EHF-feil", fieldtype="Small Text", **ehf),
 		]
 	)
+	# Faste fakturaer: kladden peker til avtalen og perioden den ble laget for.
+	recurring = dict(read_only=1, no_copy=1)
+	fields["Sales Invoice"].extend(
+		[
+			dict(
+				fieldname="enk_recurring_invoice",
+				label="Fast faktura",
+				fieldtype="Link",
+				options="ENK Recurring Invoice",
+				**recurring,
+			),
+			dict(fieldname="enk_recurring_period", label="Periode for fast faktura", fieldtype="Date", **recurring),
+		]
+	)
 	create_custom_fields(fields, update=True)
 	from enk_norge.setup import ensure_currency_accounts
 

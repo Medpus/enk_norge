@@ -157,9 +157,11 @@ beløp. Appen legger ikke til purregebyr.
 
 Kunder som er registrert i Peppol, får fakturaen som EHF. Bilaget sjekker kunden mot
 Peppol-katalogen og kontrollerer EHF-en mens fakturaen er en kladd. Feil, for eksempel manglende
-«Deres ref.», vises før du bokfører, fordi en bokført faktura ikke kan rettes.
+«Deres ref.», vises før du bokfører, fordi en bokført faktura ikke kan rettes. Ny faktura og
+timefaktura foreslår kundens referanse fra forrige faktura.
 
-Etter bokføring er «Send EHF» hovedknappen. Panelet viser mottaker, Peppol-adresse, beløp og
+En kladd som er kontrollert uten feil, får «Bokfør og send EHF», som bokfører og sender i samme
+klikk etter at du har sett panelet. Etter bokføring er «Send EHF» hovedknappen. Panelet viser mottaker, Peppol-adresse, beløp og
 forfall, og «Forhåndsvis PDF» viser PDF-en som følger med. Ingenting sendes før du trykker
 «Send EHF». Bilaget viser deretter status: venter på kvittering, levert eller feilet. Statusen
 hentes hvert kvarter, eller med «Oppdater status». Den sendte XML-en lagres som privat vedlegg.
@@ -235,6 +237,24 @@ kunde, pris og periodelengde. Avtalen kopieres med. Knappen lager bare én kladd
 
 ERPNexts egne abonnementer brukes ikke. De lager fakturakladder automatisk, og de kan ikke
 bokføres i et ENK-regnskap.
+
+## Faste fakturaer
+
+En fast faktura går ut hver måned med samme kunde og linjer, for eksempel drift. Du setter den
+opp under Salg → Faste fakturaer, eller med «Gjør til fast faktura» fra en eksisterende faktura.
+Den har navn, kunde, kundens referanse, linjer, betalingsfrist og hvilken dag i måneden (1 til
+28) kladden skal lages. «Fakturerer for» er enten måneden kladden lages i (forskudd) eller
+forrige måned (etterskudd). Skriv `{periode}` i en linje for å få med måneden, for eksempel
+«Drift {periode}». Fakturaen får teksten «<navn>, <måned år>».
+
+Hver natt lages kladdene for perioder som har kommet. Kladden bokføres og sendes aldri av seg
+selv. Den står under kladder på oversikten, og bilaget sier hvilken fast faktura den kommer fra.
+Du kan endre den som en vanlig kladd. Er kunden i Peppol, er «Bokfør og send EHF» hovedknappen.
+
+Hver måned lages én gang. Sletter du kladden, kommer den ikke tilbake; bruk «Lag kladd nå» på den
+faste fakturaen hvis du vil ha den igjen for neste periode. «Lag kladd nå» lager neste periode
+med dagens dato, høyst en måned fram. «Sett på pause» stopper nye kladder. Endringer gjelder
+kladder som lages etterpå. Har jobben stått, tas manglende måneder igjen ved neste kjøring.
 
 ## Kjøp og utgifter
 

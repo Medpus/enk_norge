@@ -64,7 +64,8 @@ export function ehf_block(doc, { reload, guard, on_ready }) {
 		if (doc.docstatus === 0) {
 			show(errors.length
 				? `<p class="enk-mail-error" role="alert">${esc(__("{0} tar imot EHF. Rett dette før du bokfører, ellers kan fakturaen ikke sendes:", [info.name || __("Kunden")]))}</p>${list(errors)}`
-				: `<p>${esc(__("{0} tar imot EHF. Fakturaen er kontrollert og kan sendes etter bokføring.", [info.name || __("Kunden")]))}</p>`);
+				: `<p>${esc(__("{0} tar imot EHF. Fakturaen er kontrollert og kan sendes når den bokføres.", [info.name || __("Kunden")]))}</p>${playground_html(info)}`);
+			if (!errors.length && doc.can_submit) on_ready?.(info);
 			return;
 		}
 		if (errors.length) {
@@ -86,11 +87,15 @@ function file_link(doc) {
 }
 
 // Godkjenning før sending. Viser mottaker og beløp, med PDF-en som følger med EHF-en.
+// En kladd bokføres først og sendes deretter, i samme klikk.
 export function open_ehf_panel(doc, info, on_sent) {
 	const kind = doc.is_return ? __("kreditnota") : __("faktura");
+	const draft = doc.docstatus === 0;
 	open_panel({
-		title: doc.is_return ? __("Send kreditnota {0} som EHF", [doc.name]) : __("Send faktura {0} som EHF", [doc.name]),
-		submit_label: __("Send EHF"),
+		title: draft
+			? __("Bokfør og send {0} som EHF", [doc.name])
+			: doc.is_return ? __("Send kreditnota {0} som EHF", [doc.name]) : __("Send faktura {0} som EHF", [doc.name]),
+		submit_label: draft ? __("Bokfør og send EHF") : __("Send EHF"),
 		build(body) {
 			const rows = [
 				[__("Mottaker"), info.name || doc.party],
@@ -102,14 +107,35 @@ export function open_ehf_panel(doc, info, on_sent) {
 			body.append(
 				playground_html(info),
 				`<dl class="enk-facts">${rows.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>`,
-				`<p class="enk-help">${esc(__("Denne {0}en går rett inn i kundens regnskapssystem, med PDF-en som vedlegg. Den kan ikke trekkes tilbake; feil rettes med kreditnota.", [kind]))}</p>`,
+				`<p class="enk-help">${esc(draft
+					? __("Fakturaen bokføres og går rett inn i kundens regnskapssystem, med PDF-en som vedlegg. Etterpå kan den ikke endres eller trekkes tilbake; feil rettes med kreditnota.")
+					: __("Denne {0}en går rett inn i kundens regnskapssystem, med PDF-en som vedlegg. Den kan ikke trekkes tilbake; feil rettes med kreditnota.", [kind]))}</p>`,
 				(info.warnings || []).length ? `<ul class="enk-missing">${info.warnings.map((text) => `<li>${esc(text)}</li>`).join("")}</ul>` : "",
 				preview,
 			);
 			return {
 				check: () => true,
 				async submit(ctx) {
-					const result = await call("enk_norge.peppol.send_ehf", { name: doc.name }, __("Sender EHF"));
+					if (draft) {
+						try {
+							await frappe.call({ method: "enk_norge.documents.submit_document", args: { doctype: doc.doctype, name: doc.name, vat_pending: 0 }, freeze: true, freeze_message: __("Bokfører") });
+						} catch (error) {
+							// Feilmeldingen fra bokføringen er allerede vist. Ingenting er sendt.
+							ctx.close();
+							on_sent?.();
+							return;
+						}
+					}
+					let result;
+					try {
+						result = await call("enk_norge.peppol.send_ehf", { name: doc.name }, __("Sender EHF"));
+					} catch (error) {
+						// Kladden er bokført selv om sendingen ble stoppet. Vis bilaget slik det er nå.
+						if (!draft) throw error;
+						ctx.close();
+						on_sent?.();
+						return;
+					}
 					ctx.close();
 					if (result.status === "Failed") {
 						frappe.msgprint({ title: __("EHF ble ikke sendt"), message: esc(result.error || ""), indicator: "red" });

@@ -290,6 +290,10 @@ async function invoice_panel(app, company, first, hours, amount, done) {
 		build(body) {
 			const text = field({ type: "textarea", name: "delivery_description", label: __("Tekst på fakturaen"), required: true, rows: 2, value: __("Konsulenttimer") });
 			const posting = field({ type: "date", name: "posting_date", label: __("Fakturadato"), required: true, value: today() });
+			const reference = field({ name: "customer_reference", label: __("Kundens referanse"), help: __("«Deres ref.» Påkrevd når fakturaen sendes som EHF. Forslaget er referansen fra forrige faktura.") });
+			frappe.call({ method: "enk_norge.parties.last_reference", args: { customer: first.customer } }).then((response) => {
+				if (response.message && !reference.get()) reference.set(response.message);
+			});
 			const due = field({ type: "date", name: "due_date", label: __("Forfallsdato"), required: true });
 			const buttons = due_buttons(due, () => posting.get());
 			due.el.find(".enk-field-control").after(buttons.el);
@@ -301,7 +305,7 @@ async function invoice_panel(app, company, first, hours, amount, done) {
 			more.body.append(tax.treatment.el, tax.reason.el);
 			const top = form_section();
 			text.el.addClass("is-wide");
-			top.body.append(`<p class="enk-section-text is-wide">${esc(__("{0} timer, {1} uten MVA. Du kontrollerer og bokfører fakturaen etterpå.", [format_hours(hours), format_money(amount)]))}</p>`, text.el, posting.el, due.el);
+			top.body.append(`<p class="enk-section-text is-wide">${esc(__("{0} timer, {1} uten MVA. Du kontrollerer og bokfører fakturaen etterpå.", [format_hours(hours), format_money(amount)]))}</p>`, text.el, posting.el, due.el, reference.el);
 			// Valgfrie produkter og fritekstlinjer i tillegg til timene.
 			const extra_box = $(`<div class="is-wide"></div>`);
 			const extra = form_section({ title: __("Produkter og andre linjer") });
@@ -336,6 +340,7 @@ async function invoice_panel(app, company, first, hours, amount, done) {
 								due_date: due.get(),
 								tax_treatment: tax.treatment.get(),
 								tax_reason: tax.treatment.get() === "Exempt" ? tax.reason.get() : "",
+								customer_reference: reference.get(),
 								extra_lines: extras,
 							},
 						},

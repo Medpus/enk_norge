@@ -327,4 +327,7 @@ doc_events['Subscription'] = {
 }
 
 # EHF-status hentes hos Recommand. Webhooks når ikke fram gjennom innloggingsproxyen.
-scheduler_events = {"cron": {"*/15 * * * *": ["enk_norge.peppol.poll_pending"]}}
+scheduler_events = {
+	"cron": {"*/15 * * * *": ["enk_norge.peppol.poll_pending"]},
+	"daily": ["enk_norge.recurring.generate_all"],
+}

@@ -599,6 +599,7 @@ def invoice_hours(data):
 			due_date=data.due_date,
 			tax_treatment=data.get("tax_treatment"),
 			tax_reason=data.get("tax_reason"),
+			customer_reference=data.get("customer_reference"),
 			**({"extra_lines": data.extra_lines} if data.get("extra_lines") else {}),
 		)
 	)
