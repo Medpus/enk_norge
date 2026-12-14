@@ -19,7 +19,7 @@ export function render_purchases(app, parts = []) {
 		title: __("Kjøp"),
 		new_label: __("Nytt kjøp"),
 		on_new: () => actions.new_purchase(app),
-		search_placeholder: __("Søk på nummer eller leverandør"),
+		search_placeholder: __("Søk på nr. eller leverandør"),
 		tabs: [
 			{ key: "alle", label: __("Alle"), status: "", empty: { title: __("Ingen kjøp ennå"), text: __("Registrer et kjøp eller en utgift, så dukker det opp her.") } },
 			{ key: "kladder", label: __("Kladder"), status: "draft", empty: { title: __("Ingen kladder"), text: __("Kladder er kjøp du ikke har bokført ennå.") } },

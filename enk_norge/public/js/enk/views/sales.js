@@ -30,7 +30,7 @@ export function render_sales(app, parts = []) {
 		title: __("Salg"),
 		new_label: __("Ny faktura"),
 		on_new: () => actions.new_sale(app),
-		search_placeholder: __("Søk på fakturanummer eller kunde"),
+		search_placeholder: __("Søk på nummer eller kunde"),
 		tabs: [
 			{ key: "alle", label: __("Alle"), status: "", empty: { title: __("Ingen fakturaer ennå"), text: __("Lag den første fakturaen, så dukker den opp her.") } },
 			{ key: "kladder", label: __("Kladder"), status: "draft", empty: { title: __("Ingen kladder"), text: __("Kladder er fakturaer du ikke har bokført ennå.") } },

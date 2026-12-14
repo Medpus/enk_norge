@@ -63,7 +63,7 @@ function list(app, holder, data) {
 			draw_rows();
 		},
 	});
-	const search = search_box({ placeholder: __("Søk på navn, organisasjonsnummer eller e-post"), onsearch: (value) => { state.search = value.toLowerCase(); draw_rows(); } });
+	const search = search_box({ placeholder: __("Søk i kontakter"), onsearch: (value) => { state.search = value.toLowerCase(); draw_rows(); } });
 	const draw_rows = () => {
 		const doctype = state.tab === "kunder" ? "Customer" : "Supplier";
 		panel.attr({ id: tab_bar.panel_id, "aria-labelledby": tab_bar.labelled_by() });

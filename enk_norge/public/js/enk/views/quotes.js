@@ -69,7 +69,7 @@ function render_quote_list(app) {
 			load();
 		},
 	});
-	const search = search_box({ placeholder: __("Søk på tilbudsnummer eller kunde"), onsearch: (value) => { state.search = value; load(); } });
+	const search = search_box({ placeholder: __("Søk på nummer eller kunde"), onsearch: (value) => { state.search = value; load(); } });
 	const panel = $(`<div class="enk-panel" role="tabpanel" id="${tab_bar.panel_id}"></div>`);
 	app.body.append(summary, $(`<div class="enk-toolbar"></div>`).append(tab_bar.el, search), panel);
 

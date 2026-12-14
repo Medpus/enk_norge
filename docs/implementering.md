@@ -97,6 +97,10 @@ seksjonene og underfanene i lyst og mørkt tema på 1400, 1100, 768 og 390 piksl
 målte avstanden mellom blokkene, sperret tekst og kontrast mot ensfarget bakgrunn. Dialogene for
 fakturering av timer, ny kunde, betaling og e-post, Ny- og Mer-arket og bankens nedtrekksmeny ble
 målt i mørkt tema. Etter rettingene fant det ingen sperret tekst og ingen tekst under 4,5:1.
+Hover-fargen på primærknappen i mørkt tema er regnet ut for seg (6,4:1 med hvit tekst), siden
+skriptet bare måler hviletilstanden. Plassholderne i søkefeltene ble målt mot plassen i feltet
+på 1400, 768 og 390 piksler, og ingen kuttes. En timefaktura-kladd og et deaktivert produkt ble
+lagt inn for å se fanen «På fakturakladd» og statuskolonnen i Produkter.
 `shell.spec.mjs` måler nå avstanden mellom blokkene og sperringen på hver seksjon, på PC og mobil.
 
 Ekte e-postsending er ikke prøvd. Testene erstatter selve utsendingen og e-postkontoen med
