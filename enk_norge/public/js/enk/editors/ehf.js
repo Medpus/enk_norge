@@ -72,6 +72,11 @@ export function ehf_block(doc, { reload, guard, on_ready }) {
 			show(`${failed}<p class="enk-mail-error" role="alert">${esc(__("EHF-en har feil og kan ikke sendes:"))}</p>${list(errors)}`);
 			return;
 		}
+		if (doc.status === "paid" && !doc.ehf?.status) {
+			// Betalt faktura har kunden allerede. En EHF ville blitt en ny faktura i deres system.
+			show(`<p>${esc(__("{0} tar imot EHF. Fakturaen er betalt, så den sendes ikke som EHF.", [info.name || __("Kunden")]))}</p>`);
+			return;
+		}
 		show(`${failed}<p>${esc(__("{0} tar imot EHF.", [info.name || __("Kunden")]))}</p>${playground_html(info)}`);
 		on_ready?.(info);
 	}).catch(() => {});

@@ -68,7 +68,8 @@ function draw(app, doc, back) {
 				}
 				// Er hovedhandlingen å sende eller laste ned fakturaen, tar EHF over den plassen.
 				const sending = next.children(".btn-primary[data-step=send], .btn-primary[data-step=pdf]");
-				const main = sending.length || !next.children(".btn-primary").length;
+				// Er fakturaen alt sendt på e-post, er EHF bare et alternativ, ikke hovedhandlingen.
+				const main = sending.length || (!next.children(".btn-primary").length && !doc.sent_at);
 				sending.removeClass("btn-primary").addClass("btn-default");
 				next.children("[data-step=send]").text(__("Send på e-post i stedet"));
 				if (main && doc.docstatus === 1 && ["unpaid", "overdue"].includes(doc.status)) side.find(".enk-guidance").first().text(__("Fakturaen er bokført. Send den som EHF; den går rett inn i kundens regnskapssystem. Trykk «Merk som betalt» når pengene kommer inn."));

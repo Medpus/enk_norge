@@ -18,7 +18,7 @@ import hashlib
 
 import frappe
 import requests
-from frappe.utils import cint, cstr, get_datetime, now_datetime
+from frappe.utils import cint, cstr, flt, get_datetime, now_datetime
 
 BASE_URL = "https://app.recommand.eu"
 TIMEOUT = 60
@@ -344,6 +344,10 @@ def send_ehf(name):
 	if doc.enk_ehf_status in OPEN:
 		frappe.throw(
 			"En tidligere sending er uavklart. Bruk «Prøv igjen», som ikke kan sende fakturaen to ganger."
+		)
+	if not doc.is_return and flt(doc.outstanding_amount) <= 0.005:
+		frappe.throw(
+			"Fakturaen er betalt, så kunden har den allerede. En EHF ville blitt en ny faktura hos dem."
 		)
 	address = recipient_address(doc)
 	found = lookup(config, address, _kind(doc))

@@ -148,6 +148,15 @@ class PeppolTest(unittest.TestCase):
 			peppol.send_ehf(invoice.name)
 		self.assertEqual(len(self.fake.sends()), 1)
 
+	def test_paid_invoice_is_not_sent(self):
+		from enk_norge.documents import mark_paid
+
+		invoice = self.posted()
+		mark_paid("Sales Invoice", invoice.name, str(invoice.posting_date))
+		with self.assertRaisesRegex(frappe.ValidationError, "betalt"):
+			peppol.send_ehf(invoice.name)
+		self.assertEqual(self.fake.sends(), [])
+
 	def test_draft_is_refused(self):
 		draft = self.sale(customer_reference="Kari Fiktiv")
 		with self.assertRaises(frappe.ValidationError):
