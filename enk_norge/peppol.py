@@ -343,6 +343,9 @@ def set_customer_reference(name, reference):
 		frappe.throw("Fakturaen er sendt som EHF, så referansen kan ikke endres.")
 	doc.po_no = reference
 	doc.save()
+	from enk_norge.recurring import remember_reference
+
+	remember_reference(doc)
 	return dict(reference=reference)
 
 

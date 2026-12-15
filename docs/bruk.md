@@ -266,7 +266,9 @@ periodiseringsbilag. Ved etterskudd kommer desember på fakturaen i januar; det 
 
 Under Salg → Faste fakturaer endrer du navn, kunde, kundens referanse, linjer, betalingsfrist,
 dag i måneden, første og siste måned. Skriv `{periode}` i en linje for å få med måneden, for
-eksempel «Drift {periode}». Fakturaen får teksten «<navn>, <måned år>». Listen viser faste
+eksempel «Drift {periode}». Fakturaen får teksten «<navn>, <måned år>». Mangler den faste
+fakturaen kundens referanse, tar den referansen du skriver på en av fakturaene den har laget,
+også etter bokføring. Listen viser faste
 inntekter per måned, og hver fast faktura viser fakturaene den har laget, med status. «Ikke sendt»
 betyr at fakturaen er bokført, men verken sendt på e-post eller som EHF fra appen.
 

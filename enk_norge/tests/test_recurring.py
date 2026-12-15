@@ -299,6 +299,27 @@ class RecurringTest(unittest.TestCase):
 		delete_draft("Sales Invoice", result["name"])
 		self.assertTrue(frappe.db.exists("ENK Recurring Invoice", result["recurring"]))
 
+	def test_reference_written_on_an_invoice_is_kept_for_next_months(self):
+		from enk_norge.peppol import set_customer_reference
+
+		product, result = self.sale_with_recurring(customer_reference="")
+		reference = lambda: frappe.db.get_value("ENK Recurring Invoice", result["recurring"], "customer_reference")
+		self.assertFalse(reference())
+		self.edit_first(result, product, customer_reference="Kari Fiktiv")
+		self.assertEqual(reference(), "Kari Fiktiv")
+		# Har den faste fakturaen en referanse, gjelder en annen referanse bare den ene fakturaen.
+		self.edit_first(result, product, customer_reference="Ordre 42")
+		self.assertEqual(reference(), "Kari Fiktiv")
+
+		# Referansen kan også skrives inn etter bokføring, når EHF-en mangler den.
+		frappe.db.set_value("ENK Recurring Invoice", result["recurring"], "customer_reference", None)
+		frappe.get_doc("Sales Invoice", result["name"]).submit()
+		set_customer_reference(result["name"], "Ola Fiktiv")
+		self.assertEqual(reference(), "Ola Fiktiv")
+		recurring.generate_all("2026-04-05")
+		april = self.drafts(frappe._dict(name=result["recurring"]))[1]
+		self.assertEqual(frappe.db.get_value("Sales Invoice", april.name, "po_no"), "Ola Fiktiv")
+
 	def test_month_written_by_hand_or_as_placeholder_follows_the_month(self):
 		_product, result = self.sale_with_recurring(
 			items=[

@@ -281,6 +281,10 @@ def create_sale(data):
 		from enk_norge.recurring import apply_first_draft
 
 		apply_first_draft(doc, follow)
+	if doc.get("enk_recurring_invoice"):
+		from enk_norge.recurring import remember_reference
+
+		remember_reference(doc)
 	if deferred_values:
 		from enk_norge.deferrals import attach_subscription_source
 

@@ -245,6 +245,15 @@ def drop_if_unused(config_name, deleted_invoice):
 	return True
 
 
+def remember_reference(invoice):
+	"""Mangler den faste fakturaen «Deres ref.», tar den referansen brukeren skriver på en av
+	fakturaene den har laget. Ellers ville hver ny kladd mangle den, og EHF krever den."""
+	config = invoice.get("enk_recurring_invoice")
+	reference = (invoice.get("po_no") or "").strip()[:140]
+	if config and reference and not frappe.db.get_value("ENK Recurring Invoice", config, "customer_reference"):
+		frappe.db.set_value("ENK Recurring Invoice", config, "customer_reference", reference)
+
+
 def start_from_invoice(invoice, billing="Advance", title=None, lines=None):
 	"""Gjør en fakturakladd til første periode i en ny fast faktura. Kalles i samme transaksjon som
 	kladden lagres, så avtalen og fakturaen enten lages sammen eller ikke i det hele tatt.
