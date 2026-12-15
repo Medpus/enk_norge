@@ -294,7 +294,7 @@ export async function upload_private(picked, doctype = "", docname = "") {
 
 // Klebrig bunnlinje i skjema. actions: [{ label, primary, onclick }]. Gir { el, set_busy(bool) }.
 export function form_footer({ actions, note = "" }) {
-	const el = $(`<footer class="enk-form-footer"><div class="enk-form-footer-note">${note ? esc(note) : ""}</div><div class="enk-form-footer-actions"></div></footer>`);
+	const el = $(`<div class="enk-form-footer"><div class="enk-form-footer-note">${note ? esc(note) : ""}</div><div class="enk-form-footer-actions"></div></div>`);
 	for (const action of actions) {
 		$(`<button type="button" class="btn ${action.primary ? "btn-primary" : "btn-default"}">${esc(action.label)}</button>`)
 			.on("click", action.onclick)

@@ -4,7 +4,7 @@ import re
 from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
-from frappe.utils import cint, fmt_money, formatdate, getdate
+from frappe.utils import cint, fmt_money, formatdate, getdate, today
 
 
 def validate_setup_values(data):
@@ -74,6 +74,12 @@ def validate_transaction(doc, method=None):
 
 	validate_currency_document(doc)
 	if doc.doctype == "Sales Invoice":
+		# Fakturadatoen er datoen fakturaen utstedes. En kladd laget tidlig, for eksempel januar fra
+		# en fast faktura i desember, venter til dagen den er datert.
+		if method == "before_submit" and posting > getdate(today()):
+			frappe.throw(
+				f"Fakturadatoen er {formatdate(posting, 'dd.MM.yyyy')}. Fakturaen kan bokføres og sendes fra den dagen."
+			)
 		from enk_norge.deferrals import validate_deferred_revenue_invoice
 
 		validate_deferred_revenue_invoice(doc, method)

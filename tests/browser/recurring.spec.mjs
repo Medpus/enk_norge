@@ -1,7 +1,19 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-// Produkt med pris per måned → fakturaen gjentas → fast faktura med historikk → salgsrapport.
+// Frappes lenkefelt (awesomplete) peker aria-activedescendant på en liste som er lukket. Det er
+// Frappes kontroll, ikke vår, så den holdes utenfor tilgjengelighetssjekken.
+const axe = (page) =>
+  new AxeBuilder({ page })
+    .include(".enk-norge-page")
+    .exclude("input[aria-owns^='awesomplete_list']")
+    .analyze()
+    .then(({ violations }) =>
+      violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }))
+    );
+
+// Produkt med pris per måned → fakturaen gjentas → bokført første måned med historikk →
+// ny produktpris til den faste fakturaen → salgsrapport per produkt.
 test("et månedsprodukt gjør fakturaen til en fast faktura", async ({
   page,
   context,
@@ -37,7 +49,17 @@ test("et månedsprodukt gjør fakturaen til en fast faktura", async ({
   await expect(page).toHaveURL(/\/desk\/enk-norge\/produkter$/);
   await expect(app.getByText(product)).toBeVisible();
 
+  // Den gamle lenken til «Ny fast faktura» går til fakturaskjemaet med gjentakelse på.
+  await page.goto("/desk/enk-norge/salg/faste/ny");
+  await expect(page).toHaveURL(/\/desk\/enk-norge\/salg\/ny\?gjenta=1$/);
+  await expect(
+    app.getByRole("checkbox", { name: "Send denne fakturaen hver måned" })
+  ).toBeChecked();
+
   await page.goto("/desk/enk-norge/salg/ny");
+  const repeat = app.getByRole("checkbox", {
+    name: "Send denne fakturaen hver måned",
+  });
   const customer = app.getByLabel(/^Kunde(?:\s*\*)?$/);
   await customer.fill("Fiktiv nettleserkunde");
   await app.getByRole("option", { name: /Fiktiv nettleserkunde/ }).click();
@@ -54,23 +76,14 @@ test("et månedsprodukt gjør fakturaen til en fast faktura", async ({
 
   await app.getByRole("button", { name: /Legg til fra produkter/ }).click();
   await app.getByRole("menuitem", { name: new RegExp(product) }).click();
-  const repeat = app.getByRole("checkbox", {
-    name: "Send denne fakturaen hver måned",
-  });
   await expect(repeat).toBeChecked();
   await expect(
     app.getByText(
       "Denne fakturaen gjelder oktober 2026. Kladden for november 2026 lages 05.11.2026"
     )
   ).toBeVisible();
-  expect(
-    (await new AxeBuilder({ page }).include(".enk-norge-page").analyze())
-      .violations
-  ).toEqual([]);
-  await page.screenshot({
-    path: info.outputPath("faktura-gjentas.png"),
-    fullPage: true,
-  });
+  expect.soft(await axe(page)).toEqual([]);
+  await page.screenshot({ path: info.outputPath("faktura-gjentas.png") });
 
   const [saved] = await Promise.all([
     page.waitForResponse(
@@ -84,6 +97,15 @@ test("et månedsprodukt gjør fakturaen til en fast faktura", async ({
   const { message } = await saved.json();
   expect(message.recurring).toBeTruthy();
   await expect(page).toHaveURL(/\/desk\/enk-norge\/bilag\//);
+  const sheet = app.getByRole("article", { name: "Bilaget" });
+  await expect(sheet.getByText(`${product} oktober 2026`)).toBeVisible();
+  await expect(app.getByText(/Første måned i den faste fakturaen/)).toBeVisible();
+  await app.getByRole("button", { name: "Bokfør", exact: true }).first().click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Bokfør", exact: true })
+    .click();
+  await expect(page.getByText("Bokført.", { exact: true })).toBeVisible();
 
   await page.goto("/desk/enk-norge/salg/faste");
   await expect(app.getByText("Faste inntekter per måned")).toBeVisible();
@@ -91,26 +113,43 @@ test("et månedsprodukt gjør fakturaen til en fast faktura", async ({
   await expect(page).toHaveURL(
     new RegExp(`/desk/enk-norge/salg/faste/${message.recurring}$`)
   );
-  await expect(app.getByText("Neste kladd lages 05.11.2026 for november 2026.")).toBeVisible();
-  await expect(app.getByText("oktober 2026")).toBeVisible();
-  await expect(app.getByText("Kladd").first()).toBeVisible();
-  expect(
-    (await new AxeBuilder({ page }).include(".enk-norge-page").analyze())
-      .violations
-  ).toEqual([]);
-  await page.screenshot({
-    path: info.outputPath("fast-faktura.png"),
-    fullPage: true,
-  });
+  await expect(
+    app.getByText("Neste kladd lages 05.11.2026 for november 2026.")
+  ).toBeVisible();
+  await expect(app.getByText("oktober 2026").first()).toBeVisible();
+  await expect(app.getByText("Ikke sendt").first()).toBeVisible();
+  expect.soft(await axe(page)).toEqual([]);
+  await page.screenshot({ path: info.outputPath("fast-faktura.png") });
 
-  await page.goto("/desk/enk-norge/rapporter?fane=salg");
+  // Ny pris på produktet: appen spør før den faste fakturaen får den.
+  await page.goto("/desk/enk-norge/produkter");
+  await app.getByRole("link", { name: new RegExp(product) }).first().click();
+  await app.getByRole("textbox", { name: "Pris uten MVA" }).fill("3000");
+  await app.getByRole("button", { name: "Lagre endringer" }).click();
+  await expect(
+    page.getByText(/faste fakturaer har en annen pris for dette produktet/)
+  ).toBeVisible();
+  await page
+    .locator(".modal:visible")
+    .getByRole("button", { name: /^(Ja|Yes)$/ })
+    .click();
+  await expect(page.getByText(/har fått ny pris/)).toBeVisible();
+  await page.goto(`/desk/enk-norge/salg/faste/${message.recurring}`);
+  await expect(
+    app.getByLabel("Pris per enhet", { exact: true }).first()
+  ).toHaveValue(/^3\s?000/);
+
+  await page.goto(
+    "/desk/enk-norge/rapporter?fane=salg&periode=egen&fra=2026-10-01&til=2026-10-31"
+  );
   await expect(
     app.getByRole("tab", { name: "Salg", selected: true })
   ).toBeVisible();
+  const by_product = app.getByRole("region", { name: "Per produkt" });
+  await expect(by_product.getByText(product)).toBeVisible();
   await expect(
-    app
-      .getByText("Ingen bokført salg i perioden")
-      .or(app.getByText("Salg uten MVA"))
+    app.getByRole("region", { name: "Per fast faktura" }).getByText(product)
   ).toBeVisible();
+  await page.screenshot({ path: info.outputPath("salgsrapport.png") });
   expect(errors).toEqual([]);
 });

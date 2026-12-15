@@ -13,6 +13,8 @@ En fast faktura startes fra fakturaskjemaet (`start_from_invoice`): fakturaen so
 periode, og avtalen lages i samme transaksjon, så natten ikke lager en ny faktura for samme måned.
 """
 
+import re
+
 import frappe
 from frappe.utils import add_days, add_months, cint, flt, getdate, today
 
@@ -155,9 +157,39 @@ def make_draft(config, period, posting):
 	return name
 
 
-def start_from_invoice(invoice, billing="Advance", title=None):
+def prepare_first_invoice(data, posting, billing):
+	"""Linjene fra skjemaet blir mal for den faste fakturaen, og første faktura får måneden fylt inn,
+	slik de neste får. Gir malen og navnet. Endrer `data.items` og `data.description`."""
+	if billing not in ("Advance", "Arrears"):
+		frappe.throw("Velg om fakturaen gjelder denne eller forrige måned.")
+	label = period_label(invoice_period(billing, posting))
+	rows = data.get("items")
+	if isinstance(rows, str):
+		rows = frappe.parse_json(rows)
+	if not rows:
+		rows = [dict(description=data.description, quantity=data.get("quantity", 1), unit_price=data.get("unit_price"))]
+		data.description = None
+	templates = []
+	for row in rows:
+		row = dict(row)
+		lines = (row.get("description") or "").strip().split("\n")
+		# Måneden brukeren skrev selv blir {periode}, så neste faktura ikke gjentar den.
+		lines = [re.sub(re.escape(label), "{periode}", line, flags=re.IGNORECASE) for line in lines]
+		monthly = row.get("product") and frappe.db.get_value("Item", row["product"], "enk_billing_interval") == "Month"
+		if monthly and not any("{periode}" in line for line in lines):
+			lines[0] = f"{lines[0]} {{periode}}"
+		templates.append(dict(row, description="\n".join(lines)))
+	title = re.sub(r"\s*\{periode\}\s*", " ", templates[0]["description"].split("\n")[0]).strip(" ,") if templates else ""
+	data["items"] = [dict(row, description=row["description"].replace("{periode}", label)) for row in templates]
+	if not (data.get("description") or "").strip() and title:
+		data["description"] = f"{title}, {label}"
+	return templates, title
+
+
+def start_from_invoice(invoice, billing="Advance", title=None, lines=None):
 	"""Gjør en fakturakladd til første periode i en ny fast faktura. Kalles i samme transaksjon som
-	kladden lagres, så avtalen og fakturaen enten lages sammen eller ikke i det hele tatt."""
+	kladden lagres, så avtalen og fakturaen enten lages sammen eller ikke i det hele tatt.
+	`lines` er malen fra `prepare_first_invoice`; uten den brukes fakturalinjene som de er."""
 	if invoice.get("enk_recurring_invoice"):
 		return invoice.enk_recurring_invoice
 	if billing not in ("Advance", "Arrears"):
@@ -187,6 +219,16 @@ def start_from_invoice(invoice, billing="Advance", title=None):
 			first_period=period,
 			items=[
 				dict(
+					product=row.get("product") or None,
+					description=row["description"],
+					quantity=flt(row.get("quantity", row.get("qty", 1))),
+					unit_price=flt(row.get("unit_price", row.get("rate")), 2),
+				)
+				for row in lines
+			]
+			if lines
+			else [
+				dict(
 					product=row.get("enk_product"),
 					description=row.description,
 					quantity=flt(row.qty),
@@ -197,7 +239,7 @@ def start_from_invoice(invoice, billing="Advance", title=None):
 		)
 	)
 	config.insert()
-	config.db_set({"last_period": period, "last_invoice": invoice.name})
+	config.db_set({"last_period": period, "last_invoice": invoice.name, "start_invoice": invoice.name})
 	frappe.db.set_value(
 		"Sales Invoice", invoice.name, {"enk_recurring_invoice": config.name, "enk_recurring_period": period}
 	)
@@ -277,9 +319,16 @@ def _history(config):
 		order_by="enk_recurring_period desc, creation desc",
 		limit_page_length=24,
 	)
+	from enk_norge.mailing import sent_info
+	from enk_norge.peppol import sent_info as ehf_sent
+
+	names = [row.name for row in rows]
+	mailed = sent_info("Sales Invoice", names)
+	ehf = ehf_sent(names)
 	return [
 		dict(
 			name=row.name,
+			sent_at=max(filter(None, [mailed.get(row.name, {}).get("sent_at"), ehf.get(row.name)]), default=None),
 			period=str(row.enk_recurring_period),
 			label=period_label(row.enk_recurring_period),
 			posting_date=str(row.posting_date),

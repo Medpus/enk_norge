@@ -401,16 +401,22 @@ def _summary(doc):
 
 		result["ehf"] = status_info(doc)
 		if doc.get("enk_recurring_invoice"):
-			result["recurring"] = dict(
-				name=doc.enk_recurring_invoice,
-				title=frappe.db.get_value("ENK Recurring Invoice", doc.enk_recurring_invoice, "title"),
+			title, start = frappe.db.get_value(
+				"ENK Recurring Invoice", doc.enk_recurring_invoice, ["title", "start_invoice"]
 			)
+			result["recurring"] = dict(name=doc.enk_recurring_invoice, title=title, first=start == doc.name)
 		ehf_sent = result["ehf"]["sent_at"] if result["ehf"]["status"] in DONE else None
 		result["sent_at"] = max(filter(None, [sent["sent_at"] if sent else None, ehf_sent]), default=None)
 		result["reminded_at"] = reminded["sent_at"] if reminded else None
 	if doc.doctype == "Purchase Invoice" and doc.docstatus == 1:
 		activated, allocated = _activation(doc)
-		result.update(activated_amount=str(activated), tax_pool_remaining=str(activated - allocated))
+		from enk_norge.year_end import SUPPORTED_INCOME_YEAR
+
+		result.update(
+			activated_amount=str(activated),
+			tax_pool_remaining=str(activated - allocated),
+			tax_pool_year_open=getdate(doc.posting_date).year == SUPPORTED_INCOME_YEAR,
+		)
 	if doc.doctype in ("Sales Invoice", "Purchase Invoice"):
 		result.update(
 			currency=doc.currency,
@@ -569,6 +575,12 @@ def add_to_tax_pool(name, saldo_group):
 	if remaining <= 0:
 		frappe.throw("Kjøpet ligger allerede i en saldogruppe.")
 	year = getdate(doc.posting_date).year
+	from enk_norge.year_end import SUPPORTED_INCOME_YEAR
+
+	if year != SUPPORTED_INCOME_YEAR:
+		frappe.throw(
+			f"Kjøpet er bokført som driftsmiddel. Det legges i saldogruppe når årsoppgjøret for {year} er åpnet i appen."
+		)
 	existing = frappe.db.get_value(
 		"ENK Tax Pool", {"company": doc.company, "income_year": year, "saldo_group": saldo_group}, "name"
 	)

@@ -122,6 +122,8 @@ def _ensure_rule_year(company, posting):
 	from enk_norge.norway_rules import RULE_YEARS
 	from enk_norge.setup import ensure_fiscal_year
 
+	if posting and posting.year > max(RULE_YEARS):
+		frappe.throw(f"Norske regler for {posting.year} er ikke verifisert ennå. Bilag kan føres til og med {max(RULE_YEARS)}.")
 	if posting and posting.year in RULE_YEARS:
 		ensure_fiscal_year(company, posting)
 
@@ -182,6 +184,14 @@ def create_sale(data):
 		"Exempt",
 	):
 		frappe.throw("Avgiftsbehandlingen støttes ikke for salg.")
+	recurring = data.get("recurring")
+	if isinstance(recurring, str):
+		recurring = frappe.parse_json(recurring)
+	if recurring:
+		from enk_norge.recurring import prepare_first_invoice
+
+		recurring = frappe._dict(recurring)
+		recurring.lines, recurring.default_title = prepare_first_invoice(data, posting, recurring.billing or "Advance")
 	lines = _sale_lines(data)
 	for line in lines:
 		if line["product"] and frappe.db.get_value("Item", line["product"], "enk_company") != data.company:
@@ -265,15 +275,13 @@ def create_sale(data):
 
 		attach_subscription_source(doc, data.subscription_source_file)
 	result = dict(doctype=doc.doctype, name=doc.name, reused=False)
-	recurring = data.get("recurring")
-	if isinstance(recurring, str):
-		recurring = frappe.parse_json(recurring)
-	if recurring:
+	if recurring and not doc.get("enk_recurring_invoice"):
 		from enk_norge.recurring import start_from_invoice
 
 		frappe.has_permission("ENK Recurring Invoice", "create", throw=True)
-		recurring = frappe._dict(recurring)
-		result["recurring"] = start_from_invoice(doc, recurring.billing or "Advance", recurring.title)
+		result["recurring"] = start_from_invoice(
+			doc, recurring.billing or "Advance", recurring.title or recurring.default_title, recurring.lines
+		)
 	return result
 
 

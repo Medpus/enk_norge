@@ -5,6 +5,7 @@ from __future__ import annotations
 import unittest
 from datetime import date
 from decimal import Decimal
+from unittest.mock import patch
 
 from enk_norge.deferrals import (
 	DeferralError,
@@ -149,9 +150,12 @@ class DeferralWorkflowTest(unittest.TestCase):
 		)
 
 	def test_full_refund_reverses_unearned_balance_after_credit_note(self):
+		from enk_norge import validation
 		from enk_norge.api import create_credit_note
 		from enk_norge.deferrals import create_revenue_recognition_draft
 
+		patch.object(validation, "today", return_value="2027-01-01").start()
+		self.addCleanup(patch.stopall)
 		invoice = self._subscription_invoice()
 		frappe.get_doc("Journal Entry", create_revenue_recognition_draft(self.company, invoice.name, "2026-12-31")["name"]).submit()
 		refund_proof = self._file("refusjon-abonnement.txt")

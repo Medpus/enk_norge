@@ -142,7 +142,10 @@ function totals_html(doc, is_invoice) {
 
 function guidance(doc, needs_receipt) {
 	let text = "";
-	if (doc.docstatus === 0 && doc.recurring) {
+	const future = doc.doctype === "Sales Invoice" && doc.docstatus === 0 && doc.posting_date > frappe.datetime.get_today();
+	if (doc.docstatus === 0 && doc.recurring?.first) {
+		text = __("Første måned i den faste fakturaen «{0}». Neste måned lages som kladd du kontrollerer.", [doc.recurring.title]);
+	} else if (doc.docstatus === 0 && doc.recurring) {
 		text = __("Laget automatisk fra den faste fakturaen «{0}». Kontroller den, og bokfør og send når alt stemmer.", [doc.recurring.title]);
 	} else if (doc.docstatus === 0) {
 		text = needs_receipt
@@ -166,6 +169,7 @@ function guidance(doc, needs_receipt) {
 			? __("Fakturaen er bokført. Send den til kunden på e-post, eller last ned PDF-en. Trykk «Merk som betalt» når pengene kommer inn.")
 			: __("Kjøpet er bokført. Trykk «Merk som betalt» når det er betalt.");
 	}
+	if (future) text += " " + __("Fakturadatoen er {0}. Du kan bokføre og sende den fra den dagen.", [user_date(doc.posting_date)]);
 	return text ? `<p class="enk-guidance">${esc(text)}</p>` : "";
 }
 
@@ -179,7 +183,7 @@ function next_steps(doc, needs_receipt) {
 	const posted_sale = doc.doctype === "Sales Invoice" && doc.docstatus === 1;
 	if (open && posted_sale && !doc.is_return && !doc.sent_at) primary.push({ key: doc.can_send === false ? "pdf" : "send" });
 	if (open) primary.push({ key: (doc.currency || "NOK") === "NOK" ? "mark-paid" : "bank-payment" });
-	if (doc.docstatus === 1 && Number(doc.tax_pool_remaining) > 0) (primary.length ? other : primary).push({ key: "tax-pool" });
+	if (doc.docstatus === 1 && Number(doc.tax_pool_remaining) > 0 && doc.tax_pool_year_open !== false) (primary.length ? other : primary).push({ key: "tax-pool" });
 	if (doc.edit || doc.hours_edit) other.push({ key: "edit" });
 	if (doc.doctype === "Sales Invoice" && !(primary.length && primary[0].key === "pdf")) other.push({ key: "pdf" });
 	if (posted_sale && !(primary.length && primary[0].key === "send")) other.push({ key: "send" });

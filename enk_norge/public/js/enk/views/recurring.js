@@ -14,6 +14,8 @@ const BILLING = () => [
 // Status for en faktura i historikken.
 function invoice_pill(row) {
 	if (row.docstatus === 0) return pill(__("Kladd"), "yellow");
+	// Bokført, men ikke sendt: kunden har ikke fått den. Det er det som er viktig å se.
+	if (!row.sent_at && row.status !== "Paid" && row.status !== "Credit Note Issued") return pill(__("Ikke sendt"), "orange");
 	const map = { Paid: [__("Betalt"), "green"], Overdue: [__("Forfalt"), "red"], "Partly Paid": [__("Delvis betalt"), "orange"], "Credit Note Issued": [__("Kreditert"), "gray"] };
 	const [label, color] = map[row.status] || [__("Ikke betalt"), "blue"];
 	return pill(label, color);

@@ -220,9 +220,15 @@ class RecurringTest(unittest.TestCase):
 		self.assertEqual(config.due_days, 14)
 		self.assertEqual(config.customer_reference, "Kari Fiktiv")
 		self.assertEqual(config.items[0].product, product["item_code"])
+		self.assertEqual(config.start_invoice, result["name"])
+		# Månedsproduktet får måneden i linjen, på første faktura som på de neste.
+		self.assertEqual(config.items[0].description, "Drift og overvåking {periode}")
+		self.assertEqual(config.title, "Drift og overvåking")
 		first = frappe.get_doc("Sales Invoice", result["name"])
 		self.assertEqual(first.enk_recurring_invoice, config.name)
 		self.assertEqual(first.items[0].enk_product, product["item_code"])
+		self.assertEqual(first.items[0].description, "Drift og overvåking mars 2026")
+		self.assertEqual(first.enk_delivery_description, "Drift og overvåking, mars 2026")
 		recurring.generate_all("2026-03-05")
 		recurring.generate_all("2026-03-31")
 		self.assertEqual([r.name for r in self.drafts(config)], [first.name])
@@ -232,6 +238,23 @@ class RecurringTest(unittest.TestCase):
 		april = frappe.get_doc("Sales Invoice", rows[1].name)
 		self.assertEqual(str(april.posting_date), "2026-04-05")
 		self.assertEqual(april.items[0].enk_product, product["item_code"])
+		self.assertEqual(april.items[0].description, "Drift og overvåking april 2026")
+		self.assertEqual(april.enk_delivery_description, "Drift og overvåking, april 2026")
+
+	def test_month_written_by_hand_or_as_placeholder_follows_the_month(self):
+		_product, result = self.sale_with_recurring(
+			items=[
+				dict(description="Support MARS 2026", quantity="1", unit_price="500"),
+				dict(description="Lagring {periode}\nInkluderer backup", quantity="1", unit_price="100"),
+			]
+		)
+		config = frappe.get_doc("ENK Recurring Invoice", result["recurring"])
+		self.assertEqual([row.description for row in config.items], ["Support {periode}", "Lagring {periode}\nInkluderer backup"])
+		first = frappe.get_doc("Sales Invoice", result["name"])
+		self.assertEqual([row.description for row in first.items], ["Support mars 2026", "Lagring mars 2026\nInkluderer backup"])
+		recurring.generate_all("2026-04-05")
+		april = frappe.get_doc("Sales Invoice", self.drafts(config)[1].name)
+		self.assertEqual(april.items[0].description, "Support april 2026")
 
 	def test_arrears_from_invoice_form_covers_previous_month(self):
 		_product, result = self.sale_with_recurring(posting="2026-04-03", billing="Arrears", due_date="2026-04-17")
@@ -311,6 +334,7 @@ class RecurringTest(unittest.TestCase):
 		product, result = self.sale_with_recurring()
 		frappe.get_doc("Sales Invoice", result["name"]).submit()
 		WorkflowsTest.sale(self, posting_date="2026-03-10", delivery_date="2026-03-10", due_date="2026-03-24", unit_price="1000").submit()
+		self.assertEqual(recurring.get_recurring(result["recurring"])["history"][0]["sent_at"], None)
 		data = reports.sales(self.company, "2026-03-01", "2026-03-31")
 		self.assertEqual(data["total"], "3500.00")
 		self.assertEqual(data["invoices"], 2)
@@ -319,3 +343,13 @@ class RecurringTest(unittest.TestCase):
 			[(row["key"], row["amount"]) for row in data["products"]], [(product["item_code"], "2500.00"), (None, "1000.00")]
 		)
 		self.assertEqual([row["amount"] for row in data["recurring"]], ["2500.00", "1000.00"])
+		# En kreditnota trekkes fra på den faste fakturaen den krediterer.
+		from enk_norge.api import create_credit_note
+
+		credit = create_credit_note("Sales Invoice", result["name"], "2026-03-20")
+		frappe.get_doc("Sales Invoice", credit["name"]).submit()
+		data = reports.sales(self.company, "2026-03-01", "2026-03-31")
+		self.assertEqual(data["total"], "1000.00")
+		by_agreement = {row["key"]: row["amount"] for row in data["recurring"]}
+		self.assertEqual(by_agreement[result["recurring"]], "0.00")
+		self.assertEqual(by_agreement[None], "1000.00")

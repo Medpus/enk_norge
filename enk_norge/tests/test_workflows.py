@@ -136,6 +136,12 @@ class WorkflowsTest(unittest.TestCase):
 		self.assertEqual(sum(r.credit for r in rows), 10000)
 
 	def test_2027_is_open_for_daily_bookkeeping_but_2028_is_not(self):
+		from unittest.mock import patch
+
+		from enk_norge import validation
+
+		patch.object(validation, "today", return_value="2028-02-01").start()
+		self.addCleanup(patch.stopall)
 		sale = self.sale(posting_date="2027-01-04", delivery_date="2027-01-04", due_date="2027-01-18")
 		sale.submit()
 		self.assertEqual(sale.docstatus, 1)
@@ -160,15 +166,44 @@ class WorkflowsTest(unittest.TestCase):
 			)["name"],
 		)
 		self.assertEqual(equipment.items[0].expense_account, self.settings.asset_account)
-		later = self.sale(posting_date="2028-01-04", delivery_date="2028-01-04", due_date="2028-01-18")
+		self.attach(equipment)
+		equipment.reload()
+		equipment.submit()
+		from enk_norge import documents
+
+		# Saldogruppen hører til årsoppgjøret, som ennå bare gjelder 2026.
+		self.assertFalse(documents.get_document(equipment.doctype, equipment.name)["tax_pool_year_open"])
+		with self.assertRaisesRegex(frappe.ValidationError, "årsoppgjøret for 2027"):
+			documents.add_to_tax_pool(equipment.name, "a")
 		with self.assertRaisesRegex(frappe.ValidationError, "ikke verifisert"):
-			later.submit()
+			self.sale(posting_date="2028-01-04", delivery_date="2028-01-04", due_date="2028-01-18")
 
 	def test_vat_threshold_counts_sales_in_2027(self):
+		from unittest.mock import patch
+
+		from enk_norge import validation
+
+		patch.object(validation, "today", return_value="2027-02-01").start()
+		self.addCleanup(patch.stopall)
 		self.sale(posting_date="2026-12-10", delivery_date="2026-12-10", unit_price="45000", due_date="2026-12-24").submit()
 		crossing = self.sale(posting_date="2027-01-04", delivery_date="2027-01-04", due_date="2027-01-18")
 		with self.assertRaisesRegex(frappe.ValidationError, "50 000"):
 			crossing.submit()
+
+	def test_invoice_is_not_posted_before_its_date(self):
+		from unittest.mock import patch
+
+		from enk_norge import validation
+
+		sale = self.sale(posting_date="2026-10-01", delivery_date="2026-10-01", due_date="2026-10-15")
+		with patch.object(validation, "today", return_value="2026-09-30"), self.assertRaisesRegex(
+			frappe.ValidationError, "01.10.2026"
+		):
+			sale.submit()
+		sale.reload()
+		with patch.object(validation, "today", return_value="2026-10-01"):
+			sale.submit()
+		self.assertEqual(sale.docstatus, 1)
 
 	def test_purchase_attachment_and_private_payment(self):
 		doc = self.purchase()

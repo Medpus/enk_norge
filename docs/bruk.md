@@ -265,7 +265,8 @@ periodiseringsbilag. Ved etterskudd kommer desember på fakturaen i januar; det 
 Under Salg → Faste fakturaer endrer du navn, kunde, kundens referanse, linjer, betalingsfrist,
 dag i måneden, første og siste måned. Skriv `{periode}` i en linje for å få med måneden, for
 eksempel «Drift {periode}». Fakturaen får teksten «<navn>, <måned år>». Listen viser faste
-inntekter per måned, og hver fast faktura viser fakturaene den har laget, med status.
+inntekter per måned, og hver fast faktura viser fakturaene den har laget, med status. «Ikke sendt»
+betyr at fakturaen er bokført, men verken sendt på e-post eller som EHF fra appen.
 
 Hver natt lages kladdene for perioder som har kommet. Kladden bokføres og sendes aldri av seg
 selv. Den står under kladder på Hjem, og bilaget sier hvilken fast faktura den kommer fra.
@@ -274,7 +275,8 @@ Du kan endre den som en vanlig kladd. Er kunden i Peppol, er «Bokfør og send E
 Hver måned lages én gang. Sletter du kladden, kommer den ikke tilbake; bruk «Lag kladd nå» på den
 faste fakturaen hvis du vil ha den igjen for neste periode. «Lag kladd nå» lager neste periode,
 høyst en måned fram. Ved forskudd får kladden fakturadato i måneden den gjelder, for eksempel
-1. januar når den lages i desember. Etterskudd kan lages når måneden er over. «Sett på pause»
+1. januar når den lages i desember. En faktura kan ikke bokføres før fakturadatoen, så den kladden
+venter til 1. januar. Etterskudd kan lages når måneden er over. «Sett på pause»
 stopper nye kladder, og «Siste måned» avslutter den faste fakturaen. Endringer gjelder kladder som
 lages etterpå. Har jobben stått, tas manglende måneder igjen ved neste kjøring.
 

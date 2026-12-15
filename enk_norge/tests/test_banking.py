@@ -2,6 +2,7 @@
 
 import unittest
 from datetime import date
+from unittest.mock import patch
 
 import frappe
 
@@ -153,8 +154,11 @@ class BankWorkflowTest(unittest.TestCase):
 
 
 	def test_december_income_is_not_repeated_when_paid_in_january(self):
+		from enk_norge import validation
 		from enk_norge.banking import create_payment
 
+		patch.object(validation, "today", return_value="2027-01-05").start()
+		self.addCleanup(patch.stopall)
 		invoice = self.workflows.sale(self, posting_date="2026-12-20", delivery_date="2026-12-20", due_date="2027-01-10")
 		invoice.submit()
 		payment = frappe.get_doc("Payment Entry", create_payment(
