@@ -202,6 +202,13 @@ tjenester.
   negativ marg hjelper ikke. Hurtigføringen på Timer bruker derfor `margin-top` per felt.
 - Den negative margen på `.enk-tabs` slår gjennom en vanlig blokkbeholder. Beholderen trenger
   `display: flow-root`, slik `.enk-tabs-gap` har.
+- Desks `desk.html` har ikke `viewport-fit=cover`. Uten den er `env(safe-area-inset-*)` 0 på
+  iPhone, og i hjemskjerm-appen havner fanelinjen under hjemlinjen. `enk_pwa.bundle.js` (app- og
+  web-include) legger den på og setter `theme-color`, som ellers er Frappes blå i statuslinjen.
+  Bruk `--enk-safe-*` i CSS, så testene kan late som de har en hjemlinje.
+- Frappe gjør dialogfoten klebrig nederst på skjermen. Sikker sone må derfor ligge i foten, ikke i
+  `.modal-content`. Escape lukker ikke en Frappe-dialog når et felt har fokus; bruk lukkeknappen
+  i tester.
 - Python-skript som starter Frappe direkte (`frappe.init`) må kjøres fra `sites/`. Frappe skriver
   logger til `../logs` relativt til arbeidsmappa og stopper med `FileNotFoundError` ellers.
 

@@ -137,6 +137,54 @@ test("Ny-menyen åpnes og lukkes med tastatur", async ({ page, context, isMobile
   expect(errors).toEqual([]);
 });
 
+// Hjemskjerm-appen på iPhone: viewport-fit=cover gir sikker sone nederst. Testen later som om
+// hjemlinjen tar 34px og sjekker at faner, Ny-knapp, dialogknapper og skjemafot står over den.
+test("bunnmenyen og knappene holder seg over hjemlinjen på mobil", async ({ page, context, isMobile }) => {
+  test.skip(!isMobile, "Gjelder fanelinjen på mobil.");
+  const errors = await open_app(page, context);
+  expect(await page.locator('meta[name="viewport"]').getAttribute("content")).toContain("viewport-fit=cover");
+  const status_matches_page = () => page.evaluate(() =>
+    document.querySelector('meta[name="theme-color"]').content === getComputedStyle(document.body).backgroundColor);
+  await expect.poll(status_matches_page, { message: "statuslinjen har sidens farge" }).toBe(true);
+
+  await page.evaluate(() => document.body.style.setProperty("--enk-safe-bottom", "34px"));
+  // Avstanden fra bunnen av skjermen til det laveste av elementene.
+  const lift = (selector) => page.evaluate((selector) => Math.min(...[...document.querySelectorAll(selector)]
+    .filter((el) => el.getClientRects().length)
+    .map((el) => window.innerHeight - el.getBoundingClientRect().bottom)), selector);
+  // iOS' egne faner slutter 8px ned i hjemlinjens sone.
+  await expect.poll(() => lift(".enk-bar-item > span:last-child")).toBeGreaterThanOrEqual(26);
+  expect(await lift(".enk-bar-new")).toBeGreaterThanOrEqual(26);
+
+  // Heltekortet rulles opp under statuslinjen. Det skal ikke farge den når den leses på nytt.
+  await expect(page.locator(".enk-hero-figure")).toBeVisible();
+  await page.evaluate(() => {
+    const hero = document.querySelector(".enk-hero");
+    hero.closest(".main-section").scrollTop += hero.getBoundingClientRect().top + 20;
+  });
+  const hero_on_top = () => page.evaluate(() =>
+    document.elementsFromPoint(innerWidth / 2, 1).some((el) => el.classList.contains("enk-hero")));
+  await page.locator(".enk-tabbar").getByRole("button", { name: "Ny" }).click();
+  const sheet = page.getByRole("dialog", { name: "Hva vil du lage?" });
+  await expect.poll(status_matches_page, { message: "statuslinjen dempes med arket" }).toBe(false);
+  await sheet.getByRole("button", { name: "Kunde", exact: true }).click();
+  const create = page.locator(".modal.show .modal-footer .btn-primary");
+  await expect(create).toBeVisible();
+  // Dialogen glir opp når den åpnes, så målingen venter til den står stille.
+  await expect.poll(() => lift(".modal.show .modal-footer .btn-primary")).toBeGreaterThanOrEqual(34);
+  await page.locator(".modal.show .btn-modal-close").click();
+  await expect(create).toBeHidden();
+  await expect.poll(hero_on_top, { message: "heltekortet ligger under statuslinjen" }).toBe(true);
+  await expect.poll(status_matches_page, { message: "statuslinjen har sidens farge etter dialogen" }).toBe(true);
+
+  await page.evaluate(() => frappe.set_route("enk-norge", "salg", "ny"));
+  await expect(page.locator(".enk-form-footer")).toBeVisible();
+  const clearance = await page.evaluate(() =>
+    document.querySelector(".enk-bar-new").getBoundingClientRect().top - document.querySelector(".enk-form-footer").getBoundingClientRect().bottom);
+  expect(clearance, "skjemafoten står over Ny-knappen").toBeGreaterThanOrEqual(4);
+  expect(errors).toEqual([]);
+});
+
 test("temavalget huskes og Hjem består tilgjengelighetssjekken i begge tema", async ({ page, context, isMobile }, info) => {
   const errors = await open_app(page, context);
   const switch_theme = (response) => new URL(response.url()).pathname.endsWith("switch_theme");

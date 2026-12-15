@@ -285,9 +285,11 @@ setup_wizard_requires = 'assets/enk_norge/js/enk_setup.js'
 
 jinja = {'methods': ['enk_norge.printing.enk_invoice_issuer', 'enk_norge.printing.enk_invoice_buyer', 'enk_norge.printing.enk_invoice_timesheet', 'enk_norge.printing.enk_format_number']}
 
-app_include_js = ['/assets/enk_norge/js/enk_actions.js']
+app_include_js = ['/assets/enk_norge/js/enk_actions.js', 'enk_pwa.bundle.js']
 # Innloggingssiden får ENK-uttrykket. Reglene i fila gjelder bare /login.
 web_include_css = "enk_login.bundle.css"
+# Statuslinje og sikre kanter i hjemskjerm-appen, også på innloggingssiden.
+web_include_js = 'enk_pwa.bundle.js'
 
 doctype_js = {
 	'Sales Invoice': 'public/js/invoice.js',

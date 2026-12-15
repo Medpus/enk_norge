@@ -924,6 +924,16 @@ body.enk-shell :is(.enk-norge-page, .modal) .btn:is(.enk-line-remove, .enk-jl-re
 	margin-top: 0;
 }
 
+/* Uten overskrift over seg skal første felt i dialogen stå rett under tittelen. Panelet er ett
+   HTML-felt, så Frappes luft over seksjonen trengs ikke heller. */
+.enk-panel-dialog .enk-form-section:first-child > .enk-form-grid:first-child {
+	margin-top: 0;
+}
+
+.enk-panel-dialog .modal-body .section-body {
+	padding-top: 0;
+}
+
 /* Feltene har ingen marg nederst, så seksjonene i en dialog trenger egen luft mellom seg. */
 .enk-panel-dialog .enk-form-section + .enk-form-section,
 .enk-panel-dialog .enk-form-section + .enk-advanced {

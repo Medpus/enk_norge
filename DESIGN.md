@@ -74,7 +74,7 @@ spacing:
   page-x-mobile: "16px"
 layout:
   rail: "248px"
-  tabbar: "76px"
+  tabbar: "58px + sikker sone"
   content-max: "1080px"
 components:
   button-primary:
@@ -136,7 +136,7 @@ ENK Norge har sin egen flate. Når ENK-siden er åpen, skjules Desks sidemeny, t
 Uttrykket er varmt og lett å lese: lys sandbakgrunn, hvite kort med store hjørner, kraftig skrift i overskrifter og tall, og en grønn hovedfarge for handlinger. Gult og blått er tonefarger for snarveier og oppgaver. Mørkt tema har de samme rollene med egne verdier.
 
 **Key Characteristics:**
-- Eget skall: sidemeny 248px på PC, fanelinje 76px nederst under 768px, og ark for «Ny» og «Mer».
+- Eget skall: sidemeny 248px på PC, fanelinje nederst under 768px, og ark for «Ny» og «Mer».
 - Lyst, mørkt og automatisk tema, valgt i menyen og lagret per bruker.
 - Figtree Variable i hele flaten, med vekt 800 på sidetitler, seksjonstitler og nøkkeltall.
 - Kort med 20px hjørner og 1px ramme. Skygge bare på lag som ligger over siden.
@@ -210,6 +210,15 @@ Inntekt og kostnad (`--enk-income`, `--enk-expense`) har egne verdier per tema. 
 - **Bilag:** arket til venstre og en sidekolonne med status, neste steg i full bredde, andre handlinger, vedlegg og «Åpne i ERPNext». På mobil kommer status og neste steg over arket.
 - **Skjema:** fullside med felt i to kolonner og en flytende bunnlinje med Avbryt og lagre. Bunnlinjen er like bred som skjemaet.
 
+### Hjemskjerm-appen
+
+ENK-flaten brukes også som app lagt til på hjemskjermen. `enk_pwa.bundle.js` legger `viewport-fit=cover` på Desks viewport, så iPhone gir sikker sone (`--enk-safe-bottom`, `--enk-safe-left`, `--enk-safe-right`). Uten den er sonen 0 og fanelinjen havner under hjemlinjen.
+
+- Fanelinjen er 58px over en bunnluft som går 8px ned i hjemlinjens sone, slik iOS' egne faner gjør, og som er minst 6px uten sikker sone. Ny-knappen er 56px og stikker 18px over linjen (`--enk-fab-rise`).
+- Ark, dialogføtter og den klebrige skjemafoten holder knappene minst 8px over hjemlinjen. Skjemafoten og meldinger nederst holder seg over Ny-knappen.
+- Statuslinjen (`theme-color`) får sidens bakgrunn, ikke innholdet som er rullet opp under den. Ark, bakteppe og dialoger som ligger fast øverst, demper eller farger den. Frappes egen blå brukes ikke.
+- Liggende telefon: sidemenyen og innholdet holder seg innenfor kameraøya og hjemlinjen.
+
 ### Rytme
 
 Blokkene i sidekolonnen har ingen ytre marg selv. Avstanden settes ett sted (`enk_base.bundle.css`) for direkte barn av `.enk-norge-page` og av innpakninger med `.enk-stack`:
@@ -250,13 +259,13 @@ Kort, lister, nøkkeltall, tomtilstand og bunnlinjen har 20px hjørner. Dialoger
 44px, svakt nedsenket fyll (`--enk-surface-2`), 1px ramme og 12px hjørner. Fokus gir grønn ramme og 3px grønn ring. Etikett over feltet, påkrevd-stjerne i rødt, hjelpetekst under. Datoer er tekstfelt i norsk format. Søkefelt har lupe.
 
 ### Dialogs
-Desks dialoger får kortstilen: ingen skillelinjer i hode og fot, tittel 18px/800, 24px hjørner. På mobil kommer de nedenfra som ark.
+Desks dialoger får kortstilen: ingen skillelinjer i hode og fot, tittel 18px/800, 24px hjørner. På mobil kommer de nedenfra som ark. Første felt står 24px under tittelen.
 
 ### Task List
 Hvert punkt i «Venter på deg» er et kort med tittel, forklaring og en handlingspille («Bokfør», «Legg ved», «Se over»). Pillen har tone etter hva som haster.
 
 ### Form Footer
-Flytende kort som klistrer seg 16px over bunnen, med merknad til venstre og Avbryt pluss lagre til høyre.
+Flytende kort som klistrer seg 16px over bunnen, med merknad til venstre og Avbryt pluss lagre til høyre. På mobil står det 8px over Ny-knappen i fanelinjen.
 
 ## Do's and Don'ts
 

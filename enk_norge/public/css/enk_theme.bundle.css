@@ -54,6 +54,7 @@ body.enk-shell {
 	--enk-expense: #e0783a;
 	--enk-pop: 0 12px 32px rgba(28, 36, 32, 0.16);
 	--enk-raise: 0 1px 2px rgba(28, 36, 32, 0.08);
+	--enk-fab-shadow: 0 6px 16px rgba(31, 107, 79, 0.35);
 	--enk-chip-on: #1c2420;
 	--enk-chip-on-ink: #f6f3ec;
 	--enk-segment-on: #ffffff;
@@ -63,7 +64,15 @@ body.enk-shell {
 	--enk-radius-card: 20px;
 	--enk-radius-control: 14px;
 	--enk-rail: 248px;
-	--enk-tabbar: 76px;
+	--enk-tabbar: 58px;
+	/* Sikker sone på iPhone. Den er 0 uten viewport-fit=cover (se enk_pwa.bundle.js). */
+	--enk-safe-bottom: env(safe-area-inset-bottom, 0px);
+	--enk-safe-left: env(safe-area-inset-left, 0px);
+	--enk-safe-right: env(safe-area-inset-right, 0px);
+	/* Fanelinjen går 8px ned i hjemlinjens sone, slik iOS' egne faner gjør, og har minst 6px luft. */
+	--enk-tabbar-pad: max(calc(var(--enk-safe-bottom) - 8px), 6px);
+	--enk-tabbar-height: calc(var(--enk-tabbar) + var(--enk-tabbar-pad));
+	--enk-fab-rise: 18px;
 	--enk-search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2359625d' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
 }
 
@@ -100,6 +109,7 @@ html[data-theme="dark"] body.enk-shell {
 	--enk-expense: #e89a62;
 	--enk-pop: 0 12px 32px rgba(0, 0, 0, 0.5);
 	--enk-raise: 0 1px 2px rgba(0, 0, 0, 0.3);
+	--enk-fab-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
 	--enk-chip-on: #1f3a2e;
 	--enk-chip-on-ink: #9edbbd;
 	--enk-segment-on: #3a3833;
@@ -199,9 +209,9 @@ body.enk-shell .enk-shell-frame {
 	position: fixed;
 	z-index: 1020;
 	inset: 0 auto 0 0;
-	width: var(--enk-rail);
+	width: calc(var(--enk-rail) + var(--enk-safe-left));
 	box-sizing: border-box;
-	padding: 20px 14px 16px;
+	padding: 20px 14px calc(16px + var(--enk-safe-bottom)) calc(14px + var(--enk-safe-left));
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
@@ -406,7 +416,7 @@ a.enk-nav-item[aria-current="page"] .enk-nav-icon {
 	position: fixed;
 	z-index: 1040;
 	top: 72px;
-	left: calc(var(--enk-rail) - 6px);
+	left: calc(var(--enk-rail) + var(--enk-safe-left) - 6px);
 	width: 400px;
 	max-height: calc(100vh - 96px);
 	overflow-y: auto;
@@ -542,7 +552,8 @@ a.enk-nav-item[aria-current="page"] .enk-nav-icon {
 
 @media (min-width: 768px) {
 	body.enk-shell .main-section {
-		padding-left: var(--enk-rail);
+		padding-right: var(--enk-safe-right);
+		padding-left: calc(var(--enk-rail) + var(--enk-safe-left));
 	}
 }
 
@@ -552,16 +563,16 @@ a.enk-nav-item[aria-current="page"] .enk-nav-icon {
 	}
 
 	body.enk-shell .main-section {
-		padding-bottom: calc(var(--enk-tabbar) + env(safe-area-inset-bottom, 0px));
+		padding-bottom: var(--enk-tabbar-height);
 	}
 
 	.enk-tabbar {
 		position: fixed;
 		z-index: 1020;
 		inset: auto 0 0 0;
-		height: calc(var(--enk-tabbar) + env(safe-area-inset-bottom, 0px));
+		height: var(--enk-tabbar-height);
 		box-sizing: border-box;
-		padding: 6px 8px env(safe-area-inset-bottom, 0px);
+		padding: 0 calc(8px + var(--enk-safe-right)) var(--enk-tabbar-pad) calc(8px + var(--enk-safe-left));
 		display: grid;
 		grid-template-columns: repeat(5, minmax(0, 1fr));
 		align-items: center;
@@ -575,7 +586,7 @@ a.enk-nav-item[aria-current="page"] .enk-nav-icon {
 		align-items: center;
 		justify-content: center;
 		gap: 2px;
-		min-height: 52px;
+		min-height: 50px;
 		border: 0;
 		border-radius: 12px;
 		background: transparent;
@@ -595,18 +606,20 @@ a.enk-nav-item[aria-current="page"] .enk-nav-icon {
 		font-weight: 800;
 	}
 
+	/* Ny-knappen er hevet over fanelinjen. */
 	.enk-bar-new {
+		align-self: start;
 		justify-self: center;
-		width: 58px;
-		height: 58px;
-		margin-top: -26px;
+		width: 56px;
+		height: 56px;
+		margin-top: calc(-1 * var(--enk-fab-rise));
 		border: 0;
 		border-radius: 20px;
 		background: var(--enk-accent);
 		color: var(--enk-on-accent);
 		display: grid;
 		place-items: center;
-		box-shadow: 0 6px 16px rgba(31, 107, 79, 0.35);
+		box-shadow: var(--enk-fab-shadow);
 	}
 
 	.enk-shell-sheet-backdrop {
@@ -619,7 +632,7 @@ a.enk-nav-item[aria-current="page"] .enk-nav-icon {
 		left: 0;
 		width: auto;
 		max-height: 86vh;
-		padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+		padding: 18px 16px max(20px, calc(var(--enk-safe-bottom) + 8px));
 		border-radius: 24px 24px 0 0;
 		border-width: 1px 0 0;
 	}
@@ -826,7 +839,12 @@ body.enk-shell .modal-footer > * {
 	body.enk-shell .modal-content {
 		width: 100%;
 		border-radius: 24px 24px 0 0;
-		padding-bottom: env(safe-area-inset-bottom, 0px);
+		padding-bottom: var(--enk-safe-bottom);
+	}
+
+	/* Frappe gjør foten klebrig nederst på skjermen. Da må den selv holde knappene over hjemlinjen. */
+	body.enk-shell .modal-content:has(> .modal-footer:not(.hide)) {
+		padding-bottom: 0;
 	}
 
 	body.enk-shell .modal-header {
@@ -838,6 +856,22 @@ body.enk-shell .modal-footer > * {
 	}
 
 	body.enk-shell .modal-footer {
-		padding: 8px 16px 16px;
+		padding: 8px 16px max(16px, calc(var(--enk-safe-bottom) + 8px));
+	}
+
+	/* Den klebrige skjemafoten holder seg over Ny-knappen, som stikker opp av fanelinjen. */
+	body.enk-shell .enk-form-footer {
+		bottom: calc(var(--enk-fab-rise) + 8px);
+	}
+
+	/* Meldinger nederst legger seg over fanelinjen og Ny-knappen, ikke oppå dem. */
+	body.enk-shell #alert-container {
+		right: 12px;
+		bottom: calc(var(--enk-tabbar-height) + var(--enk-fab-rise) + 8px);
+		left: 12px;
+	}
+
+	body.enk-shell #alert-container .desk-alert {
+		width: auto;
 	}
 }

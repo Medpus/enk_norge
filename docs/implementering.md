@@ -105,6 +105,15 @@ på 1400, 768 og 390 piksler, og ingen kuttes. En timefaktura-kladd og et deakti
 lagt inn for å se fanen «På fakturakladd» og statuskolonnen i Produkter.
 `shell.spec.mjs` måler nå avstanden mellom blokkene og sperringen på hver seksjon, på PC og mobil.
 
+Hjemskjerm-appen på iPhone ble prøvd 2026-12-15 i Chromium med iPhone 15-mål (393x793, skjermen
+minus statuslinjen) og en sikker sone på 34px nederst, siden Chromium ikke har hjemlinje. Fanene,
+Ny-knappen, Ny- og Mer-arket, dialogen for ny kunde, skjemafoten på ny faktura og meldinger nederst
+ble sett i lyst og mørkt tema, og liggende telefon med 59px på sidene. `shell.spec.mjs` sjekker
+`viewport-fit=cover`, statuslinjens farge, også etter at innhold er rullet opp under den, og
+avstandene til hjemlinjen på mobil. Testen feilet før rettingen. Det er ikke prøvd på en ekte
+iPhone; hvordan iOS farger statuslinjen fra `theme-color` i hjemskjerm-appen er ikke sett med
+egne øyne.
+
 Ekte e-postsending er ikke prøvd. Testene erstatter selve utsendingen og e-postkontoen med
 mocks, så oppsett av en utgående e-postkonto, SMTP, levering og avvisning hos en mottaker er
 uprøvd. Omleggingen

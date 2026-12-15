@@ -199,6 +199,8 @@ export class EnkShell {
 		this.root.find(".enk-shell-sheet-backdrop").prop("hidden", false);
 		$(opener).attr("aria-expanded", "true");
 		sheet.find("button, a").first().trigger("focus");
+		// enk_pwa.bundle.js demper statuslinjen sammen med bakteppet.
+		document.dispatchEvent(new Event("enk-sheet"));
 	}
 
 	close_sheet() {
@@ -207,5 +209,6 @@ export class EnkShell {
 		sheet.prop("hidden", true).empty();
 		this.root.find(".enk-shell-sheet-backdrop").prop("hidden", true);
 		$(this.opener).attr("aria-expanded", "false").trigger("focus");
+		document.dispatchEvent(new Event("enk-sheet"));
 	}
 }
