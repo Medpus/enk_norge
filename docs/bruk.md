@@ -87,8 +87,12 @@ Foretakets egen adresse, telefon og e-post retter du under Foretak.
 ### Produkter
 
 Et produkt er en tjeneste eller vare med navn, pris uten MVA og enhet. Velger du produktet på
-en tilbudslinje, fylles beskrivelse og pris inn, og du kan endre dem på linjen. Produkter du
-ikke bruker mer, kan deaktiveres. De vises da ikke i nye tilbud.
+en faktura- eller tilbudslinje, fylles beskrivelse og pris inn, og du kan endre dem på linjen.
+Linjen husker produktet, så salget kan rapporteres per produkt. «Faktureres» er enten ved behov
+eller hver måned. Et produkt som faktureres hver måned, for eksempel drift, har pris per måned
+og slår på «Gjenta hver måned» når du velger det på en faktura. Endrer du prisen på et slikt
+produkt, spør appen om de aktive faste fakturaene skal få den nye prisen fra neste kladd. Produkter
+du ikke bruker mer, kan deaktiveres. De vises da ikke i nye tilbud.
 
 ### Prosjekter
 
@@ -246,21 +250,33 @@ bokføres i et ENK-regnskap.
 
 ## Faste fakturaer
 
-En fast faktura går ut hver måned med samme kunde og linjer, for eksempel drift. Du setter den
-opp under Salg → Faste fakturaer, eller med «Gjør til fast faktura» fra en eksisterende faktura.
-Den har navn, kunde, kundens referanse, linjer, betalingsfrist og hvilken dag i måneden (1 til
-28) kladden skal lages. «Fakturerer for» er enten måneden kladden lages i (forskudd) eller
-forrige måned (etterskudd). Skriv `{periode}` i en linje for å få med måneden, for eksempel
-«Drift {periode}». Fakturaen får teksten «<navn>, <måned år>».
+En fast faktura går ut hver måned med samme kunde og linjer, for eksempel drift. Du starter den
+i «Ny faktura»: kryss av for «Send denne fakturaen hver måned» under «Gjenta hver måned», eller
+velg et produkt som faktureres hver måned. Fakturaen du lager blir første måned. Neste måned
+lages på samme dag i måneden (høyst den 28.). En faktura som allerede er sendt, gjøres om med
+«Gjør til fast faktura»; da starter den faste fakturaen måneden etter.
+
+«Fakturaen gjelder» er enten måneden fakturadatoen er i (forskudd) eller forrige måned
+(etterskudd). Fakturadatoen ligger dermed i måneden tjenesten gjelder ved forskudd, og i måneden
+etter ved etterskudd. Ved forskudd havner inntekten i riktig måned og riktig år uten egne
+periodiseringsbilag. Ved etterskudd kommer desember på fakturaen i januar; det må tas med i
+årsoppgjøret som opptjent, ikke fakturert inntekt.
+
+Under Salg → Faste fakturaer endrer du navn, kunde, kundens referanse, linjer, betalingsfrist,
+dag i måneden, første og siste måned. Skriv `{periode}` i en linje for å få med måneden, for
+eksempel «Drift {periode}». Fakturaen får teksten «<navn>, <måned år>». Listen viser faste
+inntekter per måned, og hver fast faktura viser fakturaene den har laget, med status.
 
 Hver natt lages kladdene for perioder som har kommet. Kladden bokføres og sendes aldri av seg
 selv. Den står under kladder på Hjem, og bilaget sier hvilken fast faktura den kommer fra.
 Du kan endre den som en vanlig kladd. Er kunden i Peppol, er «Bokfør og send EHF» hovedknappen.
 
 Hver måned lages én gang. Sletter du kladden, kommer den ikke tilbake; bruk «Lag kladd nå» på den
-faste fakturaen hvis du vil ha den igjen for neste periode. «Lag kladd nå» lager neste periode
-med dagens dato, høyst en måned fram. «Sett på pause» stopper nye kladder. Endringer gjelder
-kladder som lages etterpå. Har jobben stått, tas manglende måneder igjen ved neste kjøring.
+faste fakturaen hvis du vil ha den igjen for neste periode. «Lag kladd nå» lager neste periode,
+høyst en måned fram. Ved forskudd får kladden fakturadato i måneden den gjelder, for eksempel
+1. januar når den lages i desember. Etterskudd kan lages når måneden er over. «Sett på pause»
+stopper nye kladder, og «Siste måned» avslutter den faste fakturaen. Endringer gjelder kladder som
+lages etterpå. Har jobben stått, tas manglende måneder igjen ved neste kjøring.
 
 ## Kjøp og utgifter
 
@@ -383,8 +399,9 @@ Gebyret gjelder gebyr uten MVA. Får du faktura med MVA for tjenesten, føres de
 
 ## Rapporter
 
-Rapporter har sju faner: Resultat, Balanse, Saldobalanse, Hovedbok, Bilagsjournal,
-Kundereskontro og Leverandørreskontro. Velg perioden: denne måneden, forrige måned, kvartal,
+Rapporter har åtte faner: Resultat, Salg, Balanse, Saldobalanse, Hovedbok, Bilagsjournal,
+Kundereskontro og Leverandørreskontro. Salg viser bokført salg uten MVA per kunde, per produkt og
+per fast faktura, med kreditnotaer trukket fra. Velg perioden: denne måneden, forrige måned, kvartal,
 i år eller egendefinert. Resultat og balanse kan sammenlignes med i fjor. I hovedboken går du
 fra en konto til bilagene bak tallene. Reskontroene viser åpne poster fordelt på forfallsalder.
 Rapportene kan skrives ut, og tabellene kan lastes ned som CSV.

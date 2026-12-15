@@ -1,11 +1,28 @@
 // Fullt fakturaskjema: salg/ny og salg/<navn>/rediger. Lagrer kladd via api.create_sale.
 import { error_state, page_header, skeleton_rows, state_block } from "../components.js";
 import { advanced, check_fields, field, file_picker, form_section, InvoiceLines } from "../forms.js";
-import { esc, format_money } from "../format.js";
+import { esc, format_money, user_date } from "../format.js";
 import { check_currency, currency_fields, due_buttons, footer, form_page, has_projects, tax_fields, today, treatment_rate } from "./common.js";
 import { render_hours_invoice_form } from "./hours_invoice.js";
 import { open_panel } from "./panel.js";
 import { open_customer_panel } from "./party.js";
+
+const REPEAT_BILLING = () => [
+	{ label: __("Måneden fakturadatoen er i (forskudd)"), value: "Advance" },
+	{ label: __("Forrige måned (etterskudd)"), value: "Arrears" },
+];
+
+// «mars 2027» for første dag i måneden `offset` måneder etter datoen.
+function month_label(iso, offset = 0) {
+	const [year, month] = iso.split("-").map(Number);
+	return new Date(year, month - 1 + offset, 1).toLocaleDateString("nb-NO", { month: "long", year: "numeric" });
+}
+
+function month_day(iso, offset, day) {
+	const [year, month] = iso.split("-").map(Number);
+	const date = new Date(year, month - 1 + offset, day);
+	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
 
 const PAYMENT = () => [
 	{ label: __("Ikke betalt ennå (vanlig faktura)"), value: "Unpaid" },
@@ -107,6 +124,13 @@ export async function render_sale_form(app, name = null) {
 	const lines = new InvoiceLines(lines_box, () => registered, ({ gross }) => bar.set_note(gross ? __("Å betale {0}", [format_money(gross, lines.currency)]) : ""), {
 		products: () => frappe.call({ method: "enk_norge.products.list_products", args: { company } }).then((response) => response.message),
 		save_product: (line, done) => open_product_panel(company, line, done),
+		on_product: (product) => {
+			if (product.interval !== "Month" || edit?.recurring || repeat.get()) return;
+			repeat.set(1);
+			repeat_section.open();
+			refresh();
+			frappe.show_alert({ message: __("{0} faktureres hver måned, så fakturaen gjentas. Du kan slå det av under «Gjenta hver måned».", [product.name]), indicator: "blue" });
+		},
 	});
 	if (edit) lines.fill(edit.items);
 
@@ -130,6 +154,21 @@ export async function render_sale_form(app, name = null) {
 	const defer_section = advanced({ title: __("Abonnement og periodisering"), open: Boolean(edit?.defer_revenue) });
 	defer_section.body.append(defer.el, start.el, end.el, source.el);
 
+	// Gjenta: fakturaen blir første måned i en fast faktura. Neste måneder lages som kladd.
+	const repeat = field({ type: "check", name: "repeat", label: __("Send denne fakturaen hver måned"), value: 0, help: __("For drift, lisenser og annet som faktureres likt hver måned.") });
+	repeat.el.addClass("is-wide");
+	const repeat_billing = field({ type: "select", name: "repeat_billing", label: __("Fakturaen gjelder"), options: REPEAT_BILLING(), value: "Advance" });
+	const repeat_note = $(`<p class="enk-section-text is-wide" aria-live="polite"></p>`);
+	const repeat_section = advanced({ title: __("Gjenta hver måned"), open: Boolean(edit?.recurring) || app.query().get("gjenta") === "1" });
+	if (edit?.recurring) {
+		const label = edit.recurring.period ? month_label(edit.recurring.period) : "";
+		repeat_section.body.append($(`<p class="enk-section-text is-wide"></p>`).text(__("Kladden er laget fra den faste fakturaen «{0}» for {1}. Endringer her gjelder bare denne fakturaen.", [edit.recurring.title, label])),
+			$(`<div class="is-wide"><button type="button" class="btn btn-default btn-sm">${esc(__("Åpne den faste fakturaen"))}</button></div>`).on("click", "button", () => app.go(["salg", "faste", edit.recurring.name])));
+	} else {
+		repeat_section.body.append(repeat.el, repeat_billing.el, repeat_note);
+		if (app.query().get("gjenta") === "1") repeat.set(1);
+	}
+
 	// Avansert: betaling, referanse og prosjekt
 	const payment = field({ type: "select", name: "payment_method", label: __("Betaling"), options: PAYMENT(), value: edit?.payment_method || "Unpaid", help: __("Velg «Betalt med ...» for kontantsalg. Betalingen bokføres sammen med fakturaen. Bare i NOK.") });
 	payment.el.addClass("is-wide");
@@ -145,7 +184,7 @@ export async function render_sale_form(app, name = null) {
 		});
 	});
 
-	root.append(who.el, dates.el, lines_section.el, tax_section.el, defer_section.el, other_section.el, bar.el);
+	root.append(who.el, dates.el, lines_section.el, repeat_section.el, tax_section.el, defer_section.el, other_section.el, bar.el);
 
 	function refresh() {
 		const treatment_value = tax.treatment.get();
@@ -156,8 +195,22 @@ export async function render_sale_form(app, name = null) {
 		const unpaid = payment.get() === "Unpaid";
 		due.show(unpaid);
 		buttons.el.prop("hidden", !unpaid);
+		const repeating = Boolean(repeat.get()) && !edit?.recurring;
+		repeat_billing.show(repeating);
+		repeat_note.prop("hidden", !repeating);
+		const date = posting.get();
+		if (repeating && date) {
+			const advance = repeat_billing.get() === "Advance";
+			const day = Math.min(Number(date.slice(8, 10)), 28);
+			// Neste periode lages på samme dag måneden etter. Etterskudd gjelder måneden før.
+			repeat_note.text(__("Denne fakturaen gjelder {0}. Kladden for {1} lages {2}, og du kontrollerer og sender den selv.", [
+				month_label(date, advance ? 0 : -1),
+				month_label(date, advance ? 1 : 0),
+				user_date(month_day(date, 1, day)),
+			]));
+		}
 	}
-	for (const item of [tax.treatment, defer, payment, ...fx.fields]) item.onchange(refresh);
+	for (const item of [tax.treatment, defer, payment, repeat, repeat_billing, posting, ...fx.fields]) item.onchange(refresh);
 	refresh();
 	if (edit?.customer) customer.set(edit.customer);
 	has_projects(company).then((found) => project.show(found));
@@ -228,6 +281,7 @@ export async function render_sale_form(app, name = null) {
 			...currency,
 			...subscription_values,
 			...(name ? { draft: name } : {}),
+			...(repeat.get() && !edit?.recurring ? { recurring: { billing: repeat_billing.get() } } : {}),
 		};
 		busy = true;
 		bar.set_busy(true);
@@ -235,6 +289,7 @@ export async function render_sale_form(app, name = null) {
 			const response = await frappe.call({ method: "enk_norge.api.create_sale", args: { data }, freeze: true, freeze_message: __("Lagrer kladd") });
 			if (!guard()) return;
 			if (response.message.reused) frappe.show_alert({ message: __("Bilaget fantes allerede. Viser det eksisterende."), indicator: "blue" });
+			if (response.message.recurring) frappe.show_alert({ message: __("Fast faktura er startet. Neste måned kommer som kladd du godkjenner."), indicator: "green" });
 			app.open_document(response.message.doctype, response.message.name);
 		} catch (error) {
 			// Serveren har vist feilmeldingen.

@@ -314,7 +314,8 @@ export function form_footer({ actions, note = "" }) {
 // Fakturalinjer. Frappes tabellfelt blir for trangt på mobil, så vi tegner linjene selv.
 // registered: () => boolean, gir om foretaket er MVA-registrert (25 % MVA vises da i summen).
 // on_change: kalles med { net, vat, gross } hver gang noe endres.
-// options.products: () => Promise<[{ name, description, price }]> gir produktlisten til «Legg til fra produkter».
+// options.products: () => Promise<[{ item_code, name, description, price, interval }]> gir produktlisten til «Legg til fra produkter».
+// options.on_product(product) kalles når en linje fylles fra et produkt. Linjen husker produktet i values().
 // options.save_product({ description, unit_price }, ferdig(produkt)) lar brukeren lagre en linje som produkt.
 // options.optional: tomme linjer er lov, og values() gir da en tom liste.
 // set_context({ rate, currency }) bytter MVA-sats (prosent) og valuta i summen.
@@ -360,7 +361,7 @@ export class InvoiceLines {
 		const menu = holder.find(".enk-products-menu").empty();
 		this.products.forEach((product, index) => {
 			$(`<button type="button" class="dropdown-item enk-product-item" role="menuitem" data-index="${index}">
-				<span>${esc(product.name)}</span><span class="enk-muted">${esc(format_money(product.price))}</span></button>`).appendTo(menu);
+				<span>${esc(product.name)}</span><span class="enk-muted">${esc(product.interval === "Month" ? __("{0} per måned", [format_money(product.price)]) : format_money(product.price))}</span></button>`).appendTo(menu);
 		});
 		menu.off("click").on("click", ".enk-product-item", (event) => this.use_product(this.products[Number($(event.currentTarget).attr("data-index"))]));
 		this.rows.children().each((_, el) => this.refresh_row($(el)));
@@ -374,8 +375,10 @@ export class InvoiceLines {
 		}
 		row.find(".enk-line-desc").val(product.description || product.name).trigger("input");
 		row.find(".enk-line-rate").val(format_plain(num(product.price)));
+		row.attr("data-product", product.item_code || "");
 		this.update();
 		row.find(".enk-line-qty").trigger("focus").trigger("select");
+		this.options.on_product?.(product);
 	}
 
 	add(focus) {
@@ -394,13 +397,14 @@ export class InvoiceLines {
 		});
 		row.find(".enk-line-remove").on("click", () => {
 			if (this.rows.children().length > 1) row.remove();
-			else row.find("textarea, .enk-line-rate").val("");
+			else row.removeAttr("data-product").find("textarea, .enk-line-rate").val("");
 			this.update();
 		});
 		row.find(".enk-line-save-product").on("click", () => {
 			const description = row.find(".enk-line-desc").val().trim();
 			const price = this.parse(row.find(".enk-line-rate").val());
 			this.options.save_product?.({ description, unit_price: price }, (product) => {
+				row.attr("data-product", product.item_code || "");
 				this.products.push(product);
 				this.draw_products();
 			});
@@ -468,6 +472,7 @@ export class InvoiceLines {
 			row.find(".enk-line-desc").val(item.description || "").trigger("input");
 			row.find(".enk-line-qty").val(format_plain(item.quantity));
 			row.find(".enk-line-rate").val(format_plain(item.unit_price));
+			if (item.product) row.attr("data-product", item.product);
 		}
 		if (!items.length) this.add(false);
 		this.update();
@@ -485,7 +490,7 @@ export class InvoiceLines {
 			if (!description) error = __("Hver linje må ha en beskrivelse.");
 			else if (!(quantity > 0) || !(rate > 0)) error = __("Oppgi antall og pris større enn null på linjen «{0}».", [frappe.utils.escape_html(description)]);
 			else if (!two_decimals(quantity) || !two_decimals(rate)) error = __("Antall og pris kan ha høyst to desimaler.");
-			items.push({ description, quantity: quantity.toFixed(2), unit_price: rate.toFixed(2) });
+			items.push({ description, quantity: quantity.toFixed(2), unit_price: rate.toFixed(2), product: row.attr("data-product") || undefined });
 		});
 		if (!error && !items.length && !this.options.optional) error = __("Legg inn minst én linje.");
 		if (error) {

@@ -111,6 +111,7 @@ def _sale_lines(data):
 				description=description,
 				qty=_amount(row.get("quantity", row.get("qty", 1)), "Antall"),
 				rate=_amount(row.get("unit_price", row.get("rate")), "Pris"),
+				product=(row.get("product") or "").strip() or None,
 			)
 		)
 	return lines
@@ -182,6 +183,9 @@ def create_sale(data):
 	):
 		frappe.throw("Avgiftsbehandlingen støttes ikke for salg.")
 	lines = _sale_lines(data)
+	for line in lines:
+		if line["product"] and frappe.db.get_value("Item", line["product"], "enk_company") != data.company:
+			frappe.throw("Produktet på fakturalinjen hører ikke til foretaket.")
 	if not data.delivery_date:
 		frappe.throw("Oppgi leveringsdato.")
 	if treatment == "Exempt" and not (data.tax_reason or "").strip():
@@ -238,6 +242,7 @@ def create_sale(data):
 						else settings.income_account
 					),
 					cost_center=frappe.get_cached_value("Company", data.company, "cost_center"),
+					enk_product=line["product"],
 				)
 				| (deferred_values or {})
 				for line in lines
@@ -259,7 +264,17 @@ def create_sale(data):
 		from enk_norge.deferrals import attach_subscription_source
 
 		attach_subscription_source(doc, data.subscription_source_file)
-	return dict(doctype=doc.doctype, name=doc.name, reused=False)
+	result = dict(doctype=doc.doctype, name=doc.name, reused=False)
+	recurring = data.get("recurring")
+	if isinstance(recurring, str):
+		recurring = frappe.parse_json(recurring)
+	if recurring:
+		from enk_norge.recurring import start_from_invoice
+
+		frappe.has_permission("ENK Recurring Invoice", "create", throw=True)
+		recurring = frappe._dict(recurring)
+		result["recurring"] = start_from_invoice(doc, recurring.billing or "Advance", recurring.title)
+	return result
 
 
 @frappe.whitelist(methods=["POST"])

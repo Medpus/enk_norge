@@ -6,6 +6,12 @@
  "istable": 1,
  "fields": [
   {
+   "fieldname": "product",
+   "label": "Produkt",
+   "fieldtype": "Link",
+   "options": "Item"
+  },
+  {
    "fieldname": "description",
    "label": "Beskrivelse",
    "fieldtype": "Small Text",
@@ -28,6 +34,7 @@
  ],
  "permissions": [],
  "field_order": [
+  "product",
   "description",
   "quantity",
   "unit_price"

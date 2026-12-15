@@ -506,6 +506,52 @@ def _open_items(company, party_type, as_of):
 
 
 @frappe.whitelist()
+def sales(company, from_date, to_date):
+	"""Bokført salg i perioden per kunde, produkt og fast faktura, etter fakturadato.
+
+	Beløpene er uten MVA i NOK, og kreditnotaer trekkes fra. Linjer uten produkt samles under
+	`product: null`, og salg som ikke kommer fra en fast faktura under `recurring_invoice: null`.
+	Returnerer `{company, from_date, to_date, total, invoices, customers, products, recurring}`.
+	"""
+	_check(company)
+	frappe.has_permission("Sales Invoice", "read", throw=True)
+	start, end = _range(from_date, to_date)
+	rows = frappe.db.sql(
+		"""select inv.name, inv.customer, inv.customer_name, line.enk_product product,
+			product.item_name product_name, inv.enk_recurring_invoice recurring_invoice,
+			config.title recurring_title, line.base_net_amount amount
+		from `tabSales Invoice` inv
+		join `tabSales Invoice Item` line on line.parent = inv.name and line.parenttype = 'Sales Invoice'
+		left join `tabItem` product on product.name = line.enk_product
+		left join `tabENK Recurring Invoice` config on config.name = inv.enk_recurring_invoice
+		where inv.company = %s and inv.docstatus = 1 and inv.posting_date between %s and %s""",
+		(company, start, end),
+		as_dict=True,
+	)
+
+	def group(key, label):
+		totals = {}
+		for row in rows:
+			entry = totals.setdefault(row[key], dict(key=row[key], label=row[label], amount=Decimal(0)))
+			entry["amount"] += _d(row.amount)
+		return [
+			dict(entry, amount=_s(entry["amount"]))
+			for entry in sorted(totals.values(), key=lambda entry: (-entry["amount"], entry["label"] or ""))
+		]
+
+	return dict(
+		company=company,
+		from_date=str(start),
+		to_date=str(end),
+		total=_s(sum((_d(row.amount) for row in rows), Decimal(0))),
+		invoices=len({row.name for row in rows}),
+		customers=group("customer", "customer_name"),
+		products=group("product", "product_name"),
+		recurring=group("recurring_invoice", "recurring_title"),
+	)
+
+
+@frappe.whitelist()
 def receivables(company, as_of=None):
 	"""Kundereskontro: åpne poster per kunde per dato (standard i dag).
 

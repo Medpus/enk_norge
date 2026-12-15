@@ -78,6 +78,12 @@
    "reqd": 1
   },
   {
+   "fieldname": "end_period",
+   "label": "Siste periode",
+   "fieldtype": "Date",
+   "description": "Tom: løper til den settes på pause eller avsluttes."
+  },
+  {
    "fieldname": "last_period",
    "label": "Sist laget periode",
    "fieldtype": "Date",
@@ -133,6 +139,7 @@
   "day_of_month",
   "due_days",
   "first_period",
+  "end_period",
   "last_period",
   "last_invoice",
   "items"

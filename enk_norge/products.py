@@ -1,8 +1,9 @@
 """Produkter og tjenester som kan velges i fakturalinjer og tilbud.
 
 Et produkt er en ERPNext-vare uten lager (`is_stock_item=0`). Prisen ligger i `standard_rate`.
-Fakturalinjene får bare beskrivelse og pris fra produktet; de peker ikke på varen, så ERPNext
-henter ikke varestandarder som kan endre beløpet. Varer er globale i ERPNext, så hvert produkt
+Et produkt med `interval` «Month» har pris per måned og gjør fakturaen til en fast faktura.
+Fakturalinjene får beskrivelse og pris fra produktet og peker på det i `enk_product`, ikke i
+`item_code`, så ERPNext ikke henter varestandarder som kan endre beløpet. Varer er globale i ERPNext, så hvert produkt
 merkes med foretaket i `enk_company`.
 """
 
@@ -60,6 +61,13 @@ def _item_group():
 	return _root("Item Group", "Services")
 
 
+def _interval(value):
+	value = value or ""
+	if value not in ("", "Month"):
+		frappe.throw("Velg om produktet faktureres ved behov eller hver måned.")
+	return value
+
+
 def _row(item):
 	return dict(
 		item_code=item.item_code,
@@ -69,6 +77,7 @@ def _row(item):
 		unit=item.stock_uom,
 		unit_label=UNIT_LABELS.get(item.stock_uom, item.stock_uom),
 		disabled=bool(item.disabled),
+		interval=item.get("enk_billing_interval") or "",
 	)
 
 
@@ -111,7 +120,7 @@ def list_products(company, search="", include_disabled=0):
 		"Item",
 		filters=filters,
 		or_filters={"item_name": ["like", f"%{search}%"], "description": ["like", f"%{search}%"]} if search else None,
-		fields=["item_code", "item_name", "description", "standard_rate", "stock_uom", "disabled"],
+		fields=["item_code", "item_name", "description", "standard_rate", "stock_uom", "disabled", "enk_billing_interval"],
 		order_by="item_name asc",
 		limit_page_length=500,
 	)
@@ -120,7 +129,8 @@ def list_products(company, search="", include_disabled=0):
 
 @frappe.whitelist(methods=["POST"])
 def create_product(data):
-	"""Lag produkt. `data`: company, name, price, unit (standard Nos), description (valgfri)."""
+	"""Lag produkt. `data`: company, name, price, unit (standard Nos), description (valgfri),
+	interval ("" ved behov, "Month" for pris per måned)."""
 	data = _data(data)
 	get_settings(data.company)
 	frappe.has_permission("Item", "create", throw=True)
@@ -139,6 +149,7 @@ def create_product(data):
 			is_purchase_item=0,
 			standard_rate=_price(data.get("price")),
 			enk_company=data.company,
+			enk_billing_interval=_interval(data.get("interval")),
 		)
 	).insert()
 	return _row(item)
@@ -146,7 +157,9 @@ def create_product(data):
 
 @frappe.whitelist(methods=["POST"])
 def update_product(item_code, data):
-	"""Endre navn, beskrivelse, pris og enhet. Bokførte fakturaer påvirkes ikke."""
+	"""Endre navn, beskrivelse, pris, enhet og fakturering. Bokførte fakturaer påvirkes ikke.
+	`outdated_recurring` er antall aktive faste fakturaer med en annen pris for produktet; de kan
+	få den nye prisen med `recurring.apply_product_price`."""
 	data = _data(data)
 	item = _load(item_code, ptype="write")
 	name = _clean(data.get("name", item.item_name), "navn på produktet")
@@ -158,8 +171,12 @@ def update_product(item_code, data):
 		item.standard_rate = _price(data.price)
 	if "unit" in data:
 		item.stock_uom = _unit(data.unit)
+	if "interval" in data:
+		item.enk_billing_interval = _interval(data.interval)
 	item.save()
-	return _row(item)
+	from enk_norge.recurring import outdated_prices
+
+	return dict(_row(item), outdated_recurring=len(outdated_prices(item.name)))
 
 
 @frappe.whitelist(methods=["POST"])

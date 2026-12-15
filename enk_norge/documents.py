@@ -470,9 +470,21 @@ def _edit_values(doc):
 			payment_method=doc.get("enk_payment_method") or "Unpaid",
 			project=doc.get("project"),
 			items=[
-				dict(description=row.description, quantity=str(flt(row.qty)), unit_price=str(flt(row.rate, 2)))
+				dict(
+					description=row.description,
+					quantity=str(flt(row.qty)),
+					unit_price=str(flt(row.rate, 2)),
+					product=row.get("enk_product"),
+				)
 				for row in doc.items
 			],
+			recurring=dict(
+				name=doc.enk_recurring_invoice,
+				title=frappe.db.get_value("ENK Recurring Invoice", doc.enk_recurring_invoice, "title"),
+				period=str(doc.enk_recurring_period) if doc.get("enk_recurring_period") else None,
+			)
+			if doc.get("enk_recurring_invoice")
+			else None,
 			defer_revenue=1 if first.get("enable_deferred_revenue") else 0,
 			service_start_date=str(first.service_start_date) if first.get("service_start_date") else None,
 			service_end_date=str(first.service_end_date) if first.get("service_end_date") else None,

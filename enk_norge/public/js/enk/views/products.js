@@ -13,7 +13,7 @@ export function product_search(app) {
 			const rows = await call("enk_norge.products.list_products", { company: app.company(), search: text });
 			return rows.slice(0, 5).map((row) => ({
 				title: row.name,
-				text: `${format_nok(num(row.price))} / ${row.unit_label}`,
+				text: row.interval === "Month" ? __("{0} per måned", [format_nok(num(row.price))]) : `${format_nok(num(row.price))} / ${row.unit_label}`,
 				route: ["produkter", row.item_code, "rediger"],
 			}));
 		},
@@ -61,12 +61,12 @@ function render_product_list(app) {
 					{ label: __("Navn"), role: "title", width: "minmax(0, 1.2fr)", render: (row) => `<strong>${esc(row.name)}</strong>` },
 					{ label: __("Beskrivelse"), width: "minmax(0, 1.6fr)", render: (row) => `<span class="enk-muted enk-clip">${esc(row.description === row.name ? "" : row.description)}</span>` },
 					{ label: __("Enhet"), width: "70px", render: (row) => `<span class="enk-muted">${esc(row.unit_label)}</span>` },
-					{ label: __("Pris"), role: "amount", align: "right", width: "120px", render: (row) => esc(format_nok(num(row.price))) },
+					{ label: __("Pris"), role: "amount", align: "right", width: "140px", render: (row) => esc(row.interval === "Month" ? __("{0} / mnd", [format_nok(num(row.price))]) : format_nok(num(row.price))) },
 					// Statuskolonnen tas bare med når en rad faktisk er deaktivert, ellers står den tom til høyre.
 					...(rows.some((row) => row.disabled) ? [{ label: "", role: "status", width: "100px", render: (row) => (row.disabled ? pill(__("Deaktivert"), "gray") : "") }] : []),
 				],
 				rows,
-				meta: (row) => `${__("per")} ${row.unit_label}${row.description && row.description !== row.name ? ` · ${row.description}` : ""}`,
+				meta: (row) => `${row.interval === "Month" ? __("hver måned") : `${__("per")} ${row.unit_label}`}${row.description && row.description !== row.name ? ` · ${row.description}` : ""}`,
 				link: (row) => ({ route: ["produkter", row.item_code, "rediger"] }),
 			}));
 		}).catch(() => {
@@ -111,8 +111,13 @@ async function render_product_form(app, code) {
 	const price = field({ type: "amount", name: "price", label: __("Pris uten MVA"), value: product ? num(product.price) : "", help: __("Prisen som settes inn når du velger produktet. Du kan endre den på hver linje.") });
 	const unit = field({ type: "select", name: "unit", label: __("Enhet"), options: units.map((item) => ({ value: item.unit, label: item.label })), value: product?.unit || "Nos" });
 	const description = field({ type: "textarea", name: "description", label: __("Beskrivelse"), value: product && product.description !== product.name ? product.description : "", rows: 3, help: __("Valgfritt. Teksten som settes inn på linjen. Tom beskrivelse gir navnet.") });
+	const interval = field({
+		type: "select", name: "interval", label: __("Faktureres"), value: product?.interval || "",
+		options: [{ value: "", label: __("Ved behov") }, { value: "Month", label: __("Hver måned, pris per måned") }],
+		help: __("Hver måned: fakturaen blir en fast faktura når du velger produktet, for eksempel drift."),
+	});
 	const form = form_section({ title: __("Produkt") });
-	form.body.append(name.el.addClass("is-wide"), price.el, unit.el, description.el.addClass("is-wide"));
+	form.body.append(name.el.addClass("is-wide"), price.el, unit.el, interval.el, description.el.addClass("is-wide"));
 	const footer = form_footer({
 		actions: [
 			{ label: __("Avbryt"), onclick: () => app.go(back.route) },
@@ -128,12 +133,25 @@ async function render_product_form(app, code) {
 			return;
 		}
 		footer.set_busy(true);
-		const data = { name: name.get(), price: amount === null ? "" : amount.toFixed(2), unit: unit.get(), description: description.get() };
+		const data = { name: name.get(), price: amount === null ? "" : amount.toFixed(2), unit: unit.get(), interval: interval.get(), description: description.get() };
 		try {
-			if (code) await call("enk_norge.products.update_product", { item_code: code, data }, { post: true, freeze: true });
-			else await call("enk_norge.products.create_product", { data: { ...data, company: app.company() } }, { post: true, freeze: true });
+			const saved = code
+				? await call("enk_norge.products.update_product", { item_code: code, data }, { post: true, freeze: true })
+				: await call("enk_norge.products.create_product", { data: { ...data, company: app.company() } }, { post: true, freeze: true });
 			frappe.show_alert({ message: __("Produktet er lagret."), indicator: "green" });
-			app.go(back.route);
+			if (!saved?.outdated_recurring) {
+				app.go(back.route);
+				return;
+			}
+			// Prisen på faste fakturaer er det kunden har avtalt, så den endres bare når du sier ja.
+			frappe.confirm(
+				__("{0} faste fakturaer har en annen pris for dette produktet. Skal de få den nye prisen fra neste kladd?", [saved.outdated_recurring]),
+				() => call("enk_norge.recurring.apply_product_price", { item_code: code }, { post: true, freeze: true })
+					.then((result) => frappe.show_alert({ message: __("{0} faste fakturaer har fått ny pris.", [result.updated]), indicator: "green" }))
+					.catch(() => {})
+					.finally(() => app.go(back.route)),
+				() => app.go(back.route),
+			);
 		} catch (error) {
 			footer.set_busy(false);
 		}

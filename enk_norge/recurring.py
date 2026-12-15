@@ -4,8 +4,13 @@ En fast faktura har kunde, linjer, kundens referanse og en dag i måneden. Den d
 kladden for hver periode som er kommet. Den bokfører og sender aldri; det gjør brukeren fra kladden.
 
 Perioden er en kalendermåned. «Advance» fakturerer måneden kladden lages i, «Arrears» forrige måned.
-Hver periode lages én gang: `last_period` flyttes fram når kladden er laget, så en slettet kladd
-ikke kommer tilbake. Er jobben nede noen dager, tar neste kjøring igjen periodene som mangler.
+Fakturadatoen ligger i perioden ved forskudd og i måneden etter ved etterskudd, så inntekten havner
+i riktig måned uten egne periodiseringsbilag. Hver periode lages én gang: `last_period` flyttes fram
+når kladden er laget, så en slettet kladd ikke kommer tilbake. Er jobben nede noen dager, tar neste
+kjøring igjen periodene som mangler. `end_period` er siste måned som faktureres.
+
+En fast faktura startes fra fakturaskjemaet (`start_from_invoice`): fakturaen som lagres er første
+periode, og avtalen lages i samme transaksjon, så natten ikke lager en ny faktura for samme måned.
 """
 
 import frappe
@@ -49,10 +54,24 @@ def next_period(config):
 	return _month(config.first_period)
 
 
+def _ended(config, period):
+	return bool(config.end_period) and _month(period) > _month(config.end_period)
+
+
+def invoice_period(billing, posting):
+	"""Måneden en faktura med denne datoen gjelder."""
+	month = _month(posting)
+	return month if billing == "Advance" else add_months(month, -1)
+
+
 def due_periods(config, on):
 	periods = []
 	period = next_period(config)
-	while generation_date(config, period) <= getdate(on) and len(periods) < MAX_CATCH_UP:
+	while (
+		not _ended(config, period)
+		and generation_date(config, period) <= getdate(on)
+		and len(periods) < MAX_CATCH_UP
+	):
 		periods.append(period)
 		period = add_months(period, 1)
 	return periods
@@ -72,6 +91,13 @@ def validate_recurring(doc):
 			frappe.throw("Hver linje må ha en beskrivelse.")
 		if flt(row.quantity) <= 0 or flt(row.unit_price) < 0:
 			frappe.throw("Antall må være større enn null, og prisen kan ikke være negativ.")
+	for row in doc.items:
+		if row.product and frappe.db.get_value("Item", row.product, "enk_company") != doc.company:
+			frappe.throw("Produktet hører ikke til foretaket.")
+	if doc.end_period:
+		doc.end_period = _month(doc.end_period)
+		if doc.end_period < _month(doc.first_period):
+			frappe.throw("Siste måned kan ikke være før første måned.")
 	address = frappe.get_doc("Address", doc.customer_address)
 	if not any(link.link_doctype == "Customer" and link.link_name == doc.customer for link in address.links):
 		frappe.throw("Fakturaadressen tilhører ikke valgt kunde.")
@@ -115,6 +141,7 @@ def make_draft(config, period, posting):
 						description=row.description.replace("{periode}", label),
 						quantity=str(flt(row.quantity)),
 						unit_price=str(flt(row.unit_price, 2)),
+						product=row.product,
 					)
 					for row in config.items
 				],
@@ -126,6 +153,55 @@ def make_draft(config, period, posting):
 	if not config.last_period or _month(config.last_period) < period:
 		config.db_set({"last_period": period, "last_invoice": name})
 	return name
+
+
+def start_from_invoice(invoice, billing="Advance", title=None):
+	"""Gjør en fakturakladd til første periode i en ny fast faktura. Kalles i samme transaksjon som
+	kladden lagres, så avtalen og fakturaen enten lages sammen eller ikke i det hele tatt."""
+	if invoice.get("enk_recurring_invoice"):
+		return invoice.enk_recurring_invoice
+	if billing not in ("Advance", "Arrears"):
+		frappe.throw("Velg om fakturaen gjelder denne eller forrige måned.")
+	if invoice.docstatus != 0 or invoice.is_return:
+		frappe.throw("Bare en ny fakturakladd kan bli fast faktura.")
+	if (invoice.currency or "NOK") != "NOK" or invoice.enk_tax_treatment not in ("Not registered", "Domestic 25"):
+		frappe.throw("Fast faktura støtter vanlige norske salg i NOK. Fjern avgiftsvalget eller valutaen.")
+	if invoice.get("enk_payment_method") not in (None, "", "Unpaid"):
+		frappe.throw("Et salg som allerede er betalt kan ikke gjentas. Velg «Ikke betalt ennå».")
+	if any(row.get("enable_deferred_revenue") for row in invoice.items):
+		frappe.throw("Fast faktura hver måned trenger ikke periodisering. Fjern abonnementsperioden.")
+	period = invoice_period(billing, invoice.posting_date)
+	day = min(getdate(invoice.posting_date).day, 28)
+	first_line = (invoice.items[0].description or "").split("\n")[0].strip()
+	config = frappe.get_doc(
+		dict(
+			doctype="ENK Recurring Invoice",
+			company=invoice.company,
+			title=((title or "").strip() or first_line or invoice.customer)[:140],
+			customer=invoice.customer,
+			customer_address=invoice.customer_address,
+			customer_reference=invoice.po_no,
+			billing=billing,
+			day_of_month=day,
+			due_days=max(0, (getdate(invoice.due_date) - getdate(invoice.posting_date)).days),
+			first_period=period,
+			items=[
+				dict(
+					product=row.get("enk_product"),
+					description=row.description,
+					quantity=flt(row.qty),
+					unit_price=flt(row.rate, 2),
+				)
+				for row in invoice.items
+			],
+		)
+	)
+	config.insert()
+	config.db_set({"last_period": period, "last_invoice": invoice.name})
+	frappe.db.set_value(
+		"Sales Invoice", invoice.name, {"enk_recurring_invoice": config.name, "enk_recurring_period": period}
+	)
+	return config.name
 
 
 def generate_all(on=None):
@@ -146,8 +222,13 @@ def generate_all(on=None):
 				break
 
 
+def _amount(config):
+	return flt(sum(flt(row.quantity) * flt(row.unit_price) for row in config.items), 2)
+
+
 def _summary(config):
 	period = next_period(config)
+	ended = _ended(config, period)
 	return dict(
 		name=config.name,
 		title=config.title,
@@ -159,13 +240,16 @@ def _summary(config):
 		customer_address=config.customer_address,
 		customer_reference=config.customer_reference,
 		first_period=str(config.first_period),
-		amount=str(flt(sum(flt(row.quantity) * flt(row.unit_price) for row in config.items), 2)),
-		next_period=str(period),
-		next_label=period_label(period),
-		next_date=str(generation_date(config, period)),
+		end_period=str(config.end_period) if config.end_period else None,
+		ended=ended,
+		amount=str(_amount(config)),
+		next_period=None if ended else str(period),
+		next_label=None if ended else period_label(period),
+		next_date=None if ended else str(generation_date(config, period)),
 		last_invoice=config.last_invoice,
 		items=[
 			dict(
+				product=row.product,
 				description=row.description,
 				quantity=flt(row.quantity),
 				unit_price=str(flt(row.unit_price, 2)),
@@ -173,6 +257,40 @@ def _summary(config):
 			for row in config.items
 		],
 	)
+
+
+def _history(config):
+	"""Fakturaene avtalen har laget, nyeste først, med status for kontroll og rapport."""
+	rows = frappe.get_list(
+		"Sales Invoice",
+		filters={"enk_recurring_invoice": config.name, "docstatus": ["!=", 2]},
+		fields=[
+			"name",
+			"enk_recurring_period",
+			"posting_date",
+			"docstatus",
+			"status",
+			"grand_total",
+			"outstanding_amount",
+			"enk_ehf_status",
+		],
+		order_by="enk_recurring_period desc, creation desc",
+		limit_page_length=24,
+	)
+	return [
+		dict(
+			name=row.name,
+			period=str(row.enk_recurring_period),
+			label=period_label(row.enk_recurring_period),
+			posting_date=str(row.posting_date),
+			docstatus=row.docstatus,
+			status=row.status,
+			grand_total=str(flt(row.grand_total, 2)),
+			outstanding=str(flt(row.outstanding_amount, 2)),
+			ehf_status=row.enk_ehf_status,
+		)
+		for row in rows
+	]
 
 
 def _load(name):
@@ -196,7 +314,8 @@ def list_recurring(company):
 
 @frappe.whitelist()
 def get_recurring(name):
-	return _summary(_load(name))
+	config = _load(name)
+	return dict(_summary(config), history=_history(config))
 
 
 @frappe.whitelist(methods=["POST"])
@@ -221,6 +340,7 @@ def save_recurring(data, name=None):
 		"day_of_month",
 		"due_days",
 		"first_period",
+		"end_period",
 	):
 		if field in data:
 			config.set(field, data[field])
@@ -233,6 +353,7 @@ def save_recurring(data, name=None):
 			config.append(
 				"items",
 				dict(
+					product=row.get("product") or None,
 					description=(row.description or "").strip(),
 					quantity=flt(row.get("quantity", row.get("qty", 1))),
 					unit_price=flt(row.get("unit_price", row.get("rate")), 2),
@@ -249,9 +370,18 @@ def generate_now(name):
 	config.check_permission("write")
 	frappe.has_permission("Sales Invoice", "create", throw=True)
 	period = next_period(config)
+	if _ended(config, period):
+		frappe.throw("Den faste fakturaen er avsluttet. Alle måneder er fakturert.")
 	if period > add_months(_month(today()), 1):
 		frappe.throw("Neste periode er mer enn en måned fram i tid.")
-	return dict(doctype="Sales Invoice", name=make_draft(config, period, today()))
+	if config.billing == "Arrears":
+		if add_months(period, 1) > getdate(today()):
+			frappe.throw("Etterskudd faktureres når måneden er over.")
+		posting = getdate(today())
+	else:
+		# Fakturadatoen skal ligge i måneden den gjelder, også når kladden lages før.
+		posting = max(getdate(today()), period)
+	return dict(doctype="Sales Invoice", name=make_draft(config, period, posting))
 
 
 @frappe.whitelist()
@@ -259,14 +389,53 @@ def template_from_invoice(name):
 	"""Utgangspunkt for en ny fast faktura fra en eksisterende faktura."""
 	doc = frappe.get_doc("Sales Invoice", name)
 	doc.check_permission("read")
+	if doc.get("enk_recurring_invoice"):
+		frappe.throw("Fakturaen er allerede laget fra en fast faktura.")
+	# Fakturaen dekker sin egen måned, så den faste fakturaen starter måneden etter.
 	return dict(
+		first_period=str(add_months(invoice_period("Advance", doc.posting_date), 1)),
 		title=(doc.enk_delivery_description or doc.items[0].description or "").split("\n")[0][:140],
 		customer=doc.customer,
 		customer_address=doc.customer_address,
 		customer_reference=doc.po_no,
 		due_days=max(0, (getdate(doc.due_date) - getdate(doc.posting_date)).days) if doc.due_date else 14,
 		items=[
-			dict(description=row.description, quantity=flt(row.qty), unit_price=str(flt(row.rate, 2)))
+			dict(
+				product=row.get("enk_product"),
+				description=row.description,
+				quantity=flt(row.qty),
+				unit_price=str(flt(row.rate, 2)),
+			)
 			for row in doc.items
 		],
 	)
+
+
+def outdated_prices(item_code):
+	"""Aktive faste fakturaer der produktet har en annen pris enn produktet nå."""
+	price = flt(frappe.db.get_value("Item", item_code, "standard_rate"), 2)
+	return frappe.db.sql(
+		"""select distinct parent from `tabENK Recurring Invoice Item` row
+		join `tabENK Recurring Invoice` config on config.name = row.parent
+		where row.product = %s and config.active = 1 and round(row.unit_price, 2) != %s""",
+		(item_code, price),
+		pluck=True,
+	)
+
+
+@frappe.whitelist(methods=["POST"])
+def apply_product_price(item_code):
+	"""Gir aktive faste fakturaer produktets nye pris. Gjelder kladder som lages etterpå."""
+	from enk_norge.products import _load as load_product
+
+	item = load_product(item_code)
+	updated = []
+	for name in outdated_prices(item.name):
+		config = frappe.get_doc("ENK Recurring Invoice", name)
+		config.check_permission("write")
+		for row in config.items:
+			if row.product == item.name:
+				row.unit_price = flt(item.standard_rate, 2)
+		config.save()
+		updated.append(config.name)
+	return dict(updated=len(updated))

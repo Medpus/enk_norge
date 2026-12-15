@@ -1,4 +1,4 @@
-// Rapporter: resultat, balanse, saldobalanse, hovedbok, bilagsjournal og reskontro.
+// Rapporter: resultat, salg, balanse, saldobalanse, hovedbok, bilagsjournal og reskontro.
 // Alle tabellene leses fra hovedboken via enk_norge.reports. Valgt fane og periode ligger i URL-en.
 import { error_state, page_header, route_href, skeleton_rows, state_block, stat_row, tabs } from "../components.js";
 import { journal_route } from "../editors/journal.js";
@@ -8,6 +8,7 @@ import { call, iso_date } from "../lists.js";
 
 const TABS = () => [
 	{ key: "resultat", label: __("Resultat") },
+	{ key: "salg", label: __("Salg") },
 	{ key: "balanse", label: __("Balanse") },
 	{ key: "saldobalanse", label: __("Saldobalanse") },
 	{ key: "hovedbok", label: __("Hovedbok") },
@@ -189,7 +190,7 @@ export function render_reports(app) {
 			controls.find(".enk-controls-apply").on("click", apply);
 			return;
 		}
-		if (state.tab === "journal" || state.tab === "hovedbok" || state.tab === "saldobalanse" || state.tab === "resultat" || state.tab === "balanse") {
+		if (["journal", "hovedbok", "saldobalanse", "resultat", "salg", "balanse"].includes(state.tab)) {
 			const group = $(`<div class="enk-segments" role="group" aria-label="${esc(__("Periode"))}"></div>`);
 			for (const preset of PRESETS()) {
 				$(`<button type="button" class="enk-segment" aria-pressed="${preset.key === state.period}">${esc(preset.label)}</button>`)
@@ -247,7 +248,7 @@ export function render_reports(app) {
 		const mine = ++token;
 		panel.html(skeleton_rows(8));
 		const key = state.tab;
-		const loaders = { resultat, balanse, saldobalanse, hovedbok, journal, kunder: () => reskontro("receivables"), leverandorer: () => reskontro("payables") };
+		const loaders = { resultat, salg, balanse, saldobalanse, hovedbok, journal, kunder: () => reskontro("receivables"), leverandorer: () => reskontro("payables") };
 		loaders[key]().then((content) => {
 			if (mine !== token || !guard()) return;
 			panel.empty().append(content);
@@ -423,6 +424,38 @@ export function render_reports(app) {
 		});
 		update_more();
 		holder.append(block, more);
+		return holder;
+	}
+
+	// Bokført salg uten MVA per kunde, produkt og fast faktura. Kreditnotaer er trukket fra.
+	async function salg() {
+		const [from, to] = range();
+		const data = await call("enk_norge.reports.sales", { company, from_date: from, to_date: to });
+		headline(__("Salg"), period_text());
+		const holder = $(`<div></div>`);
+		if (!data.invoices) {
+			return holder.append(state_block({ title: __("Ingen bokført salg i perioden"), text: __("Velg en annen periode. Kladder telles ikke med før de er bokført.") }));
+		}
+		const recurring_total = data.recurring.filter((row) => row.key).reduce((sum, row) => sum + num(row.amount), 0);
+		holder.append($(`<div class="enk-summary"></div>`).append(stat_row([
+			{ label: __("Salg uten MVA"), value: format_nok(data.total) },
+			{ label: __("Fra faste fakturaer"), value: format_nok(recurring_total) },
+			{ label: __("Fakturaer"), value: String(data.invoices) },
+		])));
+		const block = (title, rows, label, empty_label, filename, route) => report_block({
+			title,
+			columns: [{ label }, { label: __("Beløp"), align: "right" }],
+			rows: [
+				...rows.map((row) => ({ cells: [row.key && route ? link_cell(row.label || row.key, route(row.key)) : text_cell(row.key ? row.label || row.key : empty_label), amount_cell(row.amount)] })),
+				{ kind: "total", cells: [text_cell(__("Sum")), amount_cell(data.total)] },
+			],
+			filename: `${filename}-${data.from_date}-${data.to_date}`,
+		});
+		holder.append(
+			block(__("Per kunde"), data.customers, __("Kunde"), "", "salg-per-kunde", (key) => ["kontakter", "Customer", key]),
+			block(__("Per produkt"), data.products, __("Produkt"), __("Uten produkt"), "salg-per-produkt", (key) => ["produkter", key, "rediger"]),
+			block(__("Per fast faktura"), data.recurring, __("Fast faktura"), __("Andre fakturaer"), "salg-per-fast-faktura", (key) => ["salg", "faste", key]),
+		);
 		return holder;
 	}
 

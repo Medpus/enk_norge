@@ -116,12 +116,15 @@ Finn kunde og adresse: `parties.list_parties` (`customers`), `parties.billing_ad
 adressenavnet), eller `parties.create_customer` (`customer_name`, `address_line`, `postal_code`, `city`, `country`,
 `customer_type` Company/Individual, `email`).
 `enk_norge.api.create_sale` `{"data":{...}}`: `company`, `customer`, `customer_address`, `delivery_date`, `posting_date`,
-`due_date`, `description` (levert tjeneste), `items` `[{"description","quantity","unit_price"}]` (eller enkeltlinje med
+`due_date`, `description` (levert tjeneste), `items` `[{"description","quantity","unit_price","product"?}]` (eller enkeltlinje med
 `description`, `quantity`, `unit_price`), `external_id`, valgfritt `tax_treatment`, `tax_reason`, `payment_method`
 (`Unpaid`, `Bank`, `Card`, `Vipps`), `project`, `customer_reference`. `unit_price` er eks. MVA. `tax_treatment` er
 `Domestic 25|15|12`, `Not registered`, `Export services` (bare tjenester til utenlandsk bedrift, krever kunde med utenlandsk
 adresse) eller `Exempt` (krever `tax_reason`). Standard følger MVA-registreringen. Produktpris hentes med `products.list_products`
-og legges inn som `unit_price`. Opprett produkt med `products.create_product` (`company`, `name`, `price`, `unit`).
+og legges inn som `unit_price`; send produktets `item_code` som `product` på linjen, så salget kan rapporteres per produkt.
+Opprett produkt med `products.create_product` (`company`, `name`, `price`, `unit`, `interval` `""|Month`). `Month` betyr
+pris per måned for noe som faktureres fast. `create_sale` med `"recurring": {"billing": "Advance|Arrears"}` gjør kladden til
+første måned i en ny fast faktura (bare vanlige, ubetalte salg i NOK); svaret har da `recurring` (navnet på den faste fakturaen).
 Bokfør med `submit_document`. Passerer salget 50 000 kroner uten MVA-registrering feiler det med en melding om det:
 forklar brukeren og send `"vat_pending": 1` bare etter uttrykkelig bekreftelse.
 Betaling: `documents.mark_paid` (`doctype`, `name`, `posting_date`, `method` Bank|Private, `amount`, `fee`, `reference`).
@@ -133,8 +136,12 @@ er ikke tilgjengelig for agenten; be brukeren sende fra fakturaen i ENK-flaten.
 `send_reminder` er for forfalte fakturaer. E-post krever bekreftelse hvis brukeren ikke har bedt om å sende.
 Faste fakturaer: `recurring.list_recurring` (`company`), `get_recurring`, `save_recurring` (`data`, `name`? for endring:
 `company`, `title`, `customer`, `customer_address`, `customer_reference`, `billing` `Advance|Arrears`, `day_of_month` 1–28,
-`due_days`, `first_period`, `active`, `items`), `generate_now` (lager kladden for neste periode nå) og
-`template_from_invoice` (forslag fra en faktura). En daglig jobb lager kladdene; de bokføres og sendes av brukeren.
+`due_days`, `first_period`, `end_period` (siste måned, valgfri), `active`, `items` med valgfri `product`),
+`generate_now` (lager kladden for neste periode nå, med fakturadato i måneden den gjelder) og `template_from_invoice`
+(forslag fra en faktura, starter måneden etter). `get_recurring` gir også `history` med fakturaene den har laget og status.
+`products.update_product` svarer med `outdated_recurring` når aktive faste fakturaer har en annen pris for produktet;
+`recurring.apply_product_price` (`item_code`) gir dem den nye prisen, men bare etter at brukeren har sagt ja.
+En daglig jobb lager kladdene; de bokføres og sendes av brukeren.
 `parties.last_reference` (`customer`) foreslår kundens referanse: forrige fakturas, ellers en kontaktperson hos kunden.
 `peppol.set_customer_reference` (`name`, `reference`) setter «Deres ref.» på en bokført faktura som ikke er sendt som EHF.
 `ehf_readiness` gir `missing_reference` når den mangler.
@@ -183,7 +190,8 @@ så den følger med både i nedlastingen og i e-posten. Andre vedlegg (kvitterin
 ## Rapporter og oversikt
 
 Alle tar `company`: `reports.income_statement` (`from_date`, `to_date`), `balance_sheet` (`as_of`), `trial_balance`,
-`general_ledger` (`account`, `from_date`, `to_date`), `journal`, `receivables`, `payables`. `api.dashboard`,
+`general_ledger` (`account`, `from_date`, `to_date`), `journal`, `receivables`, `payables`, `sales` (`from_date`,
+`to_date`: bokført salg uten MVA per kunde, produkt og fast faktura). `api.dashboard`,
 `documents.overview` (`year`), `documents.document_counts` og `documents.list_documents`
 (`kind` sales|purchases|other, `status` draft|unpaid|overdue|paid|credit_note|missing_receipt, `search`, `party`,
 `project`, `from_date`, `to_date`, `limit`) gir oversikt. `get_document` viser ett bilag.

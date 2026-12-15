@@ -1,6 +1,6 @@
 // Faste fakturaer: samme faktura hver måned. Appen lager kladden, du kontrollerer og sender.
 import { actions } from "../actions.js";
-import { error_state, page_header, skeleton_rows, state_block } from "../components.js";
+import { error_state, page_header, skeleton_rows, stat_row, state_block } from "../components.js";
 import { field, form_footer, form_section, InvoiceLines } from "../forms.js";
 import { esc, format_nok, num, user_date } from "../format.js";
 import { call, data_table, pill } from "../lists.js";
@@ -11,45 +11,88 @@ const BILLING = () => [
 	{ value: "Arrears", label: __("Forrige måned (etterskudd)") },
 ];
 
-// parts: ["salg", "faste"], ["salg", "faste", "ny"] eller ["salg", "faste", navn].
+// Status for en faktura i historikken.
+function invoice_pill(row) {
+	if (row.docstatus === 0) return pill(__("Kladd"), "yellow");
+	const map = { Paid: [__("Betalt"), "green"], Overdue: [__("Forfalt"), "red"], "Partly Paid": [__("Delvis betalt"), "orange"], "Credit Note Issued": [__("Kreditert"), "gray"] };
+	const [label, color] = map[row.status] || [__("Ikke betalt"), "blue"];
+	return pill(label, color);
+}
+
+// parts: ["salg", "faste"], ["salg", "faste", "ny", {fra}] eller ["salg", "faste", navn].
+// En ny fast faktura lages i fakturaskjemaet. «ny» brukes bare for «Gjør til fast faktura» fra en faktura.
 export function render_recurring(app, parts) {
+	if (parts[2] === "ny" && !app.query().get("fra")) return app.go(["salg", "ny", { gjenta: "1" }]);
 	if (parts[2]) return render_recurring_form(app, parts[2] === "ny" ? "" : parts[2]);
 	return render_recurring_list(app);
 }
 
 function render_recurring_list(app) {
 	const guard = app.guard();
-	const add = () => app.go(["salg", "faste", "ny"]);
+	const add = () => app.go(["salg", "ny", { gjenta: "1" }]);
 	app.body.append(page_header({
 		title: __("Faste fakturaer"),
 		subtitle: __("Fakturaer som går ut hver måned. Kladden lages automatisk, og du kontrollerer og sender den."),
 		actions: [{ label: __("Ny fast faktura"), primary: true, icon: "add", onclick: add }],
 	}), sales_nav("recurring"));
+	const summary = $(`<div class="enk-summary" hidden></div>`).appendTo(app.body);
 	const panel = $(`<div class="enk-panel">${skeleton_rows(3)}</div>`).appendTo(app.body);
 	const load = () => call("enk_norge.recurring.list_recurring", { company: app.company() }).then((rows) => {
 		if (!guard()) return;
 		panel.empty();
 		if (!rows.length) {
-			panel.append(state_block({ title: __("Ingen faste fakturaer"), text: __("Sett opp en faktura som går ut hver måned, for eksempel drift. Du kan også lage en fra en eksisterende faktura."), action_label: __("Ny fast faktura"), onaction: add }));
+			summary.prop("hidden", true);
+			panel.append(state_block({ title: __("Ingen faste fakturaer"), text: __("Lag en faktura og velg «Send denne fakturaen hver måned», for eksempel for drift. En faktura du allerede har sendt, kan gjøres om med «Gjør til fast faktura»."), action_label: __("Ny fast faktura"), onaction: add }));
 			return;
 		}
+		const running = rows.filter((row) => row.active && !row.ended);
+		summary.prop("hidden", false).empty().append(stat_row([
+			{ label: __("Faste inntekter per måned"), value: format_nok(running.reduce((sum, row) => sum + num(row.amount), 0)) },
+			{ label: __("Aktive"), value: String(running.length) },
+		]));
 		panel.append(data_table({
 			label: __("Faste fakturaer"),
 			columns: [
 				{ label: __("Navn"), role: "title", width: "minmax(0, 1.3fr)", render: (row) => `<strong>${esc(row.title)}</strong>` },
 				{ label: __("Kunde"), width: "minmax(0, 1fr)", render: (row) => `<span class="enk-clip">${esc(row.customer)}</span>` },
-				{ label: __("Neste kladd"), width: "200px", render: (row) => (row.active ? esc(`${user_date(row.next_date)} · ${row.next_label}`) : "") },
+				{ label: __("Neste kladd"), width: "200px", render: (row) => (row.active && !row.ended ? esc(`${user_date(row.next_date)} · ${row.next_label}`) : "") },
 				{ label: __("Per måned"), role: "amount", align: "right", width: "120px", render: (row) => esc(format_nok(num(row.amount))) },
-				{ label: "", role: "status", width: "90px", render: (row) => (row.active ? pill(__("Aktiv"), "green") : pill(__("Pause"), "gray")) },
+				{ label: "", role: "status", width: "100px", render: (row) => (row.ended ? pill(__("Avsluttet"), "gray") : row.active ? pill(__("Aktiv"), "green") : pill(__("Pause"), "gray")) },
 			],
 			rows,
-			meta: (row) => `${row.customer} · ${row.active ? __("neste kladd {0}", [user_date(row.next_date)]) : __("på pause")}`,
+			meta: (row) => `${row.customer} · ${row.ended ? __("avsluttet") : row.active ? __("neste kladd {0}", [user_date(row.next_date)]) : __("på pause")}`,
 			link: (row) => ({ route: ["salg", "faste", row.name] }),
 		}));
 	}).catch(() => {
 		if (guard()) panel.empty().append(error_state(load));
 	});
 	load();
+}
+
+function month_text(iso) {
+	const [year, month] = iso.split("-").map(Number);
+	return new Date(year, month - 1, 1).toLocaleDateString("nb-NO", { month: "long", year: "numeric" });
+}
+
+// Fakturaene avtalen har laget, med status. Viser om hver måned faktisk er sendt og betalt.
+function history_section(app, rows) {
+	const section = form_section({ title: __("Fakturaer"), text: rows.length ? "" : __("Ingen fakturaer er laget ennå.") });
+	if (!rows.length) return section.el;
+	const holder = $(`<div class="is-wide"></div>`).appendTo(section.body);
+	holder.append(data_table({
+		label: __("Fakturaer fra den faste fakturaen"),
+		columns: [
+			{ label: __("Måned"), role: "title", width: "minmax(0, 1fr)", render: (row) => `<strong>${esc(row.label)}</strong>` },
+			{ label: __("Faktura"), width: "120px", render: (row) => esc(row.docstatus === 0 ? __("Kladd") : row.name) },
+			{ label: __("Dato"), width: "110px", render: (row) => esc(user_date(row.posting_date)) },
+			{ label: __("Beløp"), role: "amount", align: "right", width: "120px", render: (row) => esc(format_nok(num(row.grand_total))) },
+			{ label: "", role: "status", width: "110px", render: (row) => invoice_pill(row) },
+		],
+		rows,
+		meta: (row) => `${user_date(row.posting_date)} · ${format_nok(num(row.grand_total))}`,
+		link: (row) => ({ route: ["bilag", "Sales Invoice", row.name] }),
+	}));
+	return section.el;
 }
 
 function month_start(date = new Date()) {
@@ -74,13 +117,18 @@ async function render_recurring_form(app, name) {
 	}
 	if (!guard()) return;
 	const saved = Boolean(name);
-	const header_actions = saved ? [
+	const header_actions = saved && !config.ended ? [
 		{ label: __("Lag kladd nå"), onclick: () => generate() },
 		{ label: config.active ? __("Sett på pause") : __("Start igjen"), onclick: () => toggle() },
 	] : [];
+	const status_text = () => {
+		if (config.ended) return __("Avsluttet. Alle måneder til og med {0} er laget.", [month_text(config.end_period)]);
+		if (!config.active) return __("På pause. Ingen kladder lages.");
+		return __("Neste kladd lages {0} for {1}.", [user_date(config.next_date), config.next_label]);
+	};
 	app.body.empty().append(page_header({
 		title: saved ? config.title : __("Ny fast faktura"),
-		subtitle: saved ? (config.active ? __("Neste kladd lages {0} for {1}.", [user_date(config.next_date), config.next_label]) : __("På pause. Ingen kladder lages.")) : "",
+		subtitle: saved ? status_text() : "",
 		back,
 		actions: header_actions,
 	}));
@@ -117,8 +165,9 @@ async function render_recurring_form(app, name) {
 	const day = field({ name: "day_of_month", label: __("Kladden lages dag"), required: true, value: String(config?.day_of_month || 1), help: __("Dag i måneden, 1 til 28. Fakturadatoen blir samme dag.") });
 	const due_days = field({ name: "due_days", label: __("Betalingsfrist i dager"), required: true, value: String(config?.due_days ?? 14) });
 	const first = field({ type: "date", name: "first_period", label: __("Første måned"), required: true, value: config?.first_period || month_start(), help: __("Første måned som faktureres. Velg en dato i måneden.") });
+	const last = field({ type: "date", name: "end_period", label: __("Siste måned"), value: config?.end_period || "", help: __("Valgfritt. Tom betyr at den løper til du avslutter den.") });
 	const timing = form_section({ title: __("Når") });
-	timing.body.append(billing.el, day.el, due_days.el, first.el);
+	timing.body.append(billing.el, day.el, due_days.el, first.el, last.el);
 
 	const lines_holder = $(`<div class="is-wide"></div>`);
 	const lines_section = form_section({ title: __("Linjer"), text: __("Prisene er uten MVA. Skriv {periode} i en linje for å få med måneden, for eksempel «Drift {periode}».") });
@@ -135,10 +184,12 @@ async function render_recurring_form(app, name) {
 		],
 		note: saved ? __("Endringer gjelder kladder som lages etterpå.") : "",
 	});
-	app.body.append(top.el, timing.el, lines_section.el, footer.el);
+	app.body.append(top.el, timing.el, lines_section.el);
+	if (saved) app.body.append(history_section(app, config.history || []));
+	app.body.append(footer.el);
 
 	const save = async () => {
-		const checks = [title.valid(), customer.valid(), day.valid(), due_days.valid(), first.valid()];
+		const checks = [title.valid(), customer.valid(), day.valid(), due_days.valid(), first.valid(), last.valid()];
 		if (checks.includes(false)) return;
 		const day_value = Number(day.get());
 		if (!Number.isInteger(day_value) || day_value < 1 || day_value > 28) {
@@ -167,11 +218,12 @@ async function render_recurring_form(app, name) {
 			day_of_month: day_value,
 			due_days: due_value,
 			first_period: first.get(),
+			end_period: last.get() || null,
 			items,
 		};
 		try {
 			const result = await call("enk_norge.recurring.save_recurring", saved ? { name, data } : { data }, { post: true, freeze: true });
-			frappe.show_alert({ message: __("Lagret. Neste kladd lages {0} for {1}.", [user_date(result.next_date), result.next_label]), indicator: "green" });
+			frappe.show_alert({ message: result.ended ? __("Lagret. Den faste fakturaen er avsluttet.") : __("Lagret. Neste kladd lages {0} for {1}.", [user_date(result.next_date), result.next_label]), indicator: "green" });
 			app.go(back.route);
 		} catch (error) {
 			footer.set_busy(false);

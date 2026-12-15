@@ -133,7 +133,8 @@ class RecurringTest(unittest.TestCase):
 		with patch.object(recurring, "today", return_value="2026-03-20"):
 			made = recurring.generate_now(config.name)
 		doc = frappe.get_doc("Sales Invoice", made["name"])
-		self.assertEqual(str(doc.posting_date), "2026-03-20")
+		# Fakturadatoen ligger i måneden den gjelder, så inntekten havner i riktig måned og år.
+		self.assertEqual(str(doc.posting_date), "2026-04-01")
 		self.assertEqual(str(doc.enk_recurring_period), "2026-04-01")
 		recurring.generate_all("2026-04-01")
 		self.assertEqual(len(self.drafts(config)), 1)
@@ -176,6 +177,145 @@ class RecurringTest(unittest.TestCase):
 		self.assertEqual(
 			getdate(frappe.db.get_value("Sales Invoice", made["name"], "posting_date")), getdate("2026-03-02")
 		)
-		template = recurring.template_from_invoice(made["name"])
-		self.assertEqual(template["customer_reference"], "Kari Fiktiv")
-		self.assertEqual(len(template["items"]), 2)
+		self.assertEqual(recurring.get_recurring(config.name)["history"][0]["name"], made["name"])
+		with self.assertRaises(frappe.ValidationError):
+			recurring.template_from_invoice(made["name"])
+		other = WorkflowsTest.sale(self, posting_date="2026-03-10", delivery_date="2026-03-10", due_date="2026-03-24")
+		template = recurring.template_from_invoice(other.name)
+		# Fakturaen dekker mars, så den faste fakturaen starter i april.
+		self.assertEqual(template["first_period"], "2026-04-01")
+		self.assertEqual(len(template["items"]), 1)
+
+	def product(self, price="2500", interval="Month"):
+		from enk_norge import products
+
+		return products.create_product(
+			dict(company=self.company, name="Drift " + uuid4().hex[:6], price=price, interval=interval)
+		)
+
+	def sale_with_recurring(self, posting="2026-03-05", billing="Advance", **overrides):
+		from enk_norge.api import create_sale
+
+		product = self.product()
+		data = dict(
+			company=self.company,
+			customer=self.customer.name,
+			customer_address=self.address.name,
+			posting_date=posting,
+			delivery_date=posting,
+			due_date="2026-03-19",
+			customer_reference="Kari Fiktiv",
+			items=[dict(description="Drift og overvåking", quantity="1", unit_price="2500", product=product["item_code"])],
+			recurring=dict(billing=billing),
+		)
+		data.update(overrides)
+		return product, create_sale(data)
+
+	def test_invoice_form_starts_recurring_and_month_is_not_made_twice(self):
+		product, result = self.sale_with_recurring()
+		config = frappe.get_doc("ENK Recurring Invoice", result["recurring"])
+		self.assertEqual(str(config.first_period), "2026-03-01")
+		self.assertEqual(str(config.last_period), "2026-03-01")
+		self.assertEqual(config.day_of_month, 5)
+		self.assertEqual(config.due_days, 14)
+		self.assertEqual(config.customer_reference, "Kari Fiktiv")
+		self.assertEqual(config.items[0].product, product["item_code"])
+		first = frappe.get_doc("Sales Invoice", result["name"])
+		self.assertEqual(first.enk_recurring_invoice, config.name)
+		self.assertEqual(first.items[0].enk_product, product["item_code"])
+		recurring.generate_all("2026-03-05")
+		recurring.generate_all("2026-03-31")
+		self.assertEqual([r.name for r in self.drafts(config)], [first.name])
+		recurring.generate_all("2026-04-05")
+		rows = self.drafts(config)
+		self.assertEqual([str(r.enk_recurring_period) for r in rows], ["2026-03-01", "2026-04-01"])
+		april = frappe.get_doc("Sales Invoice", rows[1].name)
+		self.assertEqual(str(april.posting_date), "2026-04-05")
+		self.assertEqual(april.items[0].enk_product, product["item_code"])
+
+	def test_arrears_from_invoice_form_covers_previous_month(self):
+		_product, result = self.sale_with_recurring(posting="2026-04-03", billing="Arrears", due_date="2026-04-17")
+		config = frappe.get_doc("ENK Recurring Invoice", result["recurring"])
+		self.assertEqual(str(config.first_period), "2026-03-01")
+		recurring.generate_all("2026-05-02")
+		self.assertEqual(len(self.drafts(config)), 1)
+		recurring.generate_all("2026-05-03")
+		self.assertEqual([str(r.enk_recurring_period) for r in self.drafts(config)], ["2026-03-01", "2026-04-01"])
+
+	def test_only_ordinary_unpaid_sales_in_nok_can_repeat(self):
+		for overrides in (
+			dict(payment_method="Bank"),
+			dict(tax_treatment="Exempt", tax_reason="Fiktiv unntaksregel"),
+		):
+			with self.subTest(overrides=overrides), self.assertRaises(frappe.ValidationError):
+				self.sale_with_recurring(**overrides)
+
+	def test_line_product_must_belong_to_company(self):
+		from enk_norge.api import create_sale
+
+		from enk_norge.products import _item_group
+
+		item = frappe.get_doc(
+			dict(doctype="Item", item_code="FREMMED-" + uuid4().hex[:6], item_group=_item_group(), stock_uom="Nos", is_stock_item=0)
+		).insert()
+		with self.assertRaises(frappe.ValidationError):
+			create_sale(
+				dict(
+					company=self.company,
+					customer=self.customer.name,
+					customer_address=self.address.name,
+					posting_date="2026-03-05",
+					delivery_date="2026-03-05",
+					due_date="2026-03-19",
+					items=[dict(description="Noe", quantity="1", unit_price="100", product=item.name)],
+				)
+			)
+
+	def test_end_period_stops_drafts(self):
+		config = self.config(end_period="2026-04-20")
+		recurring.generate_all("2026-06-01")
+		self.assertEqual([str(r.enk_recurring_period) for r in self.drafts(config)], ["2026-03-01", "2026-04-01"])
+		summary = recurring.get_recurring(config.name)
+		self.assertTrue(summary["ended"])
+		self.assertIsNone(summary["next_date"])
+		with self.assertRaises(frappe.ValidationError):
+			recurring.generate_now(config.name)
+		with self.assertRaises(frappe.ValidationError):
+			self.config(end_period="2026-02-01")
+
+	def test_arrears_is_not_made_before_month_is_over(self):
+		config = self.config(billing="Arrears", first_period="2026-03-01")
+		with patch.object(recurring, "today", return_value="2026-03-20"), self.assertRaises(frappe.ValidationError):
+			recurring.generate_now(config.name)
+		with patch.object(recurring, "today", return_value="2026-04-01"):
+			made = recurring.generate_now(config.name)
+		self.assertEqual(str(frappe.db.get_value("Sales Invoice", made["name"], "posting_date")), "2026-04-01")
+
+	def test_new_product_price_can_be_given_to_agreements(self):
+		from enk_norge import products
+
+		product = self.product()
+		config = self.config(
+			items=[dict(product=product["item_code"], description="Drift {periode}", quantity=1, unit_price="2500")]
+		)
+		changed = products.update_product(product["item_code"], dict(price="3000"))
+		self.assertEqual(changed["outdated_recurring"], 1)
+		self.assertEqual(recurring.apply_product_price(product["item_code"])["updated"], 1)
+		self.assertEqual(frappe.get_doc("ENK Recurring Invoice", config.name).items[0].unit_price, 3000)
+		self.assertEqual(products.update_product(product["item_code"], dict(price="3000"))["outdated_recurring"], 0)
+		self.assertEqual(products.list_products(self.company, search=product["name"])[0]["interval"], "Month")
+
+	def test_sales_report_groups_by_customer_product_and_agreement(self):
+		from enk_norge import reports
+
+		product, result = self.sale_with_recurring()
+		frappe.get_doc("Sales Invoice", result["name"]).submit()
+		WorkflowsTest.sale(self, posting_date="2026-03-10", delivery_date="2026-03-10", due_date="2026-03-24", unit_price="1000").submit()
+		data = reports.sales(self.company, "2026-03-01", "2026-03-31")
+		self.assertEqual(data["total"], "3500.00")
+		self.assertEqual(data["invoices"], 2)
+		self.assertEqual(data["customers"], [dict(key=self.customer.name, label=self.customer.customer_name, amount="3500.00")])
+		self.assertEqual(
+			[(row["key"], row["amount"]) for row in data["products"]], [(product["item_code"], "2500.00"), (None, "1000.00")]
+		)
+		self.assertEqual([row["amount"] for row in data["recurring"]], ["2500.00", "1000.00"])

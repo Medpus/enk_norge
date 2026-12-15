@@ -295,7 +295,15 @@ def after_migrate():
 			options="Company",
 			no_copy=1,
 			description="Produkter laget i ENK-siden hører til ett foretak.",
-		)
+		),
+		dict(
+			fieldname="enk_billing_interval",
+			label="Fakturering",
+			fieldtype="Select",
+			options="\nMonth",
+			insert_after="enk_company",
+			description="Month: prisen gjelder per måned, og produktet faktureres som fast faktura.",
+		),
 	]
 	fields["Communication"] = [
 		dict(fieldname="enk_mail_kind", label="ENK-type e-post", fieldtype="Data", read_only=1, no_copy=1)
@@ -370,6 +378,11 @@ def after_migrate():
 			),
 			dict(fieldname="enk_recurring_period", label="Periode for fast faktura", fieldtype="Date", **recurring),
 		]
+	)
+	# Produktet linjen kom fra, for rapporter. Linjen peker ikke på varen i `item_code`, så ERPNext
+	# ikke henter varestandarder som endrer beløpet.
+	fields["Sales Invoice Item"].append(
+		dict(fieldname="enk_product", label="Produkt", fieldtype="Link", options="Item", read_only=1, print_hide=1)
 	)
 	create_custom_fields(fields, update=True)
 	from enk_norge.setup import ensure_currency_accounts
