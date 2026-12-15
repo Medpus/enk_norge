@@ -129,7 +129,7 @@ export async function render_sale_form(app, name = null) {
 			repeat.set(1);
 			repeat_section.open();
 			refresh();
-			frappe.show_alert({ message: __("{0} faktureres hver måned, så fakturaen gjentas. Du kan slå det av under «Gjenta hver måned».", [product.name]), indicator: "blue" });
+			frappe.show_alert({ message: __("{0} faktureres hver måned, så fakturaen gjentas. Du kan slå det av under «Gjenta hver måned».", [esc(product.name)]), indicator: "blue" });
 		},
 	});
 	if (edit) lines.fill(edit.items);
@@ -162,7 +162,10 @@ export async function render_sale_form(app, name = null) {
 	const repeat_section = advanced({ title: __("Gjenta hver måned"), open: Boolean(edit?.recurring) || app.query().get("gjenta") === "1" });
 	if (edit?.recurring) {
 		const label = edit.recurring.period ? month_label(edit.recurring.period) : "";
-		repeat_section.body.append($(`<p class="enk-section-text is-wide"></p>`).text(__("Kladden er laget fra den faste fakturaen «{0}» for {1}. Endringer her gjelder bare denne fakturaen.", [edit.recurring.title, label])),
+		const text = edit.recurring.first
+			? __("Kladden er første måned, {1}, i den faste fakturaen «{0}». Linjer og pris her gjelder bare denne fakturaen. Flytter du fakturadatoen til en annen måned før neste måned er laget, starter den faste fakturaen den måneden.", [edit.recurring.title, label])
+			: __("Kladden er laget fra den faste fakturaen «{0}» for {1}. Endringer her gjelder bare denne fakturaen.", [edit.recurring.title, label]);
+		repeat_section.body.append($(`<p class="enk-section-text is-wide"></p>`).text(text),
 			$(`<div class="is-wide"><button type="button" class="btn btn-default btn-sm">${esc(__("Åpne den faste fakturaen"))}</button></div>`).on("click", "button", () => app.go(["salg", "faste", edit.recurring.name])));
 	} else {
 		repeat_section.body.append(repeat.el, repeat_billing.el, repeat_note);

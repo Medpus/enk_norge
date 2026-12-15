@@ -271,6 +271,9 @@ class RecurringTest(unittest.TestCase):
 		first = self.edit_first(result, product, posting_date="2026-04-10", delivery_date="2026-04-10", due_date="2026-04-24")
 		self.assertEqual(first.items[0].description, "Drift og overvåking april 2026")
 		self.assertEqual(str(first.enk_recurring_period), "2026-04-01")
+		from enk_norge.documents import _edit_values
+
+		self.assertEqual(_edit_values(first)["recurring"]["first"], True)
 		config = frappe.get_doc("ENK Recurring Invoice", result["recurring"])
 		self.assertEqual((str(config.first_period), str(config.last_period)), ("2026-04-01", "2026-04-01"))
 		self.assertEqual(config.day_of_month, 10)

@@ -454,6 +454,16 @@ def _summary(doc):
 	return result
 
 
+def _edit_recurring(doc):
+	title, start = frappe.db.get_value("ENK Recurring Invoice", doc.enk_recurring_invoice, ["title", "start_invoice"]) or (None, None)
+	return dict(
+		name=doc.enk_recurring_invoice,
+		title=title,
+		period=str(doc.enk_recurring_period) if doc.get("enk_recurring_period") else None,
+		first=start == doc.name,
+	)
+
+
 def _edit_values(doc):
 	"""Verdiene skjemaet trenger for å redigere kladden. Bare salg og kjøp kan redigeres."""
 	common = dict(
@@ -484,13 +494,7 @@ def _edit_values(doc):
 				)
 				for row in doc.items
 			],
-			recurring=dict(
-				name=doc.enk_recurring_invoice,
-				title=frappe.db.get_value("ENK Recurring Invoice", doc.enk_recurring_invoice, "title"),
-				period=str(doc.enk_recurring_period) if doc.get("enk_recurring_period") else None,
-			)
-			if doc.get("enk_recurring_invoice")
-			else None,
+			recurring=_edit_recurring(doc) if doc.get("enk_recurring_invoice") else None,
 			defer_revenue=1 if first.get("enable_deferred_revenue") else 0,
 			service_start_date=str(first.service_start_date) if first.get("service_start_date") else None,
 			service_end_date=str(first.service_end_date) if first.get("service_end_date") else None,

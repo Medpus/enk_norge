@@ -213,6 +213,9 @@ test("første kladd kan flyttes og slettes sammen med den faste fakturaen", asyn
   await expect(sheet.getByText(`${title} november 2026`)).toBeVisible();
 
   await app.getByRole("button", { name: "Rediger kladd" }).click();
+  await expect(
+    app.getByText(/Kladden er første måned, november 2026, i den faste fakturaen/)
+  ).toBeVisible();
   await dates("02.12.2026");
   await app.getByRole("button", { name: "Lagre kladd" }).click();
   await expect(sheet.getByText(`${title} desember 2026`)).toBeVisible();
