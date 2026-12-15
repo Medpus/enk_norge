@@ -192,6 +192,13 @@ def create_sale(data):
 
 		recurring = frappe._dict(recurring)
 		recurring.lines, recurring.default_title = prepare_first_invoice(data, posting, recurring.billing or "Advance")
+	follow = None
+	if data.get("draft"):
+		from enk_norge.recurring import follow_first_draft
+
+		# Foretak og tilgang sjekkes før kladden og den faste fakturaen leses.
+		_check_editable_draft("Sales Invoice", data.draft, data.company)
+		follow = follow_first_draft(data, posting)
 	lines = _sale_lines(data)
 	for line in lines:
 		if line["product"] and frappe.db.get_value("Item", line["product"], "enk_company") != data.company:
@@ -270,6 +277,10 @@ def create_sale(data):
 			),
 		)
 	doc = _save_draft(doc, values, data.get("draft"))
+	if follow:
+		from enk_norge.recurring import apply_first_draft
+
+		apply_first_draft(doc, follow)
 	if deferred_values:
 		from enk_norge.deferrals import attach_subscription_source
 

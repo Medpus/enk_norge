@@ -740,8 +740,14 @@ def delete_draft(doctype, name):
 		frappe.throw("Bare kladder kan slettes. Bruk kreditnota eller korrigeringsbilag for bokførte dokumenter.")
 	doc.check_permission("delete")
 	company = doc.company
+	recurring = doc.get("enk_recurring_invoice") if doctype == "Sales Invoice" else None
 	frappe.delete_doc(doctype, name)
-	return dict(company=company)
+	result = dict(company=company)
+	if recurring:
+		from enk_norge.recurring import drop_if_unused
+
+		result["recurring_deleted"] = drop_if_unused(recurring, name)
+	return result
 
 
 def _next_period(start, end):

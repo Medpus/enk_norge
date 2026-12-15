@@ -100,8 +100,7 @@
   {
    "fieldname": "start_invoice",
    "label": "Første faktura",
-   "fieldtype": "Link",
-   "options": "Sales Invoice",
+   "fieldtype": "Data",
    "read_only": 1,
    "no_copy": 1,
    "description": "Fakturaen den faste fakturaen ble startet fra."

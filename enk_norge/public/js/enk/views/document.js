@@ -96,13 +96,18 @@ function draw(app, doc, back) {
 	}
 	side.find(".enk-upload-input").on("change", (event) => upload(doc, event.target, side, reload));
 	side.find("[data-delete]").on("click", () => frappe.confirm(
-		__("Vil du slette kladden? Den er ikke bokført, så ingenting i regnskapet endres."),
+		doc.recurring?.first
+			? __("Vil du slette kladden? Den er første måned i den faste fakturaen «{0}», og den faste fakturaen slettes også hvis ingen andre måneder er laget.", [doc.recurring.title])
+			: __("Vil du slette kladden? Den er ikke bokført, så ingenting i regnskapet endres."),
 		() => frappe.call({
 			method: "enk_norge.documents.delete_draft",
 			args: { doctype: doc.doctype, name: doc.name },
 			freeze: true,
-			callback: () => {
-				frappe.show_alert({ message: __("Kladden er slettet."), indicator: "green" });
+			callback: (response) => {
+				frappe.show_alert({
+					message: response.message?.recurring_deleted ? __("Kladden og den faste fakturaen er slettet.") : __("Kladden er slettet."),
+					indicator: "green",
+				});
 				app.go(back.route);
 			},
 		}),

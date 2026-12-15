@@ -186,6 +186,65 @@ def prepare_first_invoice(data, posting, billing):
 	return templates, title
 
 
+def follow_first_draft(data, posting):
+	"""Første kladd bestemmer første måned. Flyttes fakturadatoen før neste måned er laget, følger
+	måneden i teksten og den faste fakturaen med. Endrer `data.items`; gir det `apply_first_draft`
+	skal lagre etter at kladden er lagret. Senere kladder behandles som vanlige kladder."""
+	name = data.get("draft")
+	invoice = name and frappe.db.get_value(
+		"Sales Invoice", name, ["posting_date", "enk_recurring_invoice", "enk_recurring_period"], as_dict=True
+	)
+	if not invoice or not invoice.enk_recurring_invoice or getdate(invoice.posting_date) == getdate(posting):
+		return None
+	config = frappe.db.get_value(
+		"ENK Recurring Invoice", invoice.enk_recurring_invoice, ["name", "start_invoice", "billing", "end_period"], as_dict=True
+	)
+	if not config or config.start_invoice != name:
+		return None
+	if frappe.db.exists(
+		"Sales Invoice", {"enk_recurring_invoice": config.name, "name": ["!=", name], "docstatus": ["!=", 2]}
+	):
+		return None
+	old, new = getdate(invoice.enk_recurring_period), invoice_period(config.billing, posting)
+	if config.end_period and new > _month(config.end_period):
+		frappe.throw(
+			f"Den faste fakturaen slutter {period_label(config.end_period)}. Velg en tidligere fakturadato, "
+			"eller endre siste måned i den faste fakturaen først."
+		)
+	if new != old:
+		swap = lambda text: re.sub(re.escape(period_label(old)), period_label(new), text or "", flags=re.IGNORECASE)
+		rows = data.get("items")
+		if isinstance(rows, str):
+			rows = frappe.parse_json(rows)
+		if rows:
+			data["items"] = [dict(row, description=swap(row.get("description"))) for row in rows]
+		if data.get("description"):
+			data["description"] = swap(data.description)
+	return dict(config=config.name, period=new, day=min(getdate(posting).day, 28))
+
+
+def apply_first_draft(invoice, follow):
+	if not follow:
+		return
+	frappe.db.set_value(
+		"ENK Recurring Invoice",
+		follow["config"],
+		{"first_period": follow["period"], "last_period": follow["period"], "day_of_month": follow["day"]},
+	)
+	frappe.db.set_value("Sales Invoice", invoice.name, "enk_recurring_period", follow["period"])
+
+
+def drop_if_unused(config_name, deleted_invoice):
+	"""Slettes første kladd før neste måned er laget, har den faste fakturaen aldri vært i bruk og
+	slettes også. Gir True når den ble slettet."""
+	if frappe.db.get_value("ENK Recurring Invoice", config_name, "start_invoice") != deleted_invoice:
+		return False
+	if frappe.db.exists("Sales Invoice", {"enk_recurring_invoice": config_name}):
+		return False
+	frappe.delete_doc("ENK Recurring Invoice", config_name)
+	return True
+
+
 def start_from_invoice(invoice, billing="Advance", title=None, lines=None):
 	"""Gjør en fakturakladd til første periode i en ny fast faktura. Kalles i samme transaksjon som
 	kladden lagres, så avtalen og fakturaen enten lages sammen eller ikke i det hele tatt.

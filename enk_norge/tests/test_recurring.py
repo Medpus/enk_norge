@@ -241,6 +241,61 @@ class RecurringTest(unittest.TestCase):
 		self.assertEqual(april.items[0].description, "Drift og overvåking april 2026")
 		self.assertEqual(april.enk_delivery_description, "Drift og overvåking, april 2026")
 
+	def edit_first(self, result, product, **changes):
+		from enk_norge.api import create_sale
+
+		first = frappe.get_doc("Sales Invoice", result["name"])
+		data = dict(
+			company=self.company,
+			customer=self.customer.name,
+			customer_address=self.address.name,
+			posting_date=str(first.posting_date),
+			delivery_date=str(first.enk_delivery_date),
+			due_date=str(first.due_date),
+			customer_reference=first.po_no,
+			items=[
+				dict(description=row.description, quantity=str(row.qty), unit_price=str(row.rate), product=row.enk_product)
+				for row in first.items
+			],
+			draft=first.name,
+		)
+		data.update(changes)
+		create_sale(data)
+		return frappe.get_doc("Sales Invoice", first.name)
+
+	def test_moving_the_first_draft_moves_the_first_month(self):
+		product, result = self.sale_with_recurring()
+		# Lagret uendret: ingenting flytter seg.
+		first = self.edit_first(result, product)
+		self.assertEqual(first.items[0].description, "Drift og overvåking mars 2026")
+		first = self.edit_first(result, product, posting_date="2026-04-10", delivery_date="2026-04-10", due_date="2026-04-24")
+		self.assertEqual(first.items[0].description, "Drift og overvåking april 2026")
+		self.assertEqual(str(first.enk_recurring_period), "2026-04-01")
+		config = frappe.get_doc("ENK Recurring Invoice", result["recurring"])
+		self.assertEqual((str(config.first_period), str(config.last_period)), ("2026-04-01", "2026-04-01"))
+		self.assertEqual(config.day_of_month, 10)
+		recurring.generate_all("2026-04-30")
+		self.assertEqual([r.name for r in self.drafts(config)], [first.name])
+		recurring.generate_all("2026-05-10")
+		self.assertEqual([str(r.enk_recurring_period) for r in self.drafts(config)], ["2026-04-01", "2026-05-01"])
+		# Når neste måned er laget, er første kladd en vanlig kladd: den gjelder fortsatt april.
+		first = self.edit_first(result, product, posting_date="2026-06-01", delivery_date="2026-06-01", due_date="2026-06-15")
+		self.assertEqual(first.items[0].description, "Drift og overvåking april 2026")
+		self.assertEqual(str(first.enk_recurring_period), "2026-04-01")
+		self.assertEqual(str(frappe.db.get_value("ENK Recurring Invoice", config.name, "first_period")), "2026-04-01")
+
+	def test_deleting_the_first_draft_removes_the_unused_recurring_invoice(self):
+		from enk_norge.documents import delete_draft
+
+		_product, result = self.sale_with_recurring()
+		delete_draft("Sales Invoice", result["name"])
+		self.assertFalse(frappe.db.exists("ENK Recurring Invoice", result["recurring"]))
+
+		_product, result = self.sale_with_recurring()
+		recurring.generate_all("2026-04-05")
+		delete_draft("Sales Invoice", result["name"])
+		self.assertTrue(frappe.db.exists("ENK Recurring Invoice", result["recurring"]))
+
 	def test_month_written_by_hand_or_as_placeholder_follows_the_month(self):
 		_product, result = self.sale_with_recurring(
 			items=[

@@ -172,6 +172,11 @@ tjenester.
   eller kreve året selv (se `setup.ensure_fiscal_year`).
 - All bokføring datert i et år utenfor `RULE_YEARS` i `norway_rules.py` stoppes, også vanlige
   fakturaer. Et nytt år må gjennomgås og åpnes før 1. januar (se regelgrunnlaget, «Regelår»).
+- En salgsfaktura kan ikke bokføres før fakturadatoen (`validation.validate_transaction`). Tester
+  som bokfører salg datert etter dagens dato, må patche `enk_norge.validation.today`.
+- Et Link-felt som peker på en fakturakladd, gjør at Frappe nekter å slette kladden
+  (`LinkExistsError`). ENK Recurring Invoice lagrer derfor `last_invoice` og `start_invoice` som
+  Data.
   2027 var sperret til 2026-12-15 uten at noen test merket det, fordi testene bruker 2026-datoer.
 
 - Desk sender dokumentet som JSON når det lagres, med datoer som tekst. `get_doc_before_save()`

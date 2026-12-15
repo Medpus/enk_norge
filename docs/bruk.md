@@ -254,7 +254,9 @@ En fast faktura går ut hver måned med samme kunde og linjer, for eksempel drif
 i «Ny faktura»: kryss av for «Send denne fakturaen hver måned» under «Gjenta hver måned», eller
 velg et produkt som faktureres hver måned. Fakturaen du lager blir første måned. Neste måned
 lages på samme dag i måneden (høyst den 28.). En faktura som allerede er sendt, gjøres om med
-«Gjør til fast faktura»; da starter den faste fakturaen måneden etter.
+«Gjør til fast faktura»; da starter den faste fakturaen måneden etter. Flytter du fakturadatoen
+på første kladd til en annen måned, flytter første måned og månedsteksten seg med. Sletter du
+første kladd, slettes den faste fakturaen også. Begge deler gjelder til neste måned er laget.
 
 «Fakturaen gjelder» er enten måneden fakturadatoen er i (forskudd) eller forrige måned
 (etterskudd). Fakturadatoen ligger dermed i måneden tjenesten gjelder ved forskudd, og i måneden
