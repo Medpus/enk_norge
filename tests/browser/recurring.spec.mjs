@@ -1,6 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+// Første innlogging på et nytt testsite kan ta mer enn Playwrights fem sekunder.
+const LOGIN_WAIT = { timeout: 20_000 };
+
 // Frappes lenkefelt (awesomplete) peker aria-activedescendant på en liste som er lukket. Det er
 // Frappes kontroll, ikke vår, så den holdes utenfor tilgjengelighetssjekken.
 const axe = (page) =>
@@ -36,7 +39,7 @@ test("et månedsprodukt gjør fakturaen til en fast faktura", async ({
   await page.locator("#login_email").fill("eier@example.invalid");
   await page.locator("#login_password").fill(process.env.ENK_TEST_PASSWORD);
   await page.locator("button.btn-login[type=submit]:visible").click();
-  await expect(page).toHaveURL(/\/desk\/enk-norge\/produkter\/ny$/);
+  await expect(page).toHaveURL(/\/desk\/enk-norge\/produkter\/ny$/, LOGIN_WAIT);
 
   const app = page.locator(".enk-norge-page");
   const product = `Fiktiv drift ${Date.now().toString(36)}`;
@@ -178,7 +181,7 @@ test("første kladd kan flyttes og slettes sammen med den faste fakturaen", asyn
   await page.locator("#login_email").fill("eier@example.invalid");
   await page.locator("#login_password").fill(process.env.ENK_TEST_PASSWORD);
   await page.locator("button.btn-login[type=submit]:visible").click();
-  await expect(page).toHaveURL(/\/desk\/enk-norge\/salg\/ny\?gjenta=1$/);
+  await expect(page).toHaveURL(/\/desk\/enk-norge\/salg\/ny\?gjenta=1$/, LOGIN_WAIT);
 
   const app = page.locator(".enk-norge-page");
   const title = `Fiktiv lisens ${Date.now().toString(36)}`;

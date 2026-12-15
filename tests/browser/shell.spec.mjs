@@ -1,6 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+// Første innlogging på et nytt testsite kan ta mer enn Playwrights fem sekunder.
+const LOGIN_WAIT = { timeout: 20_000 };
+
 // Etikett og adresse for hver seksjon. Hjem har ingen egen del i adressen.
 const SECTIONS = [
   ["Hjem", ""],
@@ -36,7 +39,7 @@ async function open_app(page, context) {
   await page.locator("#login_email").fill("eier@example.invalid");
   await page.locator("#login_password").fill(process.env.ENK_TEST_PASSWORD);
   await page.locator("button.btn-login[type=submit]:visible").click();
-  await expect(page).toHaveURL(/\/desk\/enk-norge$/);
+  await expect(page).toHaveURL(/\/desk\/enk-norge$/, LOGIN_WAIT);
   await expect(page.locator("body")).toHaveClass(/\benk-shell\b/);
   return errors;
 }

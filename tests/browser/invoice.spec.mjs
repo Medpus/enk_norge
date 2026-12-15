@@ -1,6 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+// Første innlogging på et nytt testsite kan ta mer enn Playwrights fem sekunder.
+const LOGIN_WAIT = { timeout: 20_000 };
+
 test("retter forfallsdatoen og lagrer en fakturakladd", async ({
   page,
   context,
@@ -31,7 +34,7 @@ test("retter forfallsdatoen og lagrer en fakturakladd", async ({
   await page.locator("#login_email").fill("eier@example.invalid");
   await page.locator("#login_password").fill(process.env.ENK_TEST_PASSWORD);
   await page.locator("button.btn-login[type=submit]:visible").click();
-  await expect(page).toHaveURL(/\/desk\/enk-norge\/salg$/);
+  await expect(page).toHaveURL(/\/desk\/enk-norge\/salg$/, LOGIN_WAIT);
   await expect
     .poll(() => page.evaluate(() => window.frappe?.boot?.sitename))
     .toBe("test.localhost");
