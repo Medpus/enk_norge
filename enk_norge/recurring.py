@@ -87,33 +87,17 @@ def _existing(config, period):
 	)
 
 
-def _ensure_fiscal_year(company, posting):
-	"""ERPNext avviser fakturaer utenfor et regnskapsår. Januarkladden skal ikke stoppe av det."""
-	from erpnext.accounts.utils import get_fiscal_year
-
-	if get_fiscal_year(posting, company=company, raise_on_missing=False):
-		return
-	frappe.db.sql("select name from `tabDocType` where name='Fiscal Year' for update")
-	if get_fiscal_year(posting, company=company, raise_on_missing=False):
-		return
-	year = str(posting.year)
-	if frappe.db.exists("Fiscal Year", year):
-		frappe.throw(f"Regnskapsåret {year} finnes, men er ikke åpent for foretaket. Kontroller regnskapsåret.")
-	frappe.get_doc(
-		dict(doctype="Fiscal Year", year=year, year_start_date=f"{year}-01-01", year_end_date=f"{year}-12-31")
-	).insert(ignore_permissions=True)
-
-
 def make_draft(config, period, posting):
 	"""Lager kladden for én periode, eller gir den som finnes. Flytter `last_period` fram.
 	Fakturadatoen er dagen kladden lages, også når jobben tar igjen en tidligere måned."""
 	from enk_norge.api import create_sale
+	from enk_norge.setup import ensure_fiscal_year
 
 	period = _month(period)
 	name = _existing(config, period)
 	if not name:
 		posting = getdate(posting)
-		_ensure_fiscal_year(config.company, posting)
+		ensure_fiscal_year(config.company, posting)
 		end = add_days(add_months(period, 1), -1)
 		label = period_label(period)
 		name = create_sale(

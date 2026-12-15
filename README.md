@@ -12,8 +12,9 @@ bank og avgiftsstatus legges inn av brukeren per foretak og er aldri hardkodet.
 
 ## Status og ansvar
 
-Versjon 0.1.0 er i produksjonsbruk med Frappe 16.34.0 og ERPNext 16.35.0. Regelsettet gjelder
-inntektsåret 2026; nye år krever gjennomgang av satser og rapportkoder.
+Versjon 0.1.0 er i produksjonsbruk med Frappe 16.34.0 og ERPNext 16.35.0. Løpende bokføring er
+åpen for 2026 og 2027. Årsoppgjør og MVA-melding gjelder inntektsåret 2026; nye år krever
+gjennomgang av satser og rapportkoder.
 
 Appen er ikke revisorgodkjent. Skattemelding og MVA-melding leveres manuelt: appen lager
 grunnlaget og lagrer kvitteringen, men sender ingenting til Skatteetaten. Du er selv ansvarlig

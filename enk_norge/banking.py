@@ -571,16 +571,10 @@ def validate_currency_adjustment_operation(doc):
 
 
 def _ensure_settlement_year(invoice, posting):
-	if posting.year == 2026:
-		return
-	if posting.year != 2027 or getdate(invoice.posting_date).year != 2026:
-		frappe.throw("Denne flyten støtter 2026-bilag og oppgjør av disse i 2027.")
-	from erpnext.accounts.utils import get_fiscal_year
+	from enk_norge.norway_rules import RULE_YEARS
+	from enk_norge.setup import ensure_fiscal_year
 
-	if get_fiscal_year(posting, company=invoice.company, raise_on_missing=False):
-		return
-	frappe.db.sql("select name from `tabDocType` where name='Fiscal Year' for update")
-	if not get_fiscal_year(posting, company=invoice.company, raise_on_missing=False):
-		if frappe.db.exists("Fiscal Year", "2027"):
-			frappe.throw("Regnskapsåret 2027 finnes, men er ikke åpent for foretaket. Kontroller regnskapsåret.")
-		frappe.get_doc(dict(doctype="Fiscal Year", year="2027", year_start_date="2027-01-01", year_end_date="2027-12-31")).insert(ignore_permissions=True)
+	last = max(RULE_YEARS)
+	if posting.year not in RULE_YEARS and (posting.year != last + 1 or getdate(invoice.posting_date).year != last):
+		frappe.throw(f"Denne flyten støtter bilag fra {last} og tidligere, og oppgjør av {last}-bilag i {last + 1}.")
+	ensure_fiscal_year(invoice.company, posting)

@@ -1,4 +1,4 @@
-"""Kontrollert periodisering av forskuddsfakturert SaaS i 2026-2027."""
+"""Kontrollert periodisering av forskuddsfakturert SaaS. Avtalen starter i et verifisert regelår."""
 
 from __future__ import annotations
 
@@ -59,8 +59,11 @@ def validate_subscription_period(
 		raise DeferralError("Jevn SaaS-periodisering støtter abonnement på høyst ett år.")
 	if invoice_date is not None and _date(invoice_date, "Fakturadato") > start:
 		raise DeferralError("Periodisering støtter bare forskuddsfakturering før eller på tjenestestart.")
-	if start.year != 2026 or end.year not in (2026, 2027):
-		raise DeferralError("Denne periodiseringsflyten støtter bare avtaler som starter i 2026 og slutter i 2026 eller 2027.")
+	from enk_norge.norway_rules import RULE_YEARS
+
+	if start.year not in RULE_YEARS:
+		years = " og ".join(str(year) for year in RULE_YEARS)
+		raise DeferralError(f"Periodiseringen støtter avtaler som starter i {years}.")
 	return start, end
 
 
@@ -172,24 +175,17 @@ def _ensure_open_period(settings: Any, posting_date: date) -> None:
 
 
 def _ensure_deferral_fiscal_year(invoice: Any, posting_date: date) -> None:
-	"""Oppretter bare 2027-regnskapsår når et kontrollert 2026-abonnement trenger det."""
-	if posting_date.year == 2026:
-		return
-	frappe = _frappe()
-	if posting_date.year != 2027 or _date(invoice.posting_date, "Fakturadato").year != 2026:
-		frappe.throw("Denne periodiseringsflyten støtter bare 2026-fakturaer og opptjent inntekt i 2027.")
-	from erpnext.accounts.utils import get_fiscal_year
+	"""Inntektsføring i et verifisert år, eller året etter fakturaen fra siste verifiserte år."""
+	from enk_norge.norway_rules import RULE_YEARS
+	from enk_norge.setup import ensure_fiscal_year
 
-	if get_fiscal_year(posting_date, company=invoice.company, raise_on_missing=False):
-		return
-	frappe.db.sql("select name from `tabDocType` where name='Fiscal Year' for update")
-	if get_fiscal_year(posting_date, company=invoice.company, raise_on_missing=False):
-		return
-	if frappe.db.exists("Fiscal Year", "2027"):
-		frappe.throw("Regnskapsåret 2027 finnes, men er ikke åpent for foretaket. Kontroller regnskapsåret.")
-	frappe.get_doc(
-		dict(doctype="Fiscal Year", year="2027", year_start_date="2027-01-01", year_end_date="2027-12-31")
-	).insert(ignore_permissions=True)
+	frappe = _frappe()
+	invoice_year = _date(invoice.posting_date, "Fakturadato").year
+	if posting_date.year not in RULE_YEARS and not (
+		invoice_year == max(RULE_YEARS) and posting_date.year == invoice_year + 1
+	):
+		frappe.throw("Periodiseringen støtter inntektsføring i verifiserte regelår og året etter for avtaler fra siste år.")
+	ensure_fiscal_year(invoice.company, posting_date)
 
 
 def _invoice_items(invoice: Any, settings: Any) -> list[Any]:
@@ -288,8 +284,10 @@ def create_revenue_recognition_draft(company: str, invoice_name: str, through_da
 	if invoice.company != company or invoice.docstatus != 1 or invoice.is_return:
 		frappe.throw("Velg en bokført ordinær salgsfaktura fra samme foretak.")
 	posting = _date(through_date, "Periodiseringsdato")
-	if posting.year not in (2026, 2027):
-		frappe.throw("Periodisering støtter bare opptjent inntekt i 2026 eller 2027.")
+	from enk_norge.norway_rules import RULE_YEARS
+
+	if posting.year not in (*RULE_YEARS, max(RULE_YEARS) + 1):
+		frappe.throw("Periodiseringsdatoen ligger utenfor årene regelsettet er verifisert for.")
 	_ensure_open_period(settings, posting)
 	_ensure_deferral_fiscal_year(invoice, posting)
 	key = _draft_key("revenue_recognition", invoice.name, posting)
@@ -546,7 +544,7 @@ def block_native_deferred_accounting(doc: Any, method: str | None = None) -> Non
 
 
 def is_supported_deferral_posting(entry: Any) -> bool:
-	"""Lar valideringshooken tillate bare 2027-inntektsføring som tilhører en 2026-avtale."""
+	"""Lar valideringshooken tillate inntektsføring året etter siste verifiserte år for avtaler fra det året."""
 	if getattr(entry, "doctype", None) != "Journal Entry" or getattr(entry, "voucher_type", None) != "Deferred Revenue":
 		return False
 	try:
@@ -554,12 +552,15 @@ def is_supported_deferral_posting(entry: Any) -> bool:
 		posting = _date(entry.posting_date, "Bokføringsdato")
 	except (DeferralError, TypeError, ValueError, AttributeError):
 		return False
-	if details.get("kind") != "revenue_recognition" or posting.year != 2027:
+	from enk_norge.norway_rules import RULE_YEARS
+
+	last = max(RULE_YEARS)
+	if details.get("kind") != "revenue_recognition" or posting.year != last + 1:
 		return False
 	try:
 		frappe = _frappe()
 		invoice = frappe.get_doc("Sales Invoice", details.get("invoice"))
-		return invoice.docstatus == 1 and _date(invoice.posting_date, "Fakturadato").year == 2026
+		return invoice.docstatus == 1 and _date(invoice.posting_date, "Fakturadato").year == last
 	except Exception:
 		return False
 

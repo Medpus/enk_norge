@@ -116,6 +116,15 @@ def _sale_lines(data):
 	return lines
 
 
+def _ensure_rule_year(company, posting):
+	"""Første bilag i et nytt, åpnet regelår skal ikke stoppe på at regnskapsåret mangler i ERPNext."""
+	from enk_norge.norway_rules import RULE_YEARS
+	from enk_norge.setup import ensure_fiscal_year
+
+	if posting and posting.year in RULE_YEARS:
+		ensure_fiscal_year(company, posting)
+
+
 @frappe.whitelist(methods=["POST"])
 def create_sale(data):
 	data = _data(data)
@@ -127,6 +136,7 @@ def create_sale(data):
 	if data.get("draft") and data.external_id:
 		frappe.throw("En kladd fra en ekstern kilde kan ikke redigeres.")
 	posting = getdate(data.posting_date or today())
+	_ensure_rule_year(data.company, posting)
 	customer = frappe.get_doc("Customer", data.customer)
 	customer.check_permission("read")
 	address = frappe.get_doc("Address", data.customer_address)
@@ -290,6 +300,7 @@ def create_purchase(data):
 	if category not in ("software", "equipment", "expense", "fees", "asset"):
 		frappe.throw("Velg en gyldig kostnadskategori.")
 	posting = getdate(data.posting_date or data.bill_date)
+	_ensure_rule_year(data.company, posting)
 	gross = _amount(data.gross_amount)
 	rate = Decimal(str(data.get("vat_rate") or 0))
 	if rate not in (Decimal(0), Decimal(12), Decimal(15), Decimal(25)):

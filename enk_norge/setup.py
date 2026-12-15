@@ -486,6 +486,24 @@ def complete_first_run(data):
 	return result
 
 
+def ensure_fiscal_year(company, posting):
+	"""ERPNext avviser bilag utenfor et regnskapsår. Lager kalenderåret når det mangler."""
+	from erpnext.accounts.utils import get_fiscal_year
+
+	posting = getdate(posting)
+	if get_fiscal_year(posting, company=company, raise_on_missing=False):
+		return
+	frappe.db.sql("select name from `tabDocType` where name='Fiscal Year' for update")
+	if get_fiscal_year(posting, company=company, raise_on_missing=False):
+		return
+	year = str(posting.year)
+	if frappe.db.exists("Fiscal Year", year):
+		frappe.throw(f"Regnskapsåret {year} finnes, men er ikke åpent for foretaket. Kontroller regnskapsåret.")
+	frappe.get_doc(
+		dict(doctype="Fiscal Year", year=year, year_start_date=f"{year}-01-01", year_end_date=f"{year}-12-31")
+	).insert(ignore_permissions=True)
+
+
 def ensure_fiscal_years(on=None):
 	"""Daglig og ved migrering: inneværende kalenderår, og fra desember neste år, finnes som
 	regnskapsår. ERPNexts egen jobb lager neste år bare akkurat tre dager før årsskiftet."""

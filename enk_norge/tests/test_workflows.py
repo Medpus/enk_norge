@@ -135,6 +135,41 @@ class WorkflowsTest(unittest.TestCase):
 		self.assertEqual(sum(r.debit for r in rows), 10000)
 		self.assertEqual(sum(r.credit for r in rows), 10000)
 
+	def test_2027_is_open_for_daily_bookkeeping_but_2028_is_not(self):
+		sale = self.sale(posting_date="2027-01-04", delivery_date="2027-01-04", due_date="2027-01-18")
+		sale.submit()
+		self.assertEqual(sale.docstatus, 1)
+		purchase = self.purchase(posting_date="2027-01-05", bill_date="2027-01-05", bill_no="TEST-2027")
+		self.attach(purchase)
+		purchase.reload()
+		purchase.submit()
+		equipment = frappe.get_doc(
+			"Purchase Invoice",
+			create_purchase(
+				dict(
+					company=self.company,
+					supplier=self.supplier.name,
+					posting_date="2027-01-06",
+					bill_date="2027-01-06",
+					bill_no="MAC-2027",
+					description="Mac til konsulentarbeid",
+					category="equipment",
+					gross_amount="35000",
+					expected_life_months=48,
+				)
+			)["name"],
+		)
+		self.assertEqual(equipment.items[0].expense_account, self.settings.asset_account)
+		later = self.sale(posting_date="2028-01-04", delivery_date="2028-01-04", due_date="2028-01-18")
+		with self.assertRaisesRegex(frappe.ValidationError, "ikke verifisert"):
+			later.submit()
+
+	def test_vat_threshold_counts_sales_in_2027(self):
+		self.sale(posting_date="2026-12-10", delivery_date="2026-12-10", unit_price="45000", due_date="2026-12-24").submit()
+		crossing = self.sale(posting_date="2027-01-04", delivery_date="2027-01-04", due_date="2027-01-18")
+		with self.assertRaisesRegex(frappe.ValidationError, "50 000"):
+			crossing.submit()
+
 	def test_purchase_attachment_and_private_payment(self):
 		doc = self.purchase()
 		with self.assertRaises(frappe.ValidationError):

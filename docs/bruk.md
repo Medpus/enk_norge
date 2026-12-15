@@ -448,5 +448,6 @@ Appen sender ingenting til det offentlige og har ingen bankkobling.
 - EHF sendes bare til kunder i Peppol. Mottak av EHF er ikke laget.
 - Kjøregodtgjørelse og reiseregning har ingen egen flyt.
 
-Regler og rapportgrunnlag er foreløpig knyttet til inntektsåret 2026. Åpne begrensninger og
+Fakturaer, kjøp og betalinger kan føres i 2026 og 2027. Årsoppgjør og MVA-melding er foreløpig
+knyttet til inntektsåret 2026. Åpne begrensninger og
 tester står i [implementeringsstatusen](implementering.md).

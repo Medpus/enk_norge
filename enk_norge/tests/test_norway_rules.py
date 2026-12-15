@@ -88,7 +88,7 @@ class VatRegistrationTest(unittest.TestCase):
 
 	def test_outside_supported_rule_year_fails_closed(self) -> None:
 		with self.assertRaises(UnsupportedRuleDateError):
-			rolling_vat_registration_status([], as_of=date(2027, 1, 1))
+			rolling_vat_registration_status([], as_of=date(2028, 1, 1))
 
 	def test_backdated_sale_finds_later_crossing_date(self) -> None:
 		crossings = vat_registration_threshold_crossings(

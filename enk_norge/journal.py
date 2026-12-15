@@ -12,8 +12,8 @@ import frappe
 from frappe.utils import flt, getdate
 
 from enk_norge.api import _amount, _data
-from enk_norge.norway_rules import SUPPORTED_RULE_YEAR
-from enk_norge.setup import get_settings
+from enk_norge.norway_rules import RULE_YEARS
+from enk_norge.setup import ensure_fiscal_year, get_settings
 
 MAX_LINES = 30
 # Disse bokføres bare av sine egne flyter: avgift stoppes av valideringen, og kunde- og leverandørkonto krever part.
@@ -79,8 +79,9 @@ def _build(data, settings):
 		frappe.throw("Datoen er før regnskapsstart i ENK-oppsettet.")
 	if settings.frozen_through and posting <= getdate(settings.frozen_through):
 		frappe.throw("Perioden er stengt i ENK-oppsettet.")
-	if posting.year != SUPPORTED_RULE_YEAR:
+	if posting.year not in RULE_YEARS:
 		frappe.throw("Norske regler for dette regnskapsåret er ikke verifisert ennå.")
+	ensure_fiscal_year(settings.name, posting)
 	description = (data.get("description") or "").strip()
 	reason = (data.get("reason") or "").strip()
 	if not description:

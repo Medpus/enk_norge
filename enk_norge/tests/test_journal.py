@@ -118,7 +118,7 @@ class JournalTest(unittest.TestCase):
 			dict(reason=""),
 			dict(posting_date=None),
 			dict(posting_date="2025-12-31"),
-			dict(posting_date="2027-01-02"),
+			dict(posting_date="2028-01-02"),
 		]
 		for case in cases:
 			with self.subTest(case=str(case)[:80]), self.assertRaises(frappe.ValidationError):

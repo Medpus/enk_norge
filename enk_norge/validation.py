@@ -26,8 +26,10 @@ def validate_setup_values(data):
 		frappe.throw("Organisasjonsnummeret har feil format eller kontrollsiffer.")
 	if not validate_bank_account(data.get("bank_account")):
 		frappe.throw("Bankkontoen har feil format eller kontrollsiffer.")
-	if getdate(data["start_date"]).year != 2026:
-		frappe.throw("Regelsettet er foreløpig verifisert for regnskapsåret 2026.")
+	from enk_norge.norway_rules import RULE_YEARS
+
+	if getdate(data["start_date"]).year not in RULE_YEARS:
+		frappe.throw(f"Regelsettet er foreløpig verifisert for regnskapsårene {' og '.join(map(str, RULE_YEARS))}.")
 	if not re.fullmatch(r"\d{4}", data["postal_code"]):
 		frappe.throw("Postnummeret må ha fire siffer.")
 	if not cint(data.get("history_confirmed")):
@@ -50,8 +52,9 @@ def validate_transaction(doc, method=None):
 	if settings.frozen_through and posting <= getdate(settings.frozen_through):
 		frappe.throw("Perioden er stengt i ENK-oppsettet. Dokumentet kan ikke bokføres eller endres.")
 	from enk_norge.deferrals import is_supported_deferral_posting
+	from enk_norge.norway_rules import RULE_YEARS
 
-	if posting.year != 2026 and not (_is_prior_year_settlement(doc) or is_supported_deferral_posting(doc)):
+	if posting.year not in RULE_YEARS and not (_is_prior_year_settlement(doc) or is_supported_deferral_posting(doc)):
 		frappe.throw("Norske regler for dette regnskapsåret er ikke verifisert ennå.")
 	if doc.doctype == "Journal Entry":
 		from enk_norge.banking import validate_currency_adjustment_operation
@@ -507,8 +510,10 @@ def _validate_purchase_taxes(doc, settings, registered):
 
 
 def _is_prior_year_settlement(doc):
-	"""Oppgjør av kjente 2026-fakturaer krever ingen antatte 2027-avgiftssatser."""
-	if getdate(doc.posting_date).year != 2027 or not doc.get("enk_posting_contract"):
+	"""Oppgjør av fakturaer fra siste verifiserte år krever ingen antatte satser for året etter."""
+	from enk_norge.norway_rules import RULE_YEARS
+
+	if getdate(doc.posting_date).year != max(RULE_YEARS) + 1 or not doc.get("enk_posting_contract"):
 		return False
 	if doc.doctype == "Journal Entry" and doc.get("enk_fx_payment_entry"):
 		payment = frappe.get_doc("Payment Entry", doc.enk_fx_payment_entry)
@@ -519,7 +524,7 @@ def _is_prior_year_settlement(doc):
 		if row.reference_doctype not in ("Sales Invoice", "Purchase Invoice"):
 			return False
 		invoice = frappe.get_doc(row.reference_doctype, row.reference_name)
-		if invoice.company != doc.company or invoice.docstatus != 1 or getdate(invoice.posting_date).year != 2026:
+		if invoice.company != doc.company or invoice.docstatus != 1 or getdate(invoice.posting_date).year != max(RULE_YEARS):
 			return False
 	return True
 

@@ -187,6 +187,26 @@ Dette gjør konsulentvirksomhet og SaaS til nyttige første testtilfeller for en
 modul: kundetype, land, avgiftsansvar og leveringsperiode må være data. Ingen av reglene
 skal være knyttet til et bestemt prosjekt eller domenenavn.
 
+## Regelår
+
+Bokføring datert i et år som ikke er gjennomgått, stoppes. Før et nytt år åpnes, sjekkes
+konstantene i `norway_rules.py` mot statsbudsjettet og Skatteetaten, og året legges i
+`RULE_YEARS`. Sjekken må skje før 1. januar, ellers stopper all fakturering det året.
+
+2027 ble sjekket 2026-12-15 mot Prop. 1 LS (2026–2027) og budsjettenigheten. Det som brukes i
+løpende bokføring, er uendret fra 2026: MVA-satsene 25, 15 og 12 prosent, registreringsgrensen
+på 50 000 kroner (mval. § 2-1), grensen på 2 000 kroner for omvendt avgift og grensen på
+30 000 kroner for driftsmidler (sktl. § 14-40). Ingen endring av disse ble funnet i
+proposisjonen. Tallene er foreslått og avtalt, men ikke vedtatt per denne datoen. SAF-T
+Financial 1.40, som eksporten bruker, er eneste gyldige versjon fra 2027-01-01.
+Saldosatsene er uendret. Personskatten endres (trygdeavgift 10,7 prosent for annen
+næringsinntekt, nye trinn og personfradrag), men appen beregner den ikke. Årsoppgjøret for 2027
+gjennomgås når det skal leveres.
+[Prop. 1 LS (2026–2027)](https://www.regjeringen.no/no/dokumenter/prop.-1-ls-20262027/id3176120/),
+[Skattesatser 2027](https://www.regjeringen.no/no/tema/okonomi-og-budsjett/skatter-og-avgifter/skatte-og-avgiftssatser/skattesatser-2027/id3173438/),
+[Skatteetaten: registrering i Merverdiavgiftsregisteret](https://www.skatteetaten.no/bedrift-og-organisasjon/avgifter/mva/slik-fungerer-mva/ma-jeg-registrere-meg-i-merverdiavgiftsregistret/),
+[Skatteetaten: SAF-T Financial](https://www.skatteetaten.no/en/business-and-organisation/start-and-run/rutiner-regnskap-og-kassasystem/saf-t-financial/documentation).
+
 ## Eiendeler og avskrivninger
 
 For fysiske driftsmidler som verdiforringes og hovedsakelig brukes i inntektsgivende

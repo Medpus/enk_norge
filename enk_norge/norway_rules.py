@@ -1,4 +1,4 @@
-"""Avgrensede norske ENK-regler med virkning for inntektsåret 2026.
+"""Avgrensede norske ENK-regler for løpende bokføring i 2026 og 2027, og saldo for 2026.
 
 Denne modulen er bevisst uavhengig av Frappe. Den validerer og beregner bare de
 regelområdene som API-et uttrykkelig modellerer. Ukjent avgiftsbehandling,
@@ -25,7 +25,11 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 
+# Årsoppgjøret (saldo) er verifisert for dette inntektsåret.
 SUPPORTED_RULE_YEAR = 2026
+# Løpende bokføring: MVA-grense, omvendt avgift og driftsmiddelgrense. Satsene for 2027 er
+# kontrollert mot statsbudsjettet 2027 (se docs/norske-enk-krav.md) og er uendret fra 2026.
+RULE_YEARS = (2026, 2027)
 VAT_REGISTRATION_THRESHOLD = Decimal("50000")
 REVERSE_CHARGE_UNREGISTERED_THRESHOLD = Decimal("2000")
 ASSET_COST_THRESHOLD = Decimal("30000")
@@ -221,7 +225,7 @@ def rolling_vat_registration_status(
 def vat_registration_threshold_crossings(
 	events: Iterable[TurnoverEvent],
 ) -> tuple[VatRegistrationCrossing, ...]:
-	"""Finner hver 2026-dato der dagens nettoomsetning passerer MVA-grensen.
+	"""Finner hver dato i regelårene der dagens nettoomsetning passerer MVA-grensen.
 
 	Skatteetaten angir at grensen gjelder en hvilken som helst tolv-månedersperiode
 	og at leveringstidspunktet, ikke fakturadatoen, er avgjørende. Derfor vurderes
@@ -241,7 +245,7 @@ def vat_registration_threshold_crossings(
 			raise RuleValidationError("Ukjent MVA-behandling.")
 
 	crossings = []
-	for occurred_on in sorted({event.occurred_on for event in timeline if event.occurred_on.year == SUPPORTED_RULE_YEAR}):
+	for occurred_on in sorted({event.occurred_on for event in timeline if event.occurred_on.year in RULE_YEARS}):
 		result = rolling_vat_registration_status(timeline, as_of=occurred_on)
 		before_today = rolling_vat_registration_status(
 			(event for event in timeline if event.occurred_on != occurred_on), as_of=occurred_on
@@ -475,14 +479,18 @@ def _mod11_check_digit_matches(value: str, weights: tuple[int, ...]) -> bool:
 def _require_supported_date(value: date) -> None:
 	if not isinstance(value, date):
 		raise RuleValidationError("Dato må være datetime.date.")
-	if value.year != SUPPORTED_RULE_YEAR:
-		raise UnsupportedRuleDateError(
-			f"Regelmotoren støtter bare datoer i {SUPPORTED_RULE_YEAR}, ikke {value.isoformat()}."
-		)
+	if value.year not in RULE_YEARS:
+		years = " og ".join(str(year) for year in RULE_YEARS)
+		raise UnsupportedRuleDateError(f"Regelmotoren støtter bare datoer i {years}, ikke {value.isoformat()}.")
 
 
 def _require_year_end(value: date) -> None:
-	_require_supported_date(value)
+	if not isinstance(value, date):
+		raise RuleValidationError("Dato må være datetime.date.")
+	if value.year != SUPPORTED_RULE_YEAR:
+		raise UnsupportedRuleDateError(
+			f"Saldoberegningen støtter bare inntektsåret {SUPPORTED_RULE_YEAR}, ikke {value.year}."
+		)
 	if value.month != 12 or value.day != 31:
 		raise RuleValidationError("Saldoberegning krever inntektsårets siste dato, 2026-12-31.")
 

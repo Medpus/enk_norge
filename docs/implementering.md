@@ -6,9 +6,11 @@ bank og fakturadata. Utviklingen bruker fiktive foretak og bilag.
 
 ## Omfang
 
-Regelsettet gjelder 2026. Nye inntektsår krever gjennomgang av satser og rapportkoder.
-Betaling av en eksisterende 2026-faktura og periodisering av en dokumentert
-2026-avtale kan fortsette i 2027. Det åpner ikke generell bokføring med antatte 2027-regler.
+Løpende bokføring (fakturaer, kjøp, betalinger og bilag) er åpen for 2026 og 2027
+(`RULE_YEARS` i `norway_rules.py`). Årsoppgjør, saldoberegning og MVA-melding gjelder bare
+inntektsåret 2026. Et nytt år åpnes først når satser og grenser er sjekket, se
+[regelgrunnlaget](norske-enk-krav.md#regelår). Betaling av en faktura fra siste åpne år og
+periodisering av en avtale som starter det året, kan fortsette året etter.
 
 Appen bruker ERPNexts fakturaer, hovedbok, betalinger og timegrunnlag. Egen kode håndterer
 norske avgiftsvalg, dokumentasjon, eiertransaksjoner, saldogrupper og rapportgrunnlag.

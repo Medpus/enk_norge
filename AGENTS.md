@@ -169,7 +169,10 @@ tjenester.
 - ERPNext avviser fakturaer som ikke ligger i et regnskapsår. Det lokale test.localhost har
   ERPNexts «_Test Fiscal Year» for alle år og skjuler slike feil; det ferske sitet i
   `scripts/verify.sh` har bare året fra oppsettet. Kode som lager bilag frem i tid må opprette
-  eller kreve året selv (se `recurring._ensure_fiscal_year`).
+  eller kreve året selv (se `setup.ensure_fiscal_year`).
+- All bokføring datert i et år utenfor `RULE_YEARS` i `norway_rules.py` stoppes, også vanlige
+  fakturaer. Et nytt år må gjennomgås og åpnes før 1. januar (se regelgrunnlaget, «Regelår»).
+  2027 var sperret til 2026-12-15 uten at noen test merket det, fordi testene bruker 2026-datoer.
 
 - Desk sender dokumentet som JSON når det lagres, med datoer som tekst. `get_doc_before_save()`
   har datoobjekter. Sammenlign derfor med `cstr` i valideringer som stopper endringer, ellers ser
